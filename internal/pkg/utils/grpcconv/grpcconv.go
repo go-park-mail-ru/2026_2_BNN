@@ -56,3 +56,20 @@ func TimeFromProto(t *timestamppb.Timestamp) time.Time {
 
 	return t.AsTime()
 }
+
+func OptionalTimeToProto(t *time.Time) *timestamppb.Timestamp {
+	if t == nil {
+		return nil
+	}
+
+	return timestamppb.New(*t)
+}
+
+func OptionalTimeFromProto(t *timestamppb.Timestamp) *time.Time {
+	if t == nil {
+		return nil
+	}
+
+	value := t.AsTime()
+	return &value
+}

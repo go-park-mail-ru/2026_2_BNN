@@ -317,6 +317,76 @@ paths:
         '400':
           description: Неверный state или отсутствует код
 
+  /auth/api-tokens:
+    get:
+      tags: [auth]
+      operationId: ListAPITokens
+      summary: Мои токены для ИИ
+      description: Сами токены не возвращаются, только имя и даты. Сначала новые.
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Список токенов
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/APIToken'
+        '401':
+          description: Нет куки или она истекла
+    post:
+      tags: [auth]
+      operationId: CreateAPIToken
+      summary: Создать токен для ИИ
+      description: |
+        Токен для MCP по адресу /mcp, передаётся в заголовке Authorization: Bearer <token>.
+        Срока действия нет, работает до отзыва. Сам токен есть только в этом ответе, потом его не получить.
+        Не больше 10 токенов на пользователя.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAPITokenRequest'
+      responses:
+        '201':
+          description: Токен создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedAPIToken'
+        '400':
+          description: Пустое имя, имя длиннее 64 символов или битый JSON
+        '401':
+          description: Нет куки или она истекла
+        '409':
+          description: Уже 10 токенов, сначала отозвать ненужный
+
+  /auth/api-tokens/{id}:
+    parameters:
+      - $ref: '#/components/parameters/APITokenID'
+    delete:
+      tags: [auth]
+      operationId: RevokeAPIToken
+      summary: Отозвать токен для ИИ
+      description: Токен сразу перестаёт работать.
+      security:
+        - cookieAuth: []
+      responses:
+        '204':
+          description: Токен отозван
+        '400':
+          description: id не UUID
+        '401':
+          description: Нет куки или она истекла
+        '404':
+          description: Токена нет или он чужой
+
+
   /notes/all:
     get:
       tags: [notes]
@@ -768,6 +838,13 @@ components:
       schema:
         type: string
         format: uuid
+    APITokenID:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
 
   schemas:
 
@@ -1025,4 +1102,51 @@ components:
           type: string
           description: 6 цифр из приложения-аутентификатора
           example: '123456'
+
+    APIToken:
+      type: object
+      required: [id, name, created_at, last_used_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Claude Code на ноутбуке
+        created_at:
+          type: string
+          format: date-time
+        last_used_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Когда ИИ последний раз заходил с этим токеном. null, если ещё не заходил
+
+    CreateAPITokenRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+          example: Claude Code на ноутбуке
+
+    CreatedAPIToken:
+      type: object
+      required: [id, name, token, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Claude Code на ноутбуке
+        token:
+          type: string
+          description: Показывается один раз
+          example: bnn_ABCDEFGHIJKLMNOPQRSTUVWXYZ
+        created_at:
+          type: string
+          format: date-time
           

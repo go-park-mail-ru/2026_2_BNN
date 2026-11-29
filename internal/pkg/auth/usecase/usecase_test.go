@@ -187,7 +187,7 @@ func TestSignIn(t *testing.T) {
 
 func TestRefresh(t *testing.T) {
 	userID := uuid.NewV4()
-	hash := hashRefreshToken("old-refresh")
+	hash := hashToken("old-refresh")
 
 	tests := []struct {
 		name        string
@@ -281,7 +281,7 @@ func TestRefresh(t *testing.T) {
 }
 
 func TestLogout(t *testing.T) {
-	hash := hashRefreshToken("refresh")
+	hash := hashToken("refresh")
 
 	tests := []struct {
 		name        string

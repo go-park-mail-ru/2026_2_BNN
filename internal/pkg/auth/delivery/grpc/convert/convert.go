@@ -74,3 +74,26 @@ func SessionFromProto(s *gen.Session) (models.User, models.AuthTokens, error) {
 
 	return user, TokensFromProto(s.GetTokens()), nil
 }
+
+func APITokenToProto(t models.APIToken) *gen.APIToken {
+	return &gen.APIToken{
+		Id:         t.ID.String(),
+		Name:       t.Name,
+		CreatedAt:  grpcconv.TimeToProto(t.CreatedAt),
+		LastUsedAt: grpcconv.OptionalTimeToProto(t.LastUsedAt),
+	}
+}
+
+func APITokenFromProto(t *gen.APIToken) (models.APIToken, error) {
+	id, err := grpcconv.ParseUUID(t.GetId())
+	if err != nil {
+		return models.APIToken{}, err
+	}
+
+	return models.APIToken{
+		ID:         id,
+		Name:       t.GetName(),
+		CreatedAt:  grpcconv.TimeFromProto(t.GetCreatedAt()),
+		LastUsedAt: grpcconv.OptionalTimeFromProto(t.GetLastUsedAt()),
+	}, nil
+}

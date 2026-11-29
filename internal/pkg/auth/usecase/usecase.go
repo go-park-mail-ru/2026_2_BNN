@@ -113,7 +113,7 @@ func (u *Usecase) SignIn(ctx context.Context, login, password string) (models.Us
 }
 
 func (u *Usecase) Refresh(ctx context.Context, refreshToken string) (models.AuthTokens, error) {
-	hash := hashRefreshToken(refreshToken)
+	hash := hashToken(refreshToken)
 
 	token, err := u.repo.RevokeRefreshToken(ctx, hash)
 	if errors.Is(err, models.ErrRefreshTokenNotFound) {
@@ -147,7 +147,7 @@ func (u *Usecase) handleRefreshReuse(ctx context.Context, hash []byte) error {
 }
 
 func (u *Usecase) Logout(ctx context.Context, refreshToken string) error {
-	_, err := u.repo.DeleteRefreshToken(ctx, hashRefreshToken(refreshToken))
+	_, err := u.repo.DeleteRefreshToken(ctx, hashToken(refreshToken))
 	if errors.Is(err, models.ErrRefreshTokenNotFound) {
 		return nil
 	}
@@ -226,7 +226,7 @@ func (u *Usecase) createTokens(ctx context.Context, userID uuid.UUID) (models.Au
 
 	err = u.repo.CreateRefreshToken(ctx, models.RefreshToken{
 		ID:        sessionID,
-		TokenHash: hashRefreshToken(refreshToken),
+		TokenHash: hashToken(refreshToken),
 		UserID:    userID,
 		ExpiresAt: refreshExpiresAt,
 		CreatedAt: now,

@@ -38,8 +38,15 @@ service Auth {
 
   rpc CheckUserExists(UserRequest) returns (CheckUserExistsResponse);
 
+  rpc GetUserByLogin(GetUserByLoginRequest) returns (User);
 
-rpc GetUserByLogin(GetUserByLoginRequest) returns (User);
+  rpc CreateAPIToken(CreateAPITokenRequest) returns (CreateAPITokenResponse);
+
+  rpc ListAPITokens(UserRequest) returns (ListAPITokensResponse);
+
+  rpc RevokeAPIToken(RevokeAPITokenRequest) returns (google.protobuf.Empty);
+
+  rpc AuthenticateAPIToken(AuthenticateAPITokenRequest) returns (AuthenticateResponse);
 }
 
 message User {
@@ -134,4 +141,34 @@ message CheckUserExistsResponse {
 
 message GetUserByLoginRequest {
   string login = 1;
+}
+
+message APIToken {
+  string id = 1;
+  string name = 2;
+  google.protobuf.Timestamp created_at = 3;
+  google.protobuf.Timestamp last_used_at = 4;
+}
+
+message CreateAPITokenRequest {
+  string user_id = 1;
+  string name = 2;
+}
+
+message CreateAPITokenResponse {
+  APIToken api_token = 1;
+  string token = 2;
+}
+
+message ListAPITokensResponse {
+  repeated APIToken api_tokens = 1;
+}
+
+message RevokeAPITokenRequest {
+  string user_id = 1;
+  string token_id = 2;
+}
+
+message AuthenticateAPITokenRequest {
+  string token = 1;
 }

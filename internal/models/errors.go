@@ -20,4 +20,6 @@ var (
 	ErrInvalidCode          = errors.New("invalid 2fa code")
 	ErrTwoFactorEnabled     = errors.New("2fa already enabled")
 	ErrForbidden            = errors.New("forbidden")
+	ErrAPITokenNotFound     = errors.New("api token not found")
+	ErrAPITokenLimit        = errors.New("too many api tokens")
 )

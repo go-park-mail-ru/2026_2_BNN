@@ -52,7 +52,7 @@ func (u *Usecase) parseToken(token, audience string) (uuid.UUID, uuid.UUID, erro
 	return userID, sessionID, nil
 }
 
-func hashRefreshToken(token string) []byte {
+func hashToken(token string) []byte {
 	sum := sha256.Sum256([]byte(token))
 	return sum[:]
 }

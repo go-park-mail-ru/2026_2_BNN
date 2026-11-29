@@ -20,22 +20,26 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Auth_SignUp_FullMethodName              = "/auth.Auth/SignUp"
-	Auth_SignIn_FullMethodName              = "/auth.Auth/SignIn"
-	Auth_VerifyTwoFactor_FullMethodName     = "/auth.Auth/VerifyTwoFactor"
-	Auth_Refresh_FullMethodName             = "/auth.Auth/Refresh"
-	Auth_Logout_FullMethodName              = "/auth.Auth/Logout"
-	Auth_Authenticate_FullMethodName        = "/auth.Auth/Authenticate"
-	Auth_GetUser_FullMethodName             = "/auth.Auth/GetUser"
-	Auth_ChangePassword_FullMethodName      = "/auth.Auth/ChangePassword"
-	Auth_UpdateAvatar_FullMethodName        = "/auth.Auth/UpdateAvatar"
-	Auth_Generate2FA_FullMethodName         = "/auth.Auth/Generate2FA"
-	Auth_Enable2FA_FullMethodName           = "/auth.Auth/Enable2FA"
-	Auth_Disable2FA_FullMethodName          = "/auth.Auth/Disable2FA"
-	Auth_GetOAuthURL_FullMethodName         = "/auth.Auth/GetOAuthURL"
-	Auth_HandleOAuthCallback_FullMethodName = "/auth.Auth/HandleOAuthCallback"
-	Auth_CheckUserExists_FullMethodName     = "/auth.Auth/CheckUserExists"
-	Auth_GetUserByLogin_FullMethodName      = "/auth.Auth/GetUserByLogin"
+	Auth_SignUp_FullMethodName               = "/auth.Auth/SignUp"
+	Auth_SignIn_FullMethodName               = "/auth.Auth/SignIn"
+	Auth_VerifyTwoFactor_FullMethodName      = "/auth.Auth/VerifyTwoFactor"
+	Auth_Refresh_FullMethodName              = "/auth.Auth/Refresh"
+	Auth_Logout_FullMethodName               = "/auth.Auth/Logout"
+	Auth_Authenticate_FullMethodName         = "/auth.Auth/Authenticate"
+	Auth_GetUser_FullMethodName              = "/auth.Auth/GetUser"
+	Auth_ChangePassword_FullMethodName       = "/auth.Auth/ChangePassword"
+	Auth_UpdateAvatar_FullMethodName         = "/auth.Auth/UpdateAvatar"
+	Auth_Generate2FA_FullMethodName          = "/auth.Auth/Generate2FA"
+	Auth_Enable2FA_FullMethodName            = "/auth.Auth/Enable2FA"
+	Auth_Disable2FA_FullMethodName           = "/auth.Auth/Disable2FA"
+	Auth_GetOAuthURL_FullMethodName          = "/auth.Auth/GetOAuthURL"
+	Auth_HandleOAuthCallback_FullMethodName  = "/auth.Auth/HandleOAuthCallback"
+	Auth_CheckUserExists_FullMethodName      = "/auth.Auth/CheckUserExists"
+	Auth_GetUserByLogin_FullMethodName       = "/auth.Auth/GetUserByLogin"
+	Auth_CreateAPIToken_FullMethodName       = "/auth.Auth/CreateAPIToken"
+	Auth_ListAPITokens_FullMethodName        = "/auth.Auth/ListAPITokens"
+	Auth_RevokeAPIToken_FullMethodName       = "/auth.Auth/RevokeAPIToken"
+	Auth_AuthenticateAPIToken_FullMethodName = "/auth.Auth/AuthenticateAPIToken"
 )
 
 // AuthClient is the client API for Auth service.
@@ -58,6 +62,10 @@ type AuthClient interface {
 	HandleOAuthCallback(ctx context.Context, in *OAuthCallbackRequest, opts ...grpc.CallOption) (*Session, error)
 	CheckUserExists(ctx context.Context, in *UserRequest, opts ...grpc.CallOption) (*CheckUserExistsResponse, error)
 	GetUserByLogin(ctx context.Context, in *GetUserByLoginRequest, opts ...grpc.CallOption) (*User, error)
+	CreateAPIToken(ctx context.Context, in *CreateAPITokenRequest, opts ...grpc.CallOption) (*CreateAPITokenResponse, error)
+	ListAPITokens(ctx context.Context, in *UserRequest, opts ...grpc.CallOption) (*ListAPITokensResponse, error)
+	RevokeAPIToken(ctx context.Context, in *RevokeAPITokenRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	AuthenticateAPIToken(ctx context.Context, in *AuthenticateAPITokenRequest, opts ...grpc.CallOption) (*AuthenticateResponse, error)
 }
 
 type authClient struct {
@@ -228,6 +236,46 @@ func (c *authClient) GetUserByLogin(ctx context.Context, in *GetUserByLoginReque
 	return out, nil
 }
 
+func (c *authClient) CreateAPIToken(ctx context.Context, in *CreateAPITokenRequest, opts ...grpc.CallOption) (*CreateAPITokenResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateAPITokenResponse)
+	err := c.cc.Invoke(ctx, Auth_CreateAPIToken_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authClient) ListAPITokens(ctx context.Context, in *UserRequest, opts ...grpc.CallOption) (*ListAPITokensResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListAPITokensResponse)
+	err := c.cc.Invoke(ctx, Auth_ListAPITokens_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authClient) RevokeAPIToken(ctx context.Context, in *RevokeAPITokenRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Auth_RevokeAPIToken_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authClient) AuthenticateAPIToken(ctx context.Context, in *AuthenticateAPITokenRequest, opts ...grpc.CallOption) (*AuthenticateResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AuthenticateResponse)
+	err := c.cc.Invoke(ctx, Auth_AuthenticateAPIToken_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AuthServer is the server API for Auth service.
 // All implementations must embed UnimplementedAuthServer
 // for forward compatibility.
@@ -248,6 +296,10 @@ type AuthServer interface {
 	HandleOAuthCallback(context.Context, *OAuthCallbackRequest) (*Session, error)
 	CheckUserExists(context.Context, *UserRequest) (*CheckUserExistsResponse, error)
 	GetUserByLogin(context.Context, *GetUserByLoginRequest) (*User, error)
+	CreateAPIToken(context.Context, *CreateAPITokenRequest) (*CreateAPITokenResponse, error)
+	ListAPITokens(context.Context, *UserRequest) (*ListAPITokensResponse, error)
+	RevokeAPIToken(context.Context, *RevokeAPITokenRequest) (*emptypb.Empty, error)
+	AuthenticateAPIToken(context.Context, *AuthenticateAPITokenRequest) (*AuthenticateResponse, error)
 	mustEmbedUnimplementedAuthServer()
 }
 
@@ -305,6 +357,18 @@ func (UnimplementedAuthServer) CheckUserExists(context.Context, *UserRequest) (*
 }
 func (UnimplementedAuthServer) GetUserByLogin(context.Context, *GetUserByLoginRequest) (*User, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetUserByLogin not implemented")
+}
+func (UnimplementedAuthServer) CreateAPIToken(context.Context, *CreateAPITokenRequest) (*CreateAPITokenResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateAPIToken not implemented")
+}
+func (UnimplementedAuthServer) ListAPITokens(context.Context, *UserRequest) (*ListAPITokensResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListAPITokens not implemented")
+}
+func (UnimplementedAuthServer) RevokeAPIToken(context.Context, *RevokeAPITokenRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method RevokeAPIToken not implemented")
+}
+func (UnimplementedAuthServer) AuthenticateAPIToken(context.Context, *AuthenticateAPITokenRequest) (*AuthenticateResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AuthenticateAPIToken not implemented")
 }
 func (UnimplementedAuthServer) mustEmbedUnimplementedAuthServer() {}
 func (UnimplementedAuthServer) testEmbeddedByValue()              {}
@@ -615,6 +679,78 @@ func _Auth_GetUserByLogin_Handler(srv interface{}, ctx context.Context, dec func
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Auth_CreateAPIToken_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateAPITokenRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServer).CreateAPIToken(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Auth_CreateAPIToken_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServer).CreateAPIToken(ctx, req.(*CreateAPITokenRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Auth_ListAPITokens_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UserRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServer).ListAPITokens(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Auth_ListAPITokens_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServer).ListAPITokens(ctx, req.(*UserRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Auth_RevokeAPIToken_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RevokeAPITokenRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServer).RevokeAPIToken(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Auth_RevokeAPIToken_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServer).RevokeAPIToken(ctx, req.(*RevokeAPITokenRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Auth_AuthenticateAPIToken_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AuthenticateAPITokenRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthServer).AuthenticateAPIToken(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Auth_AuthenticateAPIToken_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthServer).AuthenticateAPIToken(ctx, req.(*AuthenticateAPITokenRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Auth_ServiceDesc is the grpc.ServiceDesc for Auth service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -685,6 +821,22 @@ var Auth_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetUserByLogin",
 			Handler:    _Auth_GetUserByLogin_Handler,
+		},
+		{
+			MethodName: "CreateAPIToken",
+			Handler:    _Auth_CreateAPIToken_Handler,
+		},
+		{
+			MethodName: "ListAPITokens",
+			Handler:    _Auth_ListAPITokens_Handler,
+		},
+		{
+			MethodName: "RevokeAPIToken",
+			Handler:    _Auth_RevokeAPIToken_Handler,
+		},
+		{
+			MethodName: "AuthenticateAPIToken",
+			Handler:    _Auth_AuthenticateAPIToken_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

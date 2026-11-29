@@ -57,6 +57,21 @@ func (mr *MockUsecaseMockRecorder) Authenticate(ctx, accessToken any) *gomock.Ca
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Authenticate", reflect.TypeOf((*MockUsecase)(nil).Authenticate), ctx, accessToken)
 }
 
+// AuthenticateAPIToken mocks base method.
+func (m *MockUsecase) AuthenticateAPIToken(ctx context.Context, token string) (uuid.UUID, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AuthenticateAPIToken", ctx, token)
+	ret0, _ := ret[0].(uuid.UUID)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// AuthenticateAPIToken indicates an expected call of AuthenticateAPIToken.
+func (mr *MockUsecaseMockRecorder) AuthenticateAPIToken(ctx, token any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AuthenticateAPIToken", reflect.TypeOf((*MockUsecase)(nil).AuthenticateAPIToken), ctx, token)
+}
+
 // ChangePassword mocks base method.
 func (m *MockUsecase) ChangePassword(ctx context.Context, userID uuid.UUID, oldPassword, newPassword string) (models.AuthTokens, error) {
 	m.ctrl.T.Helper()
@@ -70,6 +85,22 @@ func (m *MockUsecase) ChangePassword(ctx context.Context, userID uuid.UUID, oldP
 func (mr *MockUsecaseMockRecorder) ChangePassword(ctx, userID, oldPassword, newPassword any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ChangePassword", reflect.TypeOf((*MockUsecase)(nil).ChangePassword), ctx, userID, oldPassword, newPassword)
+}
+
+// CreateAPIToken mocks base method.
+func (m *MockUsecase) CreateAPIToken(ctx context.Context, userID uuid.UUID, name string) (models.APIToken, string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateAPIToken", ctx, userID, name)
+	ret0, _ := ret[0].(models.APIToken)
+	ret1, _ := ret[1].(string)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// CreateAPIToken indicates an expected call of CreateAPIToken.
+func (mr *MockUsecaseMockRecorder) CreateAPIToken(ctx, userID, name any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateAPIToken", reflect.TypeOf((*MockUsecase)(nil).CreateAPIToken), ctx, userID, name)
 }
 
 // Disable2FA mocks base method.
@@ -176,6 +207,21 @@ func (mr *MockUsecaseMockRecorder) HandleOAuthCallback(ctx, provider, code any) 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HandleOAuthCallback", reflect.TypeOf((*MockUsecase)(nil).HandleOAuthCallback), ctx, provider, code)
 }
 
+// ListAPITokens mocks base method.
+func (m *MockUsecase) ListAPITokens(ctx context.Context, userID uuid.UUID) ([]models.APIToken, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListAPITokens", ctx, userID)
+	ret0, _ := ret[0].([]models.APIToken)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListAPITokens indicates an expected call of ListAPITokens.
+func (mr *MockUsecaseMockRecorder) ListAPITokens(ctx, userID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListAPITokens", reflect.TypeOf((*MockUsecase)(nil).ListAPITokens), ctx, userID)
+}
+
 // Logout mocks base method.
 func (m *MockUsecase) Logout(ctx context.Context, refreshToken string) error {
 	m.ctrl.T.Helper()
@@ -203,6 +249,20 @@ func (m *MockUsecase) Refresh(ctx context.Context, refreshToken string) (models.
 func (mr *MockUsecaseMockRecorder) Refresh(ctx, refreshToken any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Refresh", reflect.TypeOf((*MockUsecase)(nil).Refresh), ctx, refreshToken)
+}
+
+// RevokeAPIToken mocks base method.
+func (m *MockUsecase) RevokeAPIToken(ctx context.Context, userID, tokenID uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RevokeAPIToken", ctx, userID, tokenID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RevokeAPIToken indicates an expected call of RevokeAPIToken.
+func (mr *MockUsecaseMockRecorder) RevokeAPIToken(ctx, userID, tokenID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RevokeAPIToken", reflect.TypeOf((*MockUsecase)(nil).RevokeAPIToken), ctx, userID, tokenID)
 }
 
 // SignIn mocks base method.
@@ -292,6 +352,35 @@ func (m *MockRepo) EXPECT() *MockRepoMockRecorder {
 	return m.recorder
 }
 
+// CountAPITokens mocks base method.
+func (m *MockRepo) CountAPITokens(ctx context.Context, userID uuid.UUID) (int, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CountAPITokens", ctx, userID)
+	ret0, _ := ret[0].(int)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CountAPITokens indicates an expected call of CountAPITokens.
+func (mr *MockRepoMockRecorder) CountAPITokens(ctx, userID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CountAPITokens", reflect.TypeOf((*MockRepo)(nil).CountAPITokens), ctx, userID)
+}
+
+// CreateAPIToken mocks base method.
+func (m *MockRepo) CreateAPIToken(ctx context.Context, token models.APIToken) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateAPIToken", ctx, token)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CreateAPIToken indicates an expected call of CreateAPIToken.
+func (mr *MockRepoMockRecorder) CreateAPIToken(ctx, token any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateAPIToken", reflect.TypeOf((*MockRepo)(nil).CreateAPIToken), ctx, token)
+}
+
 // CreateRefreshToken mocks base method.
 func (m *MockRepo) CreateRefreshToken(ctx context.Context, token models.RefreshToken) error {
 	m.ctrl.T.Helper()
@@ -318,6 +407,20 @@ func (m *MockRepo) CreateUser(ctx context.Context, user models.User) error {
 func (mr *MockRepoMockRecorder) CreateUser(ctx, user any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateUser", reflect.TypeOf((*MockRepo)(nil).CreateUser), ctx, user)
+}
+
+// DeleteAPIToken mocks base method.
+func (m *MockRepo) DeleteAPIToken(ctx context.Context, userID, tokenID uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteAPIToken", ctx, userID, tokenID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteAPIToken indicates an expected call of DeleteAPIToken.
+func (mr *MockRepoMockRecorder) DeleteAPIToken(ctx, userID, tokenID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteAPIToken", reflect.TypeOf((*MockRepo)(nil).DeleteAPIToken), ctx, userID, tokenID)
 }
 
 // DeleteRefreshToken mocks base method.
@@ -362,6 +465,21 @@ func (m *MockRepo) IsSessionActive(ctx context.Context, sessionID uuid.UUID) (bo
 func (mr *MockRepoMockRecorder) IsSessionActive(ctx, sessionID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "IsSessionActive", reflect.TypeOf((*MockRepo)(nil).IsSessionActive), ctx, sessionID)
+}
+
+// ReadAPITokens mocks base method.
+func (m *MockRepo) ReadAPITokens(ctx context.Context, userID uuid.UUID) ([]models.APIToken, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReadAPITokens", ctx, userID)
+	ret0, _ := ret[0].([]models.APIToken)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ReadAPITokens indicates an expected call of ReadAPITokens.
+func (mr *MockRepoMockRecorder) ReadAPITokens(ctx, userID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReadAPITokens", reflect.TypeOf((*MockRepo)(nil).ReadAPITokens), ctx, userID)
 }
 
 // ReadRefreshToken mocks base method.
@@ -493,6 +611,21 @@ func (m *MockRepo) UpdateTOTPSecret(ctx context.Context, userID uuid.UUID, secre
 func (mr *MockRepoMockRecorder) UpdateTOTPSecret(ctx, userID, secret any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateTOTPSecret", reflect.TypeOf((*MockRepo)(nil).UpdateTOTPSecret), ctx, userID, secret)
+}
+
+// UseAPIToken mocks base method.
+func (m *MockRepo) UseAPIToken(ctx context.Context, tokenHash []byte) (uuid.UUID, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UseAPIToken", ctx, tokenHash)
+	ret0, _ := ret[0].(uuid.UUID)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UseAPIToken indicates an expected call of UseAPIToken.
+func (mr *MockRepoMockRecorder) UseAPIToken(ctx, tokenHash any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UseAPIToken", reflect.TypeOf((*MockRepo)(nil).UseAPIToken), ctx, tokenHash)
 }
 
 // MockStorage is a mock of Storage interface.

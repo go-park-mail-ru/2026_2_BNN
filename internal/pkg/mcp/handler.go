@@ -33,7 +33,7 @@ func NewHandler(authUC auth.Usecase, notesUC notes.Usecase) http.Handler {
 
 func verifyToken(authUC auth.Usecase) sdkauth.TokenVerifier {
 	return func(ctx context.Context, token string, _ *http.Request) (*sdkauth.TokenInfo, error) {
-		userID, err := authUC.Authenticate(ctx, token)
+		userID, err := authUC.AuthenticateAPIToken(ctx, token)
 		if err != nil {
 			return nil, sdkauth.ErrInvalidToken
 		}

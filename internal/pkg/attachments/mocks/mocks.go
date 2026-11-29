@@ -111,31 +111,31 @@ func (m *MockRepo) EXPECT() *MockRepoMockRecorder {
 }
 
 // CreateAttachment mocks base method.
-func (m *MockRepo) CreateAttachment(ctx context.Context, attachment models.Attachment) error {
+func (m *MockRepo) CreateAttachment(ctx context.Context, attachment models.Attachment, userID uuid.UUID) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CreateAttachment", ctx, attachment)
+	ret := m.ctrl.Call(m, "CreateAttachment", ctx, attachment, userID)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // CreateAttachment indicates an expected call of CreateAttachment.
-func (mr *MockRepoMockRecorder) CreateAttachment(ctx, attachment any) *gomock.Call {
+func (mr *MockRepoMockRecorder) CreateAttachment(ctx, attachment, userID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateAttachment", reflect.TypeOf((*MockRepo)(nil).CreateAttachment), ctx, attachment)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateAttachment", reflect.TypeOf((*MockRepo)(nil).CreateAttachment), ctx, attachment, userID)
 }
 
 // DeleteAttachment mocks base method.
-func (m *MockRepo) DeleteAttachment(ctx context.Context, id uuid.UUID) error {
+func (m *MockRepo) DeleteAttachment(ctx context.Context, id, userID uuid.UUID) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeleteAttachment", ctx, id)
+	ret := m.ctrl.Call(m, "DeleteAttachment", ctx, id, userID)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // DeleteAttachment indicates an expected call of DeleteAttachment.
-func (mr *MockRepoMockRecorder) DeleteAttachment(ctx, id any) *gomock.Call {
+func (mr *MockRepoMockRecorder) DeleteAttachment(ctx, id, userID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteAttachment", reflect.TypeOf((*MockRepo)(nil).DeleteAttachment), ctx, id)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteAttachment", reflect.TypeOf((*MockRepo)(nil).DeleteAttachment), ctx, id, userID)
 }
 
 // ReadAttachment mocks base method.

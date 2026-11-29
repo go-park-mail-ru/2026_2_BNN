@@ -52,26 +52,11 @@ func NewUsecase(repo notes.Repo, authClient AuthClient) *Usecase {
 	}
 }
 
-func (u *Usecase) GetNote(ctx context.Context, userID, noteID uuid.UUID) (models.Note, error) {
-	if _, err := u.CheckAccess(ctx, userID, noteID); err != nil {
-		return models.Note{}, err
-	}
-	note, err := u.repo.ReadNote(ctx, noteID)
-	if err != nil {
-		return models.Note{}, err
-	}
-
-	blocks, err := u.repo.ReadBlocks(ctx, noteID)
-	if err != nil {
-		return models.Note{}, err
-	}
-	tags, err := u.repo.ReadNoteTags(ctx, noteID)
-	if err != nil {
-		return models.Note{}, err
-	}
-	note.Blocks = blocks
-	note.Tags = tags
-	return note, nil
+func (u *Usecase) GetNote(
+	ctx context.Context,
+	userID, noteID uuid.UUID,
+) (models.Note, error) {
+	return u.repo.ReadAccessibleSnapshot(ctx, userID, noteID)
 }
 
 func (u *Usecase) GetNotes(ctx context.Context, userID uuid.UUID, limit, offset int64) ([]models.Note, error) {
@@ -96,6 +81,8 @@ func (u *Usecase) CreateNote(ctx context.Context, userID uuid.UUID, req notes.Cr
 	note := models.Note{
 		ID:           uuid.NewV4(),
 		ParentNoteID: req.ParentNoteID,
+		Version:      1,
+		Role:         RoleOwner,
 		CreatedBy:    userID,
 		Title:        req.Title,
 		CreatedAt:    now,
@@ -124,6 +111,9 @@ func (u *Usecase) UpdateNote(ctx context.Context, userID, noteID uuid.UUID, req 
 	}
 	if role != RoleOwner && role != RoleEditor {
 		return models.Note{}, models.ErrForbidden
+	}
+	if req.ExpectedVersion <= 0 {
+		return models.Note{}, models.ErrValidation
 	}
 
 	note, err := u.repo.ReadNote(ctx, noteID)
@@ -193,11 +183,10 @@ func (u *Usecase) UpdateNote(ctx context.Context, userID, noteID uuid.UUID, req 
 
 	note.Blocks = blocksToSave
 	note.Tags = tags
-	if err := u.repo.UpdateNote(ctx, note, blocksToSave, deletedIDs, req.ExpectedUpdatedAt); err != nil {
+	if err := u.repo.UpdateNote(ctx, note, blocksToSave, deletedIDs, req.ExpectedUpdatedAt, req.ExpectedVersion, userID); err != nil {
 		return models.Note{}, err
 	}
-
-	return note, nil
+	return u.repo.ReadAccessibleSnapshot(ctx, userID, noteID)
 }
 
 func (u *Usecase) noteTags(ctx context.Context, userID, noteID uuid.UUID, tagIDs []uuid.UUID) ([]models.Tag, error) {
@@ -354,22 +343,21 @@ type AuthClient interface {
 	GetUserByLogin(ctx context.Context, login string) (uuid.UUID, error)
 }
 
-func (u *Usecase) GetNoteUpdates(ctx context.Context, noteID uuid.UUID, since *time.Time) (time.Time, []models.Block, error) {
-	updatedAt, err := u.repo.GetNoteUpdatedAt(ctx, noteID)
+func (u *Usecase) GetNoteUpdates(
+	ctx context.Context,
+	noteID uuid.UUID,
+	since *time.Time,
+) (time.Time, []models.Block, error) {
+	note, err := u.repo.ReadSnapshot(ctx, noteID)
 	if err != nil {
 		return time.Time{}, nil, err
 	}
 
-	if since != nil && !updatedAt.After(*since) {
-		return updatedAt, nil, nil
+	if since != nil && !note.UpdatedAt.After(*since) {
+		return note.UpdatedAt, nil, nil
 	}
 
-	blocks, err := u.repo.ReadBlocks(ctx, noteID)
-	if err != nil {
-		return time.Time{}, nil, err
-	}
-
-	return updatedAt, blocks, nil
+	return note.UpdatedAt, note.Blocks, nil
 }
 
 func (u *Usecase) SetChecklistItem(ctx context.Context, userID, noteID, blockID uuid.UUID, checked bool) error {
@@ -406,5 +394,5 @@ func (u *Usecase) SetChecklistItem(ctx context.Context, userID, noteID, blockID 
 	}
 	block.UpdatedAt = time.Now().UTC()
 
-	return u.repo.UpdateBlock(ctx, noteID, block)
+	return u.repo.UpdateBlock(ctx, noteID, block, userID)
 }

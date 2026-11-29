@@ -9,13 +9,50 @@ import (
 	"bnn/internal/pkg/notes"
 	"bnn/internal/pkg/notes/delivery/grpc/gen"
 	"bnn/internal/pkg/notes/mocks"
+	"bnn/internal/pkg/utils/grpcutil/grpctest"
 
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
+	grpcgo "google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/emptypb"
 )
+
+func TestWatchNoteChangesSuccessfulSaveOnly(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	uc := mocks.NewMockUsecase(ctrl)
+	userID, failedID, savedID := uuid.NewV4(), uuid.NewV4(), uuid.NewV4()
+	uc.EXPECT().UpdateNote(gomock.Any(), userID, failedID, gomock.Any()).
+		Return(models.Note{}, models.ErrNoteConflict)
+	uc.EXPECT().UpdateNote(gomock.Any(), userID, savedID, gomock.Any()).
+		Return(models.Note{ID: savedID, CreatedBy: userID, Title: "Saved"}, nil)
+	conn := grpctest.Dial(t, func(server *grpcgo.Server) {
+		gen.RegisterNotesServer(server, NewHandler(uc))
+	})
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	client := gen.NewNotesClient(conn)
+	stream, err := client.WatchNoteChanges(ctx, &emptypb.Empty{})
+	require.NoError(t, err)
+	initial, err := stream.Recv()
+	require.NoError(t, err)
+	require.True(t, initial.GetResync())
+	_, err = client.UpdateNote(ctx, &gen.UpdateNoteRequest{
+		UserId: userID.String(), NoteId: failedID.String(), Title: "Rejected",
+	})
+	require.Equal(t, codes.Aborted, status.Code(err))
+	_, err = client.UpdateNote(ctx, &gen.UpdateNoteRequest{
+		UserId: userID.String(), NoteId: savedID.String(), Title: "Saved",
+	})
+	require.NoError(t, err)
+	event, err := stream.Recv()
+	require.NoError(t, err)
+	assert.False(t, event.GetResync())
+	assert.Equal(t, savedID.String(), event.GetNoteId())
+}
 
 func TestHandler(t *testing.T) {
 	ctx := context.Background()

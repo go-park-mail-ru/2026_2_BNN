@@ -1,0 +1,13 @@
+DROP TRIGGER bnn_tag_delete ON tags;
+DROP TRIGGER bnn_tag_change ON tags;
+DROP TRIGGER bnn_attachment_change ON attachments;
+DROP TRIGGER bnn_collaborator_change ON note_collaborators;
+DROP TRIGGER bnn_note_tag_change ON note_tags;
+DROP TRIGGER bnn_block_change ON blocks;
+DROP TRIGGER bnn_note_parent ON notes;
+DROP TRIGGER bnn_note_notify ON notes;
+DROP TRIGGER bnn_note_revision ON notes;
+DROP FUNCTION bnn_touch_related_notes();
+DROP FUNCTION bnn_note_notify();
+DROP FUNCTION bnn_note_revision();
+ALTER TABLE notes DROP COLUMN version;

@@ -2,6 +2,7 @@ package grpcutil
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -63,13 +64,26 @@ func Serve(server *grpc.Server, addr string) error {
 
 	signalCh := make(chan os.Signal, 1)
 	signal.Notify(signalCh, syscall.SIGINT, syscall.SIGTERM)
+	defer signal.Stop(signalCh)
 
 	select {
 	case err := <-errCh:
+		if err == nil || errors.Is(err, grpc.ErrServerStopped) {
+			return nil
+		}
 		return fmt.Errorf("serve grpc: %w", err)
 	case sig := <-signalCh:
 		slog.Info("Received signal, shutting down", "signal", sig)
-		server.GracefulStop()
+		stopped := make(chan struct{})
+		go func() { server.GracefulStop(); close(stopped) }()
+		timer := time.NewTimer(5 * time.Second)
+		defer timer.Stop()
+		select {
+		case <-stopped:
+		case <-timer.C:
+			server.Stop()
+			<-stopped
+		}
 		return nil
 	}
 }

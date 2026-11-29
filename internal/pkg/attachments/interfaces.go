@@ -16,9 +16,9 @@ type Usecase interface {
 }
 
 type Repo interface {
-	CreateAttachment(ctx context.Context, attachment models.Attachment) error
+	CreateAttachment(ctx context.Context, attachment models.Attachment, userID uuid.UUID) error
 	ReadAttachment(ctx context.Context, id uuid.UUID) (models.Attachment, error)
-	DeleteAttachment(ctx context.Context, id uuid.UUID) error
+	DeleteAttachment(ctx context.Context, id uuid.UUID, userID uuid.UUID) error
 	ReadBlockNoteID(ctx context.Context, blockID uuid.UUID) (uuid.UUID, error)
 }
 

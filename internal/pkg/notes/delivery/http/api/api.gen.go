@@ -45,6 +45,17 @@ type AddCollaboratorRequest struct {
 // AddCollaboratorRequestRole defines model for AddCollaboratorRequest.Role.
 type AddCollaboratorRequestRole string
 
+// Attachment defines model for Attachment.
+type Attachment struct {
+	BlockId openapi_types.UUID `json:"block_id"`
+	Id      openapi_types.UUID `json:"id"`
+
+	// Url Откуда скачать файл
+	//
+	// Example: /api/attachments/3f9b71d0-2a4c-4b8e-9d1f-6c5e7a8b9c0d
+	Url string `json:"url"`
+}
+
 // Block defines model for Block.
 type Block struct {
 	// Content Произвольный JSON блока
@@ -86,6 +97,9 @@ type CreateNoteRequest struct {
 
 // Note defines model for Note.
 type Note struct {
+	// Attachments Вложения заметки; присутствуют в полном ответе GET.
+	Attachments *[]Attachment `json:"attachments,omitempty"`
+
 	// Blocks Только в ответах на одну заметку, в списке нет
 	Blocks    *[]Block           `json:"blocks,omitempty"`
 	CreatedAt time.Time          `json:"created_at"`
@@ -101,12 +115,18 @@ type Note struct {
 	// ParentNoteId Есть только у вложенных заметок
 	ParentNoteId *openapi_types.UUID `json:"parent_note_id,omitempty"`
 
+	// Role Роль текущего пользователя в ответе на одну заметку.
+	Role *string `json:"role,omitempty"`
+
 	// Tags Только в ответах на одну заметку, в списке нет
 	Tags *[]Tag `json:"tags,omitempty"`
 
 	// Title Example: Моя заметка
 	Title     string    `json:"title"`
 	UpdatedAt time.Time `json:"updated_at"`
+
+	// Version Монотонная версия; всегда присутствует в GET одной заметки и ответе сохранения.
+	Version *int64 `json:"version,omitempty"`
 }
 
 // Tag defines model for Tag.
@@ -129,10 +149,13 @@ type UpdateNoteRequest struct {
 
 	// ExpectedUpdatedAt updated_at той версии заметки, которую редактировал клиент (из GET, ответа PUT или события note_updated).
 	// Если заметку с тех пор кто-то изменил, ответ 409 и ничего не сохраняется.
-	// Сравнение с точностью до миллисекунды. Нет поля — проверки нет, сохраняется как раньше.
+	// Дополнительная проверка с точностью PostgreSQL. Обязательная основная проверка — expected_version.
 	ExpectedUpdatedAt *time.Time `json:"expected_updated_at,omitempty"`
-	Header            *string    `json:"header,omitempty"`
-	Icon              *string    `json:"icon,omitempty"`
+
+	// ExpectedVersion version из последнего GET или WebSocket. При несовпадении возвращается 409 без записи.
+	ExpectedVersion int64   `json:"expected_version"`
+	Header          *string `json:"header,omitempty"`
+	Icon            *string `json:"icon,omitempty"`
 
 	// TagIds Нет поля — теги не меняются, пустой массив — снять все теги
 	TagIds *[]openapi_types.UUID `json:"tag_ids,omitempty"`

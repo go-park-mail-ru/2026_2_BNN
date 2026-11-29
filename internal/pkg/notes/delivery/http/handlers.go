@@ -137,6 +137,7 @@ func (h *Handler) UpdateNote(ctx context.Context, req api.UpdateNoteRequestObjec
 	}
 
 	note, err := h.uc.UpdateNote(ctx, userID, uuid.UUID(req.Id), notes.UpdateNoteRequest{
+		ExpectedVersion:   req.Body.ExpectedVersion,
 		Title:             req.Body.Title,
 		Header:            req.Body.Header,
 		Icon:              req.Body.Icon,
@@ -182,6 +183,14 @@ func (h *Handler) DeleteNote(ctx context.Context, req api.DeleteNoteRequestObjec
 }
 
 func toAPINote(n models.Note) api.Note {
+	var attachments *[]api.Attachment
+	if n.Attachments != nil {
+		items := make([]api.Attachment, 0, len(n.Attachments))
+		for _, a := range n.Attachments {
+			items = append(items, api.Attachment{Id: openapi_types.UUID(a.ID), BlockId: openapi_types.UUID(a.BlockID), Url: "/api/attachments/" + a.ID.String()})
+		}
+		attachments = &items
+	}
 	var blocks *[]api.Block
 	if n.Blocks != nil {
 		apiBlocks := make([]api.Block, 0, len(n.Blocks))
@@ -216,6 +225,9 @@ func toAPINote(n models.Note) api.Note {
 	}
 
 	return api.Note{
+		Attachments:  attachments,
+		Version:      optionalVersion(n.Version),
+		Role:         optionalRole(n.Role),
 		Id:           openapi_types.UUID(n.ID),
 		ParentNoteId: parentNoteID,
 		CreatedBy:    openapi_types.UUID(n.CreatedBy),
@@ -227,6 +239,20 @@ func toAPINote(n models.Note) api.Note {
 		CreatedAt:    n.CreatedAt,
 		UpdatedAt:    n.UpdatedAt,
 	}
+}
+
+func optionalVersion(version int64) *int64 {
+	if version == 0 {
+		return nil
+	}
+	return &version
+}
+
+func optionalRole(role string) *string {
+	if role == "" {
+		return nil
+	}
+	return &role
 }
 
 func toAPIBlock(b models.Block) api.Block {

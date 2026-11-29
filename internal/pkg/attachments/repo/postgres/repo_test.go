@@ -22,6 +22,7 @@ func TestAttachmentRepo(t *testing.T) {
 	attID := uuid.NewV4()
 	blockID := uuid.NewV4()
 	noteID := uuid.NewV4()
+	userID := uuid.NewV4()
 
 	t.Run("ReadBlockNoteID", func(t *testing.T) {
 		rows := pgxmock.NewRows([]string{"note_id"}).AddRow(noteID)
@@ -37,11 +38,15 @@ func TestAttachmentRepo(t *testing.T) {
 
 	t.Run("CreateAttachment", func(t *testing.T) {
 		att := models.Attachment{ID: attID, BlockID: blockID, Path: "/path"}
+		mockDB.ExpectBegin()
+		mockDB.ExpectQuery(`SELECT note_id FROM blocks`).WithArgs(blockID).WillReturnRows(pgxmock.NewRows([]string{"note_id"}).AddRow(noteID))
+		mockDB.ExpectQuery(`SELECT created_by FROM notes`).WithArgs(noteID).WillReturnRows(pgxmock.NewRows([]string{"created_by"}).AddRow(userID))
 		mockDB.ExpectExec(`INSERT INTO attachments`).
 			WithArgs(attID, blockID, "/path").
 			WillReturnResult(pgxmock.NewResult("INSERT", 1))
+		mockDB.ExpectCommit()
 
-		err := repo.CreateAttachment(context.Background(), att)
+		err := repo.CreateAttachment(context.Background(), att, userID)
 		require.NoError(t, err)
 		assert.NoError(t, mockDB.ExpectationsWereMet())
 	})
@@ -59,11 +64,16 @@ func TestAttachmentRepo(t *testing.T) {
 	})
 
 	t.Run("DeleteAttachment", func(t *testing.T) {
+		mockDB.ExpectBegin()
+		mockDB.ExpectQuery(`SELECT id, block_id, path FROM attachments`).WithArgs(attID).WillReturnRows(pgxmock.NewRows([]string{"id", "block_id", "path"}).AddRow(attID, blockID, "/path"))
+		mockDB.ExpectQuery(`SELECT note_id FROM blocks`).WithArgs(blockID).WillReturnRows(pgxmock.NewRows([]string{"note_id"}).AddRow(noteID))
+		mockDB.ExpectQuery(`SELECT created_by FROM notes`).WithArgs(noteID).WillReturnRows(pgxmock.NewRows([]string{"created_by"}).AddRow(userID))
 		mockDB.ExpectExec(`DELETE FROM attachments`).
 			WithArgs(attID).
 			WillReturnResult(pgxmock.NewResult("DELETE", 1))
+		mockDB.ExpectCommit()
 
-		err := repo.DeleteAttachment(context.Background(), attID)
+		err := repo.DeleteAttachment(context.Background(), attID, userID)
 		require.NoError(t, err)
 		assert.NoError(t, mockDB.ExpectationsWereMet())
 	})

@@ -92,9 +92,11 @@ func main() {
 	wsHub := ws.NewHub(notesService)
 	wsCtx, wsCancel := context.WithCancel(context.Background())
 	defer wsCancel()
-	go wsHub.Run(wsCtx)
+	wsDone := make(chan struct{})
+	go func() { defer close(wsDone); wsHub.Run(wsCtx) }()
+	go notesService.WatchNoteChanges(wsCtx, wsHub)
 
-	wsHandler := ws.NewHandler(wsHub, os.Getenv("FRONTEND_ORIGIN"), notesService)
+	wsHandler := ws.NewHandler(wsHub, os.Getenv("FRONTEND_ORIGIN"), notesService, authService)
 
 	httpMetrics := metrics.NewHTTP(prometheus.DefaultRegisterer)
 
@@ -174,6 +176,11 @@ func main() {
 		return
 	}
 
+	select {
+	case <-wsDone:
+	case <-shutdownCtx.Done():
+		slog.WarnContext(ctx, "WebSocket shutdown deadline exceeded")
+	}
 	if err := metricsServer.Shutdown(shutdownCtx); err != nil {
 		slog.ErrorContext(ctx, "Metrics server shutdown failed", "error", err)
 		return

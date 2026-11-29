@@ -12,6 +12,11 @@ import (
 
 func NoteToProto(n models.Note) *gen.Note {
 	return &gen.Note{
+		Version: n.Version,
+		Role:    n.Role,
+		Attachments: lo.Map(n.Attachments, func(a models.Attachment, _ int) *gen.NoteAttachment {
+			return &gen.NoteAttachment{Id: a.ID.String(), BlockId: a.BlockID.String()}
+		}),
 		Id:           n.ID.String(),
 		ParentNoteId: grpcconv.OptionalUUIDToString(n.ParentNoteID),
 		Blocks:       lo.Map(n.Blocks, func(b models.Block, _ int) *gen.Block { return BlockToProto(b) }),
@@ -42,6 +47,8 @@ func NoteFromProto(n *gen.Note) (models.Note, error) {
 	}
 
 	note := models.Note{
+		Version:      n.GetVersion(),
+		Role:         n.GetRole(),
 		ID:           id,
 		ParentNoteID: parentNoteID,
 		CreatedBy:    createdBy,
@@ -64,6 +71,17 @@ func NoteFromProto(n *gen.Note) (models.Note, error) {
 		if err != nil {
 			return models.Note{}, err
 		}
+	}
+	for _, a := range n.GetAttachments() {
+		id, err := grpcconv.ParseUUID(a.GetId())
+		if err != nil {
+			return models.Note{}, err
+		}
+		blockID, err := grpcconv.ParseUUID(a.GetBlockId())
+		if err != nil {
+			return models.Note{}, err
+		}
+		note.Attachments = append(note.Attachments, models.Attachment{ID: id, BlockID: blockID})
 	}
 
 	return note, nil

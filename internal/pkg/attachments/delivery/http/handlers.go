@@ -49,7 +49,7 @@ func (h *Handler) UploadAttachment(ctx context.Context, req api.UploadAttachment
 	if errors.Is(err, models.ErrForbidden) {
 		return api.UploadAttachment403Response{}, nil
 	}
-	if errors.Is(err, models.ErrBlockNotFound) {
+	if errors.Is(err, models.ErrBlockNotFound) || errors.Is(err, models.ErrNoteNotFound) {
 		return api.UploadAttachment404Response{}, nil
 	}
 	if errors.Is(err, models.ErrUnsupportedFileType) {
@@ -76,7 +76,7 @@ func (h *Handler) GetAttachment(ctx context.Context, req api.GetAttachmentReques
 	if errors.Is(err, models.ErrForbidden) {
 		return api.GetAttachment403Response{}, nil
 	}
-	if errors.Is(err, models.ErrAttachmentNotFound) {
+	if errors.Is(err, models.ErrAttachmentNotFound) || errors.Is(err, models.ErrNoteNotFound) {
 		return api.GetAttachment404Response{}, nil
 	}
 	if err != nil {
@@ -100,7 +100,7 @@ func (h *Handler) DeleteAttachment(ctx context.Context, req api.DeleteAttachment
 	if errors.Is(err, models.ErrForbidden) {
 		return api.DeleteAttachment403Response{}, nil
 	}
-	if errors.Is(err, models.ErrAttachmentNotFound) {
+	if errors.Is(err, models.ErrAttachmentNotFound) || errors.Is(err, models.ErrNoteNotFound) {
 		return api.DeleteAttachment404Response{}, nil
 	}
 	if err != nil {

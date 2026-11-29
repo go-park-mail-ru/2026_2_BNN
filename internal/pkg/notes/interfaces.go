@@ -30,6 +30,8 @@ type Usecase interface {
 }
 
 type Repo interface {
+	ReadAccessibleSnapshot(ctx context.Context, userID, noteID uuid.UUID) (models.Note, error)
+	ReadSnapshot(ctx context.Context, noteID uuid.UUID) (models.Note, error)
 	ReadNote(ctx context.Context, id uuid.UUID) (models.Note, error)
 	ReadNotes(ctx context.Context, userID uuid.UUID, limit, offset int64) ([]models.Note, error)
 	ReadBlocks(ctx context.Context, noteID uuid.UUID) ([]models.Block, error)
@@ -37,7 +39,7 @@ type Repo interface {
 	ReadUserTags(ctx context.Context, userID uuid.UUID, tagIDs []uuid.UUID) ([]models.Tag, error)
 
 	CreateNote(ctx context.Context, note models.Note, blocks []models.Block) error
-	UpdateNote(ctx context.Context, note models.Note, blocks []models.Block, deletedBlockIDs []uuid.UUID, expectedUpdatedAt *time.Time) error
+	UpdateNote(ctx context.Context, note models.Note, blocks []models.Block, deletedBlockIDs []uuid.UUID, expectedUpdatedAt *time.Time, expectedVersion int64, userID uuid.UUID) error
 	DeleteNote(ctx context.Context, noteID uuid.UUID) error
 
 	AddFavorite(ctx context.Context, userID, noteID uuid.UUID) error
@@ -50,7 +52,7 @@ type Repo interface {
 	RemoveCollaborator(ctx context.Context, noteID, userID uuid.UUID) error
 	ReadCollaboratorRole(ctx context.Context, noteID, userID uuid.UUID) (string, error)
 
-	UpdateBlock(ctx context.Context, noteID uuid.UUID, block models.Block) error
+	UpdateBlock(ctx context.Context, noteID uuid.UUID, block models.Block, userID uuid.UUID) error
 }
 
 type CreateNoteRequest struct {
@@ -61,11 +63,12 @@ type CreateNoteRequest struct {
 }
 
 type UpdateNoteRequest struct {
-	Title  string
-	Header *string
-	Icon   *string
-	Blocks []BlockInput
-	TagIDs []uuid.UUID
+	ExpectedVersion int64
+	Title           string
+	Header          *string
+	Icon            *string
+	Blocks          []BlockInput
+	TagIDs          []uuid.UUID
 	// Если задано, заметка сохранится, только если её updated_at не менялся с этого момента.
 	ExpectedUpdatedAt *time.Time
 }

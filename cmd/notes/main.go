@@ -46,7 +46,8 @@ func main() {
 		slog.Warn("No .env file found, using system environment variables", "error", err)
 	}
 
-	ctx := context.Background()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 	log := logger.New()
 	slog.SetDefault(log)
 
@@ -87,7 +88,9 @@ func main() {
 	server := grpcutil.NewServer(grpcMetrics)
 
 	notesUC := notesUsecase.NewUsecase(notesRepo.NewRepo(db), authService)
-	notesGen.RegisterNotesServer(server, notesGrpc.NewHandler(notesUC))
+	notesHandler := notesGrpc.NewHandler(notesUC)
+	notesGen.RegisterNotesServer(server, notesHandler)
+	go notesHandler.ListenNoteChanges(ctx, env.Must("DATABASE_URL"))
 
 	attachmentsUC := attachmentsUsecase.NewUsecase(attachmentsRepo.NewRepo(db), attachmentsStorage, notesUC)
 	attachmentsGen.RegisterAttachmentsServer(server, attachmentsGrpc.NewHandler(attachmentsUC))

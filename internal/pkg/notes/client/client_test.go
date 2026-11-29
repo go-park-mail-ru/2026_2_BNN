@@ -2,6 +2,7 @@ package client
 
 import (
 	"context"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -17,7 +18,60 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/emptypb"
 )
+
+type reconnectServer struct {
+	gen.UnimplementedNotesServer
+	attempts atomic.Int32
+	noteID   uuid.UUID
+}
+
+func (s *reconnectServer) WatchNoteChanges(_ *emptypb.Empty, stream grpc.ServerStreamingServer[gen.NoteChange]) error {
+	attempt := s.attempts.Add(1)
+	if err := stream.Send(&gen.NoteChange{Resync: true}); err != nil {
+		return err
+	}
+	if attempt == 1 {
+		if err := stream.Send(&gen.NoteChange{NoteId: s.noteID.String()}); err != nil {
+			return err
+		}
+		return status.Error(codes.Unavailable, "connection interrupted")
+	}
+	<-stream.Context().Done()
+	return status.FromContextError(stream.Context().Err()).Err()
+}
+
+type recordingObserver struct{ events chan string }
+
+func (o recordingObserver) RefreshNote(id uuid.UUID) { o.events <- id.String() }
+func (o recordingObserver) RefreshAllNotes()         { o.events <- "resync" }
+func TestWatchNoteChangesReconnectsAndResynchronizes(t *testing.T) {
+	server := &reconnectServer{noteID: uuid.NewV4()}
+	conn := grpctest.Dial(t, func(grpcServer *grpc.Server) { gen.RegisterNotesServer(grpcServer, server) })
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	observer := recordingObserver{events: make(chan string, 8)}
+	done := make(chan struct{})
+	go func() { defer close(done); NewClient(conn).WatchNoteChanges(ctx, observer) }()
+	for _, want := range []string{"resync", server.noteID.String(), "resync"} {
+		select {
+		case got := <-observer.events:
+			require.Equal(t, want, got)
+		case <-ctx.Done():
+			t.Fatal(ctx.Err())
+		}
+	}
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("watcher did not stop")
+	}
+	assert.EqualValues(t, 2, server.attempts.Load())
+}
 
 func newClient(t *testing.T) (*Client, *mocks.MockUsecase) {
 	uc := mocks.NewMockUsecase(gomock.NewController(t))
@@ -40,6 +94,7 @@ func TestClient(t *testing.T) {
 	fullNote := note
 	fullNote.Blocks = []models.Block{}
 	fullNote.Tags = []models.Tag{}
+	fullNote.Attachments = []models.Attachment{}
 
 	uc.EXPECT().GetNote(gomock.Any(), userID, note.ID).Return(note, nil)
 	got, err := client.GetNote(ctx, userID, note.ID)

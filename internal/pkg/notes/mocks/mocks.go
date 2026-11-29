@@ -344,6 +344,21 @@ func (mr *MockRepoMockRecorder) GetNoteUpdatedAt(ctx, noteID any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetNoteUpdatedAt", reflect.TypeOf((*MockRepo)(nil).GetNoteUpdatedAt), ctx, noteID)
 }
 
+// ReadAccessibleSnapshot mocks base method.
+func (m *MockRepo) ReadAccessibleSnapshot(ctx context.Context, userID, noteID uuid.UUID) (models.Note, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReadAccessibleSnapshot", ctx, userID, noteID)
+	ret0, _ := ret[0].(models.Note)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ReadAccessibleSnapshot indicates an expected call of ReadAccessibleSnapshot.
+func (mr *MockRepoMockRecorder) ReadAccessibleSnapshot(ctx, userID, noteID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReadAccessibleSnapshot", reflect.TypeOf((*MockRepo)(nil).ReadAccessibleSnapshot), ctx, userID, noteID)
+}
+
 // ReadBlocks mocks base method.
 func (m *MockRepo) ReadBlocks(ctx context.Context, noteID uuid.UUID) ([]models.Block, error) {
 	m.ctrl.T.Helper()
@@ -434,6 +449,21 @@ func (mr *MockRepoMockRecorder) ReadNotes(ctx, userID, limit, offset any) *gomoc
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReadNotes", reflect.TypeOf((*MockRepo)(nil).ReadNotes), ctx, userID, limit, offset)
 }
 
+// ReadSnapshot mocks base method.
+func (m *MockRepo) ReadSnapshot(ctx context.Context, noteID uuid.UUID) (models.Note, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReadSnapshot", ctx, noteID)
+	ret0, _ := ret[0].(models.Note)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ReadSnapshot indicates an expected call of ReadSnapshot.
+func (mr *MockRepoMockRecorder) ReadSnapshot(ctx, noteID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReadSnapshot", reflect.TypeOf((*MockRepo)(nil).ReadSnapshot), ctx, noteID)
+}
+
 // ReadUserTags mocks base method.
 func (m *MockRepo) ReadUserTags(ctx context.Context, userID uuid.UUID, tagIDs []uuid.UUID) ([]models.Tag, error) {
 	m.ctrl.T.Helper()
@@ -478,29 +508,29 @@ func (mr *MockRepoMockRecorder) RemoveFavorite(ctx, userID, noteID any) *gomock.
 }
 
 // UpdateBlock mocks base method.
-func (m *MockRepo) UpdateBlock(ctx context.Context, noteID uuid.UUID, block models.Block) error {
+func (m *MockRepo) UpdateBlock(ctx context.Context, noteID uuid.UUID, block models.Block, userID uuid.UUID) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UpdateBlock", ctx, noteID, block)
+	ret := m.ctrl.Call(m, "UpdateBlock", ctx, noteID, block, userID)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // UpdateBlock indicates an expected call of UpdateBlock.
-func (mr *MockRepoMockRecorder) UpdateBlock(ctx, noteID, block any) *gomock.Call {
+func (mr *MockRepoMockRecorder) UpdateBlock(ctx, noteID, block, userID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateBlock", reflect.TypeOf((*MockRepo)(nil).UpdateBlock), ctx, noteID, block)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateBlock", reflect.TypeOf((*MockRepo)(nil).UpdateBlock), ctx, noteID, block, userID)
 }
 
 // UpdateNote mocks base method.
-func (m *MockRepo) UpdateNote(ctx context.Context, note models.Note, blocks []models.Block, deletedBlockIDs []uuid.UUID, expectedUpdatedAt *time.Time) error {
+func (m *MockRepo) UpdateNote(ctx context.Context, note models.Note, blocks []models.Block, deletedBlockIDs []uuid.UUID, expectedUpdatedAt *time.Time, expectedVersion int64, userID uuid.UUID) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UpdateNote", ctx, note, blocks, deletedBlockIDs, expectedUpdatedAt)
+	ret := m.ctrl.Call(m, "UpdateNote", ctx, note, blocks, deletedBlockIDs, expectedUpdatedAt, expectedVersion, userID)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // UpdateNote indicates an expected call of UpdateNote.
-func (mr *MockRepoMockRecorder) UpdateNote(ctx, note, blocks, deletedBlockIDs, expectedUpdatedAt any) *gomock.Call {
+func (mr *MockRepoMockRecorder) UpdateNote(ctx, note, blocks, deletedBlockIDs, expectedUpdatedAt, expectedVersion, userID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateNote", reflect.TypeOf((*MockRepo)(nil).UpdateNote), ctx, note, blocks, deletedBlockIDs, expectedUpdatedAt)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateNote", reflect.TypeOf((*MockRepo)(nil).UpdateNote), ctx, note, blocks, deletedBlockIDs, expectedUpdatedAt, expectedVersion, userID)
 }

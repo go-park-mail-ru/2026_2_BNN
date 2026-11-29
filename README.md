@@ -151,4 +151,3 @@ erDiagram
     notes ||--o{ note_tags : "has"
     tags ||--o{ note_tags : "attached to"
 ```
-

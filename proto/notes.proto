@@ -31,6 +31,7 @@ service Notes {
   rpc AddCollaborator(AddCollaboratorRequest) returns (google.protobuf.Empty);
   rpc RemoveCollaborator(RemoveCollaboratorRequest) returns (google.protobuf.Empty);
   rpc SetChecklistItem(SetChecklistItemRequest) returns (google.protobuf.Empty);
+  rpc WatchNoteChanges(google.protobuf.Empty) returns (stream NoteChange);
 }
 
 message Note {
@@ -44,6 +45,14 @@ message Note {
   string icon = 8;
   google.protobuf.Timestamp created_at = 9;
   google.protobuf.Timestamp updated_at = 10;
+  int64 version = 11;
+  string role = 12;
+  repeated NoteAttachment attachments = 13;
+}
+
+message NoteAttachment {
+  string id = 1;
+  string block_id = 2;
 }
 
 message Block {
@@ -89,6 +98,7 @@ message UpdateNoteRequest {
   repeated BlockInput blocks = 6;
   TagIDs tag_ids = 7;
   google.protobuf.Timestamp expected_updated_at = 8;
+  int64 expected_version = 9;
 }
 
 message BlockInput {
@@ -145,4 +155,9 @@ message SetChecklistItemRequest {
   string note_id = 2;
   string block_id = 3;
   bool checked = 4;
+}
+
+message NoteChange {
+  string note_id = 1;
+  bool resync = 2;
 }

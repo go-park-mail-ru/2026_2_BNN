@@ -10,6 +10,7 @@ import (
 	"bnn/internal/pkg/database"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	uuid "github.com/satori/go.uuid"
 )
 
@@ -33,13 +34,29 @@ func NewRepo(db database.DB) *Repo {
 	return &Repo{db: db}
 }
 
-func (r *Repo) CreateAttachment(ctx context.Context, attachment models.Attachment) error {
-	_, err := r.db.Exec(ctx, createAttachmentQuery, attachment.ID, attachment.BlockID, attachment.Path)
+func (r *Repo) CreateAttachment(ctx context.Context, attachment models.Attachment, userID uuid.UUID) error {
+	tx, err := r.db.Begin(ctx)
 	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	noteID, err := NewRepo(tx).ReadBlockNoteID(ctx, attachment.BlockID)
+	if err != nil {
+		return err
+	}
+	if err := database.LockNoteForEdit(ctx, tx, noteID, userID); err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, createAttachmentQuery, attachment.ID, attachment.BlockID, attachment.Path)
+	if err != nil {
+		var databaseError *pgconn.PgError
+		if errors.As(err, &databaseError) && databaseError.Code == "23503" {
+			return models.ErrBlockNotFound
+		}
 		return fmt.Errorf("create attachment: %w", err)
 	}
 
-	return nil
+	return tx.Commit(ctx)
 }
 
 func (r *Repo) ReadAttachment(ctx context.Context, id uuid.UUID) (models.Attachment, error) {
@@ -60,8 +77,25 @@ func (r *Repo) ReadAttachment(ctx context.Context, id uuid.UUID) (models.Attachm
 	return attachment, nil
 }
 
-func (r *Repo) DeleteAttachment(ctx context.Context, id uuid.UUID) error {
-	tag, err := r.db.Exec(ctx, deleteAttachmentQuery, id)
+func (r *Repo) DeleteAttachment(ctx context.Context, id uuid.UUID, userID uuid.UUID) error {
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	reader := NewRepo(tx)
+	attachment, err := reader.ReadAttachment(ctx, id)
+	if err != nil {
+		return err
+	}
+	noteID, err := reader.ReadBlockNoteID(ctx, attachment.BlockID)
+	if err != nil {
+		return err
+	}
+	if err := database.LockNoteForEdit(ctx, tx, noteID, userID); err != nil {
+		return err
+	}
+	tag, err := tx.Exec(ctx, deleteAttachmentQuery, id)
 	if err != nil {
 		return fmt.Errorf("delete attachment: %w", err)
 	}
@@ -70,7 +104,7 @@ func (r *Repo) DeleteAttachment(ctx context.Context, id uuid.UUID) error {
 		return models.ErrAttachmentNotFound
 	}
 
-	return nil
+	return tx.Commit(ctx)
 }
 
 func (r *Repo) ReadBlockNoteID(ctx context.Context, blockID uuid.UUID) (uuid.UUID, error) {

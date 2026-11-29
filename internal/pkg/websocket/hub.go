@@ -2,340 +2,430 @@ package ws
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"log/slog"
+	"sort"
 	"sync"
 	"time"
 
 	"bnn/internal/models"
-
 	"github.com/gorilla/websocket"
 	uuid "github.com/satori/go.uuid"
 )
 
 const (
-	pollInterval = 5 * time.Second
-	writeWait    = 10 * time.Second
-	pongWait     = 60 * time.Second
-	pingPeriod   = (pongWait * 9) / 10
-	maxMsgSize   = 512 * 1024
+	pollInterval       = 5 * time.Second
+	writeWait          = 5 * time.Second
+	pongWait           = 60 * time.Second
+	pingPeriod         = pongWait * 9 / 10
+	maxMsgSize         = 16 * 1024
+	accessCheckTimeout = 3 * time.Second
 )
 
 type Repo interface {
-	GetNoteUpdates(ctx context.Context, noteID uuid.UUID, since *time.Time) (time.Time, []models.Block, error)
-	CheckAccess(ctx context.Context, userID, noteID uuid.UUID) (string, error)
+	GetNote(context.Context, uuid.UUID, uuid.UUID) (models.Note, error)
+	GetNoteUpdatedAt(context.Context, uuid.UUID) (time.Time, error)
+	CheckAccess(context.Context, uuid.UUID, uuid.UUID) (string, error)
 }
-
-type noteUpdatedPayload struct {
-	UpdatedAt time.Time      `json:"updated_at"`
-	Blocks    []models.Block `json:"blocks,omitempty"`
-}
-
-type Client struct {
-	conn   *websocket.Conn
-	userID uuid.UUID
-	noteID uuid.UUID
-
-	roleMu sync.RWMutex
-	role   string
-
-	send      chan []byte
-	done      chan struct{}
-	closeOnce sync.Once
-}
-
-func (c *Client) getRole() string {
-	c.roleMu.RLock()
-	defer c.roleMu.RUnlock()
-	return c.role
-}
-
-func (c *Client) setRole(role string) {
-	c.roleMu.Lock()
-	defer c.roleMu.Unlock()
-	c.role = role
-}
-
-func (c *Client) shutdown() {
-	c.closeOnce.Do(func() {
-		close(c.done)
-		_ = c.conn.Close()
-	})
-}
-
 type Hub struct {
-	connect         sync.Map
-	lastKnownUpdate map[uuid.UUID]time.Time
-	mu              sync.Mutex
-	repo            Repo
+	connect     sync.Map
+	repo        Repo
+	notePending sync.Map
+	noteWake    chan struct{}
+	presenceMu  sync.Mutex
+	closed      bool
+	pumps       sync.WaitGroup
 }
 
-func NewHub(repo Repo) *Hub {
-	return &Hub{
-		lastKnownUpdate: make(map[uuid.UUID]time.Time),
-		repo:            repo,
-	}
-}
+func NewHub(repo Repo) *Hub { return &Hub{repo: repo, noteWake: make(chan struct{}, 1)} }
 
-func (h *Hub) AddClient(userID, noteID uuid.UUID, role string, conn *websocket.Conn) {
-	client := &Client{
-		conn:   conn,
-		userID: userID,
-		noteID: noteID,
-		role:   role,
-		send:   make(chan []byte, 256),
-		done:   make(chan struct{}),
-	}
-
-	h.mu.Lock()
-	if _, exists := h.lastKnownUpdate[noteID]; !exists {
-		h.lastKnownUpdate[noteID] = time.Now().UTC()
-	}
-	h.mu.Unlock()
-
-	h.connect.Store(client, userID)
-	conn.SetCloseHandler(func(code int, text string) error {
-		h.removeClient(client)
-		return nil
-	})
-
-	h.notifyPresence(client, EventUserJoined)
-
-	go client.writePump()
-	go client.readPump(h)
-}
-
-func (c *Client) readPump(h *Hub) {
-	defer func() {
-		h.removeClient(c)
-		c.shutdown()
-		h.notifyPresence(c, EventUserLeft)
-	}()
-
-	c.conn.SetReadLimit(maxMsgSize)
-	_ = c.conn.SetReadDeadline(time.Now().Add(pongWait))
-	c.conn.SetPongHandler(func(string) error {
-		_ = c.conn.SetReadDeadline(time.Now().Add(pongWait))
-		return nil
-	})
-
-	for {
-		_, rawMsg, err := c.conn.ReadMessage()
-		if err != nil {
-			return
-		}
-
-		var incoming Message
-		if err := json.Unmarshal(rawMsg, &incoming); err != nil {
-			continue
-		}
-
-		incoming.UserID = c.userID
-		incoming.NoteID = c.noteID
-
-		if incoming.Type == EventCursorMove {
-			if c.getRole() == "viewer" {
-				continue
-			}
-			h.broadcastCursor(c, incoming)
-		}
-	}
-}
-
-func (c *Client) writePump() {
-	ticker := time.NewTicker(pingPeriod)
-	defer func() {
-		ticker.Stop()
-		c.shutdown()
-	}()
-
-	for {
-		select {
-		case message, ok := <-c.send:
-			_ = c.conn.SetWriteDeadline(time.Now().Add(writeWait))
-			if !ok {
-				_ = c.conn.WriteMessage(websocket.CloseMessage, []byte{})
-				return
-			}
-			if err := c.conn.WriteMessage(websocket.TextMessage, message); err != nil {
-				return
-			}
-		case <-c.done:
-			return
-		case <-ticker.C:
-			_ = c.conn.SetWriteDeadline(time.Now().Add(writeWait))
-			if err := c.conn.WriteMessage(websocket.PingMessage, nil); err != nil {
-				return
-			}
-		}
-	}
-}
-
-func (h *Hub) removeClient(client *Client) {
-	h.connect.Delete(client)
-}
-
-func (h *Hub) sendToPeer(peer *Client, raw []byte) {
-	if peer.send == nil {
-		return
-	}
-	select {
-	case peer.send <- raw:
-	case <-peer.done:
-	default:
-	}
-}
-
-func (h *Hub) notifyPresence(client *Client, eventType string) {
-	msg := Message{Type: eventType, NoteID: client.noteID, UserID: client.userID}
-	raw, err := json.Marshal(msg)
+func (h *Hub) AddClient(userID, noteID uuid.UUID, role string, snapshot models.Note, conn *websocket.Conn, profile models.User, verifySession func(context.Context) error) {
+	c := &Client{conn: conn, userID: userID, noteID: noteID, connectionID: uuid.NewV4(), profile: profile,
+		verifySession: verifySession,
+		role:          role, send: make(chan []byte, 32), done: make(chan struct{}), ending: make(chan struct{}), finish: make(chan closeRequest, 1)}
+	c.setSnapshot(snapshot)
+	snapshot.Role = role
+	access, err := marshalEvent(EventAccessChanged, noteID, &c.userID, &c.connectionID, AccessChangedPayload{Role: role})
 	if err != nil {
-		slog.Error("WS: failed to marshal presence message", "error", err)
+		c.shutdown()
 		return
 	}
-	h.connect.Range(func(key, value any) bool {
+	raw, err := marshalNoteMessage(EventNoteSnapshot, snapshot)
+	if err != nil {
+		c.shutdown()
+		return
+	}
+	if !c.enqueue(access) || !c.enqueue(raw) {
+		_ = conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseMessageTooBig, "snapshot too large"), time.Now().Add(writeWait))
+		c.shutdown()
+		return
+	}
+
+	h.presenceMu.Lock()
+	if h.closed {
+		h.presenceMu.Unlock()
+		_ = conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseGoingAway, "server shutting down"), time.Now().Add(writeWait))
+		c.shutdown()
+		return
+	}
+	participants := []Participant{c.participant()}
+	var peers []*Client
+	total := 0
+	h.connect.Range(func(key, _ any) bool {
+		total++
 		peer := key.(*Client)
-		if peer != client && peer.noteID == client.noteID {
-			h.sendToPeer(peer, raw)
+		if peer.noteID == noteID && !peer.isClosed() {
+			participants = append(participants, peer.participant())
+			peers = append(peers, peer)
 		}
 		return true
 	})
-}
-
-func (h *Hub) broadcastCursor(sender *Client, msg Message) {
-	raw, err := json.Marshal(msg)
-	if err != nil {
-		slog.Error("WS: failed to marshal cursor message", "error", err)
+	if total >= 4096 || len(peers) >= 128 {
+		h.presenceMu.Unlock()
+		_ = conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseTryAgainLater, "connection limit reached"), time.Now().Add(writeWait))
+		c.shutdown()
 		return
 	}
-	h.connect.Range(func(key, value any) bool {
-		peer := key.(*Client)
-		if peer == sender || peer.noteID != sender.noteID {
-			return true
-		}
-		h.sendToPeer(peer, raw)
-		return true
+	sort.Slice(participants, func(i, j int) bool {
+		return participants[i].ConnectionID.String() < participants[j].ConnectionID.String()
 	})
+	presence, _ := marshalEvent(EventPresence, noteID, &c.userID, &c.connectionID, PresencePayload{SelfConnectionID: c.connectionID, Participants: participants})
+	if !c.enqueue(presence) {
+		h.presenceMu.Unlock()
+		_ = conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseMessageTooBig, "snapshot too large"), time.Now().Add(writeWait))
+		c.shutdown()
+		return
+	}
+	h.connect.Store(c, userID)
+	joined, _ := marshalEvent(EventUserJoined, noteID, &c.userID, &c.connectionID, c.participant())
+	var slow []*Client
+	for _, peer := range peers {
+		if !peer.enqueue(joined) {
+			slow = append(slow, peer)
+		}
+	}
+	h.pumps.Add(2)
+	h.presenceMu.Unlock()
+	go func() { defer h.pumps.Done(); c.writePump() }()
+	go func() { defer h.pumps.Done(); c.readPump(h) }()
+	for _, peer := range slow {
+		h.disconnectClient(peer, websocket.CloseTryAgainLater, "client too slow")
+	}
+	h.RefreshNote(noteID)
 }
 
+func (h *Hub) removeClient(c *Client) {
+	h.presenceMu.Lock()
+	_, exists := h.connect.LoadAndDelete(c)
+	if !exists {
+		h.presenceMu.Unlock()
+		return
+	}
+	raw, _ := marshalEvent(EventUserLeft, c.noteID, &c.userID, &c.connectionID, c.participant())
+	var slow []*Client
+	h.connect.Range(func(key, _ any) bool {
+		peer := key.(*Client)
+		if peer.noteID == c.noteID && !peer.enqueue(raw) {
+			slow = append(slow, peer)
+		}
+		return true
+	})
+	h.presenceMu.Unlock()
+	for _, peer := range slow {
+		h.disconnectClient(peer, websocket.CloseTryAgainLater, "client too slow")
+	}
+}
+
+func (h *Hub) disconnectClient(c *Client, code int, reason string) { h.endClient(c, "", code, reason) }
+func (h *Hub) endClient(c *Client, event string, code int, reason string) {
+	c.setRole("")
+	h.removeClient(c)
+	var raw []byte
+	if event != "" {
+		raw, _ = marshalEvent(event, c.noteID, &c.userID, &c.connectionID, struct{}{})
+	}
+	c.closeWithEvent(code, reason, raw)
+}
+func (h *Hub) sendToPeer(c *Client, raw []byte) bool {
+	if c.enqueue(raw) {
+		return true
+	}
+	if !c.isClosed() {
+		h.disconnectClient(c, websocket.CloseTryAgainLater, "client too slow")
+	}
+	return false
+}
+func (h *Hub) broadcastCursor(sender *Client, raw []byte) {
+	h.presenceMu.Lock()
+	if _, exists := h.connect.Load(sender); !exists || sender.isClosed() || sender.getRole() == "" {
+		h.presenceMu.Unlock()
+		return
+	}
+	var slow []*Client
+	h.connect.Range(func(key, _ any) bool {
+		peer := key.(*Client)
+		if peer != sender && peer.noteID == sender.noteID {
+			if !peer.enqueue(raw) {
+				slow = append(slow, peer)
+			}
+		}
+		return true
+	})
+	h.presenceMu.Unlock()
+	for _, peer := range slow {
+		h.disconnectClient(peer, websocket.CloseTryAgainLater, "client too slow")
+	}
+}
 func (h *Hub) closeNoteClients(noteID uuid.UUID) {
-	h.connect.Range(func(key, value any) bool {
-		client := key.(*Client)
-		if client.noteID == noteID {
-			h.removeClient(client)
-			client.shutdown()
+	h.connect.Range(func(key, _ any) bool {
+		c := key.(*Client)
+		if c.noteID == noteID {
+			h.endClient(c, EventNoteDeleted, websocket.ClosePolicyViolation, "note deleted")
 		}
 		return true
 	})
+}
+func (h *Hub) refreshClientAccess(ctx context.Context, c *Client) {
+	sessionCtx, stopSession := context.WithTimeout(ctx, accessCheckTimeout)
+	err := c.verifySession(sessionCtx)
+	stopSession()
+	if ctx.Err() != nil {
+		return
+	}
+	if err != nil {
+		if errors.Is(err, models.ErrInvalidToken) || errors.Is(err, models.ErrInvalidCredentials) {
+			h.endClient(c, EventSessionExpired, 4401, "session expired")
+		} else {
+			h.disconnectClient(c, websocket.CloseTryAgainLater, "session check unavailable")
+		}
+		return
+	}
+	checkCtx, cancel := context.WithTimeout(ctx, accessCheckTimeout)
+	role, err := h.repo.CheckAccess(checkCtx, c.userID, c.noteID)
+	cancel()
+	if ctx.Err() != nil {
+		return
+	}
+	if err != nil {
+		if errors.Is(err, models.ErrForbidden) || errors.Is(err, models.ErrNoteNotFound) {
+			h.endClient(c, EventAccessRevoked, websocket.ClosePolicyViolation, "access revoked")
+		} else {
+			slog.WarnContext(ctx, "WS: access check unavailable", "error", err)
+			h.disconnectClient(c, websocket.CloseTryAgainLater, "access check unavailable")
+		}
+		return
+	}
+	if role != "owner" && role != "editor" && role != "viewer" {
+		h.disconnectClient(c, websocket.CloseInternalServerErr, "invalid access role")
+		return
+	}
+	h.updateClientRole(c, role)
+}
 
-	h.mu.Lock()
-	delete(h.lastKnownUpdate, noteID)
-	h.mu.Unlock()
+func (h *Hub) updateClientRole(c *Client, role string) bool {
+	if c.isClosed() {
+		return false
+	}
+	h.presenceMu.Lock()
+	if _, exists := h.connect.Load(c); !exists {
+		h.presenceMu.Unlock()
+		return false
+	}
+	if c.getRole() == role {
+		h.presenceMu.Unlock()
+		return true
+	}
+	c.setRole(role)
+	access, _ := marshalEvent(EventAccessChanged, c.noteID, &c.userID, &c.connectionID, AccessChangedPayload{Role: role})
+	slow := make(map[*Client]struct{})
+	if !c.enqueue(access) {
+		slow[c] = struct{}{}
+	}
+	updated, _ := marshalEvent(EventUserUpdated, c.noteID, &c.userID, &c.connectionID, c.participant())
+	h.connect.Range(func(key, _ any) bool {
+		peer := key.(*Client)
+		if peer.noteID == c.noteID && !peer.enqueue(updated) {
+			slow[peer] = struct{}{}
+		}
+		return true
+	})
+	h.presenceMu.Unlock()
+	for peer := range slow {
+		h.disconnectClient(peer, websocket.CloseTryAgainLater, "client too slow")
+	}
+	return !c.isClosed()
 }
 
 func (h *Hub) Run(ctx context.Context) {
-	t := time.NewTicker(pollInterval)
-	defer t.Stop()
-
+	ticker := time.NewTicker(pollInterval)
+	defer ticker.Stop()
+	defer h.shutdown()
 	for {
 		select {
-		case <-t.C:
-			activeNotes := make(map[uuid.UUID]bool)
-			h.connect.Range(func(key, value any) bool {
-				client := key.(*Client)
-				activeNotes[client.noteID] = true
-				return true
-			})
-
-			h.mu.Lock()
-			for noteID := range h.lastKnownUpdate {
-				if !activeNotes[noteID] {
-					delete(h.lastKnownUpdate, noteID)
-				}
-			}
-			h.mu.Unlock()
-
-			for noteID := range activeNotes {
-				h.connect.Range(func(key, value any) bool {
-					client := key.(*Client)
-					if client.noteID == noteID {
-						newRole, err := h.repo.CheckAccess(ctx, client.userID, noteID)
-						if err != nil {
-							slog.InfoContext(ctx, "WS: access revoked", "user_id", client.userID, "note_id", noteID)
-							h.removeClient(client)
-							client.shutdown()
-							return true
-						}
-						client.setRole(newRole)
-					}
-					return true
-				})
-
-				h.mu.Lock()
-				var since *time.Time
-				if last, ok := h.lastKnownUpdate[noteID]; ok {
-					tCopy := last
-					since = &tCopy
-				}
-				h.mu.Unlock()
-
-				updatedAt, blocks, err := h.repo.GetNoteUpdates(ctx, noteID, since)
-				if err != nil {
-					if errors.Is(err, models.ErrNoteNotFound) {
-						h.closeNoteClients(noteID)
-						continue
-					}
-					slog.ErrorContext(ctx, "WS: failed to get note updates", "error", err)
-					continue
-				}
-
-				h.mu.Lock()
-				lastUpdate, exists := h.lastKnownUpdate[noteID]
-				hasNewUpdate := !exists || updatedAt.After(lastUpdate)
-				if hasNewUpdate {
-					h.lastKnownUpdate[noteID] = updatedAt
-				}
-				h.mu.Unlock()
-
-				if hasNewUpdate {
-					payloadBytes, err := json.Marshal(noteUpdatedPayload{
-						UpdatedAt: updatedAt,
-						Blocks:    blocks,
-					})
-					if err != nil {
-						slog.ErrorContext(ctx, "WS: failed to marshal note_updated payload", "error", err)
-						continue
-					}
-
-					msgBytes, err := json.Marshal(Message{
-						Type:    EventNoteUpdated,
-						NoteID:  noteID,
-						Payload: payloadBytes,
-					})
-					if err != nil {
-						slog.ErrorContext(ctx, "WS: failed to marshal note_updated", "error", err)
-						continue
-					}
-
-					h.connect.Range(func(key, value any) bool {
-						peer := key.(*Client)
-						if peer.noteID == noteID {
-							h.sendToPeer(peer, msgBytes)
-						}
-						return true
-					})
-				}
-			}
-
 		case <-ctx.Done():
-			h.connect.Range(func(key, value any) bool {
-				client := key.(*Client)
-				h.removeClient(client)
-				client.shutdown()
-				return true
-			})
 			return
+		case <-h.noteWake:
+			h.processNoteChanges(ctx)
+		case <-ticker.C:
+			groups := make(map[uuid.UUID][]*Client)
+			h.connect.Range(func(key, _ any) bool { c := key.(*Client); groups[c.noteID] = append(groups[c.noteID], c); return true })
+			for id, clients := range groups {
+				if ctx.Err() != nil {
+					return
+				}
+				h.pollNote(ctx, id, clients, false)
+			}
 		}
 	}
+}
+func (h *Hub) shutdown() {
+	h.presenceMu.Lock()
+	h.closed = true
+	var clients []*Client
+	h.connect.Range(func(key, _ any) bool {
+		c := key.(*Client)
+		clients = append(clients, c)
+		h.connect.Delete(c)
+		return true
+	})
+	h.presenceMu.Unlock()
+	for _, c := range clients {
+		c.closeWithEvent(websocket.CloseGoingAway, "server shutting down", nil)
+	}
+	done := make(chan struct{})
+	go func() { h.pumps.Wait(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(writeWait):
+		for _, c := range clients {
+			c.shutdown()
+		}
+		<-done
+	}
+}
+func (h *Hub) pollNote(ctx context.Context, noteID uuid.UUID, clients []*Client, force bool) {
+	if len(clients) == 0 || ctx.Err() != nil {
+		return
+	}
+	readCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	updatedAt, err := h.repo.GetNoteUpdatedAt(readCtx, noteID)
+	cancel()
+	if ctx.Err() != nil {
+		return
+	}
+	if err != nil {
+		if errors.Is(err, models.ErrNoteNotFound) {
+			h.closeNoteClients(noteID)
+			return
+		}
+		slog.WarnContext(ctx, "WS: note check unavailable", "error", err)
+		for _, c := range clients {
+			h.disconnectClient(c, websocket.CloseTryAgainLater, "note temporarily unavailable")
+		}
+		return
+	}
+	for _, c := range clients {
+		if ctx.Err() != nil {
+			return
+		}
+		if c.isClosed() {
+			continue
+		}
+		h.refreshClientAccess(ctx, c)
+		if c.isClosed() || ctx.Err() != nil {
+			continue
+		}
+		if !force && !updatedAt.After(c.lastSentUpdate) {
+			continue
+		}
+		readCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		note, err := h.repo.GetNote(readCtx, c.userID, noteID)
+		cancel()
+		if ctx.Err() != nil {
+			return
+		}
+		if err != nil {
+			if errors.Is(err, models.ErrForbidden) || errors.Is(err, models.ErrNoteNotFound) {
+				checkCtx, stop := context.WithTimeout(ctx, accessCheckTimeout)
+				_, existsErr := h.repo.GetNoteUpdatedAt(checkCtx, noteID)
+				stop()
+				if errors.Is(existsErr, models.ErrNoteNotFound) {
+					h.closeNoteClients(noteID)
+					return
+				}
+				if existsErr != nil {
+					h.disconnectClient(c, websocket.CloseTryAgainLater, "note temporarily unavailable")
+				} else {
+					h.endClient(c, EventAccessRevoked, websocket.ClosePolicyViolation, "access revoked")
+				}
+			} else {
+				h.disconnectClient(c, websocket.CloseTryAgainLater, "note temporarily unavailable")
+			}
+			continue
+		}
+		if note.Version > 0 && note.Version <= c.getVersion() {
+			continue
+		}
+		if note.Version == 0 && !force && !note.UpdatedAt.After(c.lastSentUpdate) {
+			continue
+		}
+		if note.Role != "" && !h.updateClientRole(c, note.Role) {
+			continue
+		}
+		if note.Role == "" {
+			note.Role = c.getRole()
+		}
+		raw, err := marshalNoteMessage(EventNoteUpdated, note)
+		if err != nil {
+			h.disconnectClient(c, websocket.CloseInternalServerErr, "invalid note snapshot")
+			continue
+		}
+		if h.sendToPeer(c, raw) {
+			c.setSnapshot(note)
+		}
+	}
+}
+func (h *Hub) RefreshNote(noteID uuid.UUID) {
+	active := false
+	h.connect.Range(func(key, _ any) bool {
+		if key.(*Client).noteID == noteID {
+			active = true
+			return false
+		}
+		return true
+	})
+	if !active {
+		return
+	}
+	h.notePending.Store(noteID, struct{}{})
+	h.wakeNoteRefresh()
+}
+func (h *Hub) RefreshAllNotes() {
+	h.connect.Range(func(key, _ any) bool { h.notePending.Store(key.(*Client).noteID, struct{}{}); return true })
+	h.wakeNoteRefresh()
+}
+func (h *Hub) wakeNoteRefresh() {
+	select {
+	case h.noteWake <- struct{}{}:
+	default:
+	}
+}
+func (h *Hub) processNoteChanges(ctx context.Context) {
+	h.notePending.Range(func(key, _ any) bool {
+		if ctx.Err() != nil {
+			return false
+		}
+		id := key.(uuid.UUID)
+		h.notePending.Delete(id)
+		var clients []*Client
+		h.connect.Range(func(key, _ any) bool {
+			c := key.(*Client)
+			if c.noteID == id {
+				clients = append(clients, c)
+			}
+			return true
+		})
+		h.pollNote(ctx, id, clients, true)
+		return true
+	})
 }

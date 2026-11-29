@@ -51,7 +51,7 @@ func TestUploadAttachment(t *testing.T) {
 				// Ожидаем, что CheckAccess вызовется (его реализует мок)
 
 				files.EXPECT().PutFile(gomock.Any(), gomock.Any(), data, "image/png").Return(nil)
-				repo.EXPECT().CreateAttachment(gomock.Any(), gomock.Any()).Return(nil)
+				repo.EXPECT().CreateAttachment(gomock.Any(), gomock.Any(), userID).Return(nil)
 			},
 		},
 		{
@@ -61,7 +61,7 @@ func TestUploadAttachment(t *testing.T) {
 			prepare: func(repo *mocks.MockRepo, files *mocks.MockFileRepo) {
 				repo.EXPECT().ReadBlockNoteID(gomock.Any(), blockID).Return(noteID, nil)
 				files.EXPECT().PutFile(gomock.Any(), gomock.Any(), data, "image/png").Return(nil)
-				repo.EXPECT().CreateAttachment(gomock.Any(), gomock.Any()).Return(nil)
+				repo.EXPECT().CreateAttachment(gomock.Any(), gomock.Any(), userID).Return(nil)
 			},
 		},
 		{
@@ -108,7 +108,7 @@ func TestUploadAttachment(t *testing.T) {
 			prepare: func(repo *mocks.MockRepo, files *mocks.MockFileRepo) {
 				repo.EXPECT().ReadBlockNoteID(gomock.Any(), blockID).Return(noteID, nil)
 				files.EXPECT().PutFile(gomock.Any(), gomock.Any(), data, "image/png").Return(nil)
-				repo.EXPECT().CreateAttachment(gomock.Any(), gomock.Any()).Return(errDB)
+				repo.EXPECT().CreateAttachment(gomock.Any(), gomock.Any(), userID).Return(errDB)
 				files.EXPECT().DeleteFile(gomock.Any(), gomock.Any()).Return(nil)
 			},
 			expectedErr: errDB,
@@ -220,7 +220,7 @@ func TestDeleteAttachment(t *testing.T) {
 			prepare: func(repo *mocks.MockRepo, files *mocks.MockFileRepo) {
 				repo.EXPECT().ReadAttachment(gomock.Any(), attachmentID).Return(attachment, nil)
 				repo.EXPECT().ReadBlockNoteID(gomock.Any(), blockID).Return(noteID, nil)
-				repo.EXPECT().DeleteAttachment(gomock.Any(), attachmentID).Return(nil)
+				repo.EXPECT().DeleteAttachment(gomock.Any(), attachmentID, userID).Return(nil)
 				files.EXPECT().DeleteFile(gomock.Any(), "a.png").Return(nil)
 			},
 		},
@@ -239,7 +239,7 @@ func TestDeleteAttachment(t *testing.T) {
 			prepare: func(repo *mocks.MockRepo, files *mocks.MockFileRepo) {
 				repo.EXPECT().ReadAttachment(gomock.Any(), attachmentID).Return(attachment, nil)
 				repo.EXPECT().ReadBlockNoteID(gomock.Any(), blockID).Return(noteID, nil)
-				repo.EXPECT().DeleteAttachment(gomock.Any(), attachmentID).Return(errDB)
+				repo.EXPECT().DeleteAttachment(gomock.Any(), attachmentID, userID).Return(errDB)
 			},
 			expectedErr: errDB,
 		},

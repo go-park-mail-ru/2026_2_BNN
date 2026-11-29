@@ -12,7 +12,7 @@ info:
 
 servers:
  - url: /api
-  
+
 
 tags:
   - name: auth
@@ -575,7 +575,7 @@ paths:
           description: Не авторизован
         '404':
           description: Заметка не найдена
-  
+
   /notes/{id}/collaborators:
     parameters:
       - $ref: '#/components/parameters/NoteID'
@@ -936,6 +936,18 @@ components:
       type: object
       required: [id, created_by, title, created_at, updated_at]
       properties:
+        attachments:
+          type: array
+          description: Вложения заметки; присутствуют в полном ответе GET.
+          items:
+            $ref: '#/components/schemas/Attachment'
+        version:
+          type: integer
+          format: int64
+          description: Монотонная версия; всегда присутствует в GET одной заметки и ответе сохранения.
+        role:
+          type: string
+          description: Роль текущего пользователя в ответе на одну заметку.
         id:
           type: string
           format: uuid
@@ -1015,8 +1027,13 @@ components:
 
     UpdateNoteRequest:
       type: object
-      required: [title, blocks]
+      required: [title, blocks, expected_version]
       properties:
+        expected_version:
+          type: integer
+          format: int64
+          minimum: 1
+          description: version из последнего GET или WebSocket. При несовпадении возвращается 409 без записи.
         title:
           type: string
           maxLength: 255
@@ -1041,7 +1058,7 @@ components:
           description: |
             updated_at той версии заметки, которую редактировал клиент (из GET, ответа PUT или события note_updated).
             Если заметку с тех пор кто-то изменил, ответ 409 и ничего не сохраняется.
-            Сравнение с точностью до миллисекунды. Нет поля — проверки нет, сохраняется как раньше.
+            Дополнительная проверка с точностью PostgreSQL. Обязательная основная проверка — expected_version.
 
     BlockInput:
       type: object
@@ -1102,7 +1119,7 @@ components:
           type: string
           pattern: '^#[0-9a-fA-F]{8}$'
           example: '#FF880080'
-    
+
     TwoFactorCodeRequest:
       type: object
       required: [code]
@@ -1158,4 +1175,4 @@ components:
         created_at:
           type: string
           format: date-time
-          
+

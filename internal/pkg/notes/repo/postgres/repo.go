@@ -143,6 +143,24 @@ func (r *Repo) ReadBlocks(ctx context.Context, noteID uuid.UUID) ([]models.Block
 }
 
 func (r *Repo) CreateNote(ctx context.Context, note models.Note, blocks []models.Block) error {
+	if note.ParentNoteID == nil {
+		return r.insertNote(ctx, note, blocks)
+	}
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := database.LockNoteForEdit(ctx, tx, *note.ParentNoteID, note.CreatedBy); err != nil {
+		return err
+	}
+	if err := NewRepo(tx).insertNote(ctx, note, blocks); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func (r *Repo) insertNote(ctx context.Context, note models.Note, blocks []models.Block) error {
 	blockIDs := make([]uuid.UUID, len(blocks))
 	for i, b := range blocks {
 		blockIDs[i] = b.ID
@@ -180,33 +198,48 @@ func (r *Repo) readTags(ctx context.Context, query string, args ...any) ([]model
 	return tags, rows.Err()
 }
 
-func (r *Repo) UpdateNote(ctx context.Context, note models.Note, blocks []models.Block, deletedBlockIDs []uuid.UUID, expectedUpdatedAt *time.Time) error {
+func (r *Repo) UpdateNote(ctx context.Context, note models.Note, blocks []models.Block, deletedBlockIDs []uuid.UUID, expectedUpdatedAt *time.Time, expectedVersion int64, userID uuid.UUID) error {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	// Acquire tag locks before the note, matching tag deletion's lock order.
+	tagIDsToLock := make([]uuid.UUID, 0, len(note.Tags))
+	for _, tag := range note.Tags {
+		tagIDsToLock = append(tagIDsToLock, tag.ID)
+	}
+	rows, err := tx.Query(ctx, "SELECT id FROM tags WHERE id IN (SELECT tag_id FROM note_tags WHERE note_id=$1) OR id=ANY($2::uuid[]) ORDER BY id FOR KEY SHARE", note.ID, tagIDsToLock)
+	if err != nil {
+		return err
+	}
+	for rows.Next() {
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if err := database.LockNoteForEdit(ctx, tx, note.ID, userID); err != nil {
+		return err
+	}
 
 	blockIDs := make([]uuid.UUID, len(blocks))
 	for i, b := range blocks {
 		blockIDs[i] = b.ID
-		_, err = tx.Exec(ctx, upsertBlockQuery, b.ID, note.ID, b.Content, b.CreatedAt, b.UpdatedAt)
-		if err != nil {
-			return fmt.Errorf("upsert block: %w", err)
-		}
 	}
 
-	tag, err := tx.Exec(ctx, updateNoteQuery, note.Title, note.Header, note.Icon, blockIDs, note.UpdatedAt, note.ID, expectedUpdatedAt)
+	tag, err := tx.Exec(ctx, updateNoteQuery, note.Title, note.Header, note.Icon, blockIDs, note.UpdatedAt, note.ID, expectedUpdatedAt, expectedVersion)
 	if err != nil {
 		return fmt.Errorf("update note: %w", err)
 	}
-	// Строка не обновилась: заметку удалили или изменили после expectedUpdatedAt.
-	// Откат транзакции отменяет и уже записанные блоки.
+	// Version comparison precedes all block and tag writes.
 	if tag.RowsAffected() == 0 {
-		if expectedUpdatedAt != nil {
-			return models.ErrNoteConflict
+		return models.ErrNoteConflict
+	}
+	for _, b := range blocks {
+		if _, err := tx.Exec(ctx, upsertBlockQuery, b.ID, note.ID, b.Content, b.CreatedAt, b.UpdatedAt); err != nil {
+			return fmt.Errorf("upsert block: %w", err)
 		}
-		return models.ErrNoteNotFound
 	}
 
 	if len(deletedBlockIDs) > 0 {
@@ -290,19 +323,45 @@ func (r *Repo) GetNoteUpdatedAt(ctx context.Context, noteID uuid.UUID) (time.Tim
 }
 
 func (r *Repo) AddCollaborator(ctx context.Context, noteID, userID uuid.UUID, role string) error {
-	_, err := r.db.Exec(ctx, addCollaboratorQuery, noteID, userID, role)
-	return err
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var existing uuid.UUID
+	if err := tx.QueryRow(ctx, "SELECT id FROM notes WHERE id=$1 FOR UPDATE", noteID).Scan(&existing); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return models.ErrNoteNotFound
+		}
+		return err
+	}
+	if _, err := tx.Exec(ctx, addCollaboratorQuery, noteID, userID, role); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 func (r *Repo) RemoveCollaborator(ctx context.Context, noteID, userID uuid.UUID) error {
-	tag, err := r.db.Exec(ctx, removeCollaboratorQuery, noteID, userID)
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var existing uuid.UUID
+	if err := tx.QueryRow(ctx, "SELECT id FROM notes WHERE id=$1 FOR UPDATE", noteID).Scan(&existing); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return models.ErrNoteNotFound
+		}
+		return err
+	}
+	tag, err := tx.Exec(ctx, removeCollaboratorQuery, noteID, userID)
 	if err != nil {
 		return fmt.Errorf("remove collaborator: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
 		return models.ErrNoteNotFound
 	}
-	return nil
+	return tx.Commit(ctx)
 }
 
 func (r *Repo) ReadCollaboratorRole(ctx context.Context, noteID, userID uuid.UUID) (string, error) {
@@ -317,13 +376,110 @@ func (r *Repo) ReadCollaboratorRole(ctx context.Context, noteID, userID uuid.UUI
 	return role, nil
 }
 
-func (r *Repo) UpdateBlock(ctx context.Context, noteID uuid.UUID, block models.Block) error {
-	tag, err := r.db.Exec(ctx, updateBlockQuery, block.ID, noteID, block.Content, block.UpdatedAt)
+func (r *Repo) UpdateBlock(ctx context.Context, noteID uuid.UUID, block models.Block, userID uuid.UUID) error {
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := database.LockNoteForEdit(ctx, tx, noteID, userID); err != nil {
+		return err
+	}
+	tag, err := tx.Exec(ctx, updateBlockQuery, block.ID, noteID, block.Content, block.UpdatedAt)
 	if err != nil {
 		return fmt.Errorf("update block: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
 		return models.ErrBlockNotFound
 	}
-	return nil
+	return tx.Commit(ctx)
+}
+
+func (r *Repo) ReadSnapshot(
+	ctx context.Context,
+	noteID uuid.UUID,
+) (models.Note, error) {
+	return r.readSnapshot(ctx, noteID, nil)
+}
+
+func (r *Repo) ReadAccessibleSnapshot(ctx context.Context, userID, noteID uuid.UUID) (models.Note, error) {
+	return r.readSnapshot(ctx, noteID, &userID)
+}
+
+func (r *Repo) readSnapshot(ctx context.Context, noteID uuid.UUID, userID *uuid.UUID) (models.Note, error) {
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return models.Note{}, fmt.Errorf("begin note snapshot: %w", err)
+	}
+
+	defer func() {
+		rollbackCtx, cancel := context.WithTimeout(
+			context.WithoutCancel(ctx),
+			3*time.Second,
+		)
+		defer cancel()
+
+		_ = tx.Rollback(rollbackCtx)
+	}()
+
+	_, err = tx.Exec(
+		ctx,
+		"SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY",
+	)
+	if err != nil {
+		return models.Note{}, fmt.Errorf("configure note snapshot: %w", err)
+	}
+
+	reader := NewRepo(tx)
+
+	note, err := reader.ReadNote(ctx, noteID)
+	if err != nil {
+		return models.Note{}, fmt.Errorf("read snapshot note: %w", err)
+	}
+	if err := tx.QueryRow(ctx, "SELECT version FROM notes WHERE id = $1", noteID).Scan(&note.Version); err != nil {
+		return models.Note{}, fmt.Errorf("read snapshot version: %w", err)
+	}
+	if userID != nil {
+		if note.CreatedBy == *userID {
+			note.Role = "owner"
+		} else {
+			note.Role, err = reader.ReadCollaboratorRole(ctx, noteID, *userID)
+			if err != nil {
+				return models.Note{}, err
+			}
+		}
+	}
+
+	note.Blocks, err = reader.ReadBlocks(ctx, noteID)
+	if err != nil {
+		return models.Note{}, fmt.Errorf("read snapshot blocks: %w", err)
+	}
+
+	note.Tags, err = reader.ReadNoteTags(ctx, noteID)
+	if err != nil {
+		return models.Note{}, fmt.Errorf("read snapshot tags: %w", err)
+	}
+	rows, err := tx.Query(ctx, "SELECT a.id, a.block_id, a.path FROM attachments a JOIN blocks b ON b.id = a.block_id WHERE b.note_id = $1 ORDER BY a.id", noteID)
+	if err != nil {
+		return models.Note{}, err
+	}
+	note.Attachments = make([]models.Attachment, 0)
+	for rows.Next() {
+		var attachment models.Attachment
+		if err := rows.Scan(&attachment.ID, &attachment.BlockID, &attachment.Path); err != nil {
+			rows.Close()
+			return models.Note{}, err
+		}
+		note.Attachments = append(note.Attachments, attachment)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return models.Note{}, err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return models.Note{}, fmt.Errorf("commit note snapshot: %w", err)
+	}
+
+	return note, nil
 }

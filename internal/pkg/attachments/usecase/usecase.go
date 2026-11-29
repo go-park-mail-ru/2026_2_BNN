@@ -59,7 +59,7 @@ func (u *Usecase) UploadAttachment(ctx context.Context, userID, blockID uuid.UUI
 		return models.Attachment{}, err
 	}
 
-	if err := u.repo.CreateAttachment(ctx, attachment); err != nil {
+	if err := u.repo.CreateAttachment(ctx, attachment, userID); err != nil {
 		_ = u.storage.DeleteFile(ctx, attachment.Path)
 		return models.Attachment{}, err
 	}
@@ -82,7 +82,7 @@ func (u *Usecase) DeleteAttachment(ctx context.Context, userID, attachmentID uui
 		return err
 	}
 
-	if err := u.repo.DeleteAttachment(ctx, attachmentID); err != nil {
+	if err := u.repo.DeleteAttachment(ctx, attachmentID, userID); err != nil {
 		return err
 	}
 
@@ -99,7 +99,10 @@ func (u *Usecase) readAttachmentForRead(ctx context.Context, userID, attachmentI
 		if errors.Is(err, models.ErrForbidden) {
 			return models.Attachment{}, models.ErrForbidden
 		}
-		return models.Attachment{}, models.ErrAttachmentNotFound
+		if errors.Is(err, models.ErrNoteNotFound) || errors.Is(err, models.ErrBlockNotFound) {
+			return models.Attachment{}, models.ErrAttachmentNotFound
+		}
+		return models.Attachment{}, err
 	}
 
 	return attachment, nil
@@ -115,7 +118,10 @@ func (u *Usecase) readAttachmentForEdit(ctx context.Context, userID, attachmentI
 		if errors.Is(err, models.ErrForbidden) {
 			return models.Attachment{}, models.ErrForbidden
 		}
-		return models.Attachment{}, models.ErrAttachmentNotFound
+		if errors.Is(err, models.ErrNoteNotFound) || errors.Is(err, models.ErrBlockNotFound) {
+			return models.Attachment{}, models.ErrAttachmentNotFound
+		}
+		return models.Attachment{}, err
 	}
 
 	return attachment, nil

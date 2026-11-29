@@ -2,7 +2,12 @@ package grpc
 
 import (
 	"context"
+	"sync"
 	"time"
+
+	grpcgo "google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"bnn/internal/models"
 	"bnn/internal/pkg/notes"
@@ -20,10 +25,16 @@ import (
 type Handler struct {
 	gen.UnimplementedNotesServer
 	uc notes.Usecase
+
+	changeMu   sync.Mutex
+	changeSubs map[chan *gen.NoteChange]struct{}
 }
 
 func NewHandler(uc notes.Usecase) *Handler {
-	return &Handler{uc: uc}
+	return &Handler{
+		uc:         uc,
+		changeSubs: make(map[chan *gen.NoteChange]struct{}),
+	}
 }
 
 func (h *Handler) GetNote(ctx context.Context, in *gen.NoteRequest) (*gen.Note, error) {
@@ -111,6 +122,7 @@ func (h *Handler) UpdateNote(ctx context.Context, in *gen.UpdateNoteRequest) (*g
 	}
 
 	note, err := h.uc.UpdateNote(ctx, userID, noteID, notes.UpdateNoteRequest{
+		ExpectedVersion:   in.GetExpectedVersion(),
 		Title:             in.GetTitle(),
 		Header:            in.Header,
 		Icon:              in.Icon,
@@ -122,6 +134,7 @@ func (h *Handler) UpdateNote(ctx context.Context, in *gen.UpdateNoteRequest) (*g
 		return nil, grpcerr.ToStatus(err)
 	}
 
+	h.publishNoteChange(noteID)
 	return convert.NoteToProto(note), nil
 }
 
@@ -135,6 +148,7 @@ func (h *Handler) DeleteNote(ctx context.Context, in *gen.NoteRequest) (*emptypb
 		return nil, grpcerr.ToStatus(err)
 	}
 
+	h.publishNoteChange(noteID)
 	return &emptypb.Empty{}, nil
 }
 
@@ -231,6 +245,7 @@ func (h *Handler) AddCollaborator(ctx context.Context, req *gen.AddCollaboratorR
 		return nil, grpcerr.ToStatus(err)
 	}
 
+	h.publishNoteChange(noteID)
 	return &emptypb.Empty{}, nil
 }
 
@@ -253,6 +268,7 @@ func (h *Handler) RemoveCollaborator(ctx context.Context, req *gen.RemoveCollabo
 		return nil, grpcerr.ToStatus(err)
 	}
 
+	h.publishNoteChange(noteID)
 	return &emptypb.Empty{}, nil
 }
 
@@ -320,5 +336,64 @@ func (h *Handler) SetChecklistItem(ctx context.Context, in *gen.SetChecklistItem
 		return nil, grpcerr.ToStatus(err)
 	}
 
+	h.publishNoteChange(noteID)
 	return &emptypb.Empty{}, nil
+}
+
+func (h *Handler) publishNoteChange(noteID uuid.UUID) {
+	h.publishChange(&gen.NoteChange{NoteId: noteID.String()})
+}
+
+func (h *Handler) publishChange(event *gen.NoteChange) {
+	h.changeMu.Lock()
+	defer h.changeMu.Unlock()
+
+	for updates := range h.changeSubs {
+		select {
+		case updates <- event:
+		default:
+			delete(h.changeSubs, updates)
+			close(updates)
+		}
+	}
+}
+
+func (h *Handler) WatchNoteChanges(
+	_ *emptypb.Empty,
+	stream grpcgo.ServerStreamingServer[gen.NoteChange],
+) error {
+	updates := make(chan *gen.NoteChange, 64)
+
+	h.changeMu.Lock()
+	h.changeSubs[updates] = struct{}{}
+	h.changeMu.Unlock()
+
+	defer func() {
+		h.changeMu.Lock()
+		delete(h.changeSubs, updates)
+		h.changeMu.Unlock()
+	}()
+
+	if err := stream.Send(&gen.NoteChange{Resync: true}); err != nil {
+		return err
+	}
+
+	for {
+		select {
+		case <-stream.Context().Done():
+			return status.FromContextError(stream.Context().Err()).Err()
+
+		case event, ok := <-updates:
+			if !ok {
+				return status.Error(
+					codes.ResourceExhausted,
+					"note subscription overflow",
+				)
+			}
+
+			if err := stream.Send(event); err != nil {
+				return err
+			}
+		}
+	}
 }

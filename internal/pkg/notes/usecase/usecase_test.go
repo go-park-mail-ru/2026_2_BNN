@@ -39,76 +39,22 @@ func (m *mockAuthClient) GetUserByLogin(ctx context.Context, login string) (uuid
 }
 
 func TestGetNote(t *testing.T) {
-	userID := uuid.NewV4()
-	noteID := uuid.NewV4()
-	own := models.Note{ID: noteID, CreatedBy: userID}
-	blocks := []models.Block{{ID: uuid.NewV4()}}
-	tags := []models.Tag{{ID: uuid.NewV4(), Name: "учёба"}}
-
-	tests := []struct {
-		name        string
-		prepare     func(repo *mocks.MockRepo)
-		expectedErr error
-	}{
-		{
-			name: "ok",
-			prepare: func(repo *mocks.MockRepo) {
-				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil)
-				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil)
-				repo.EXPECT().ReadBlocks(gomock.Any(), noteID).Return(blocks, nil)
-				repo.EXPECT().ReadNoteTags(gomock.Any(), noteID).Return(tags, nil)
-			},
-		},
-		{
-			name: "not found",
-			prepare: func(repo *mocks.MockRepo) {
-				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(models.Note{}, models.ErrNoteNotFound)
-			},
-			expectedErr: models.ErrNoteNotFound,
-		},
-		{
-			name: "foreign note (IDOR)",
-			prepare: func(repo *mocks.MockRepo) {
-				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(models.Note{ID: noteID, CreatedBy: uuid.NewV4()}, nil)
-				repo.EXPECT().ReadCollaboratorRole(gomock.Any(), noteID, userID).Return("", models.ErrNoteNotFound)
-			},
-			expectedErr: models.ErrNoteNotFound,
-		},
-		{
-			name: "read blocks error",
-			prepare: func(repo *mocks.MockRepo) {
-				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil).Times(2)
-				repo.EXPECT().ReadBlocks(gomock.Any(), noteID).Return(nil, errDB)
-			},
-			expectedErr: errDB,
-		},
-		{
-			name: "read tags error",
-			prepare: func(repo *mocks.MockRepo) {
-				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil).Times(2)
-				repo.EXPECT().ReadBlocks(gomock.Any(), noteID).Return(blocks, nil)
-				repo.EXPECT().ReadNoteTags(gomock.Any(), noteID).Return(nil, errDB)
-			},
-			expectedErr: errDB,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			repo := mocks.NewMockRepo(ctrl)
-			tt.prepare(repo)
-
-			note, err := NewUsecase(repo, &mockAuthClient{exists: true}).GetNote(context.Background(), userID, noteID)
-
-			if tt.expectedErr != nil {
-				assert.ErrorIs(t, err, tt.expectedErr)
+	owner, id := uuid.NewV4(), uuid.NewV4()
+	snapshot := models.Note{ID: id, CreatedBy: owner, Role: RoleOwner, Version: 3, Blocks: []models.Block{{ID: uuid.NewV4()}}, Tags: []models.Tag{{ID: uuid.NewV4(), Name: "tag"}}}
+	for _, test := range []struct {
+		name string
+		err  error
+	}{{"ok", nil}, {"not found", models.ErrNoteNotFound}, {"database failure", errDB}} {
+		t.Run(test.name, func(t *testing.T) {
+			repo := mocks.NewMockRepo(gomock.NewController(t))
+			repo.EXPECT().ReadAccessibleSnapshot(gomock.Any(), owner, id).Return(snapshot, test.err)
+			got, err := NewUsecase(repo, &mockAuthClient{}).GetNote(context.Background(), owner, id)
+			if test.err != nil {
+				require.ErrorIs(t, err, test.err)
 				return
 			}
-
 			require.NoError(t, err)
-			assert.Equal(t, blocks, note.Blocks)
-			assert.Equal(t, tags, note.Tags)
+			assert.Equal(t, snapshot, got)
 		})
 	}
 }
@@ -278,29 +224,31 @@ func TestUpdateNote(t *testing.T) {
 	}{
 		{
 			name: "set tags",
-			req:  notes.UpdateNoteRequest{Title: "t", TagIDs: []uuid.UUID{tagID}},
+			req:  notes.UpdateNoteRequest{ExpectedVersion: 1, Title: "t", TagIDs: []uuid.UUID{tagID}},
 			prepare: func(repo *mocks.MockRepo) {
 				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil).Times(2)
 				repo.EXPECT().ReadBlocks(gomock.Any(), noteID).Return(nil, nil)
 				repo.EXPECT().ReadUserTags(gomock.Any(), userID, []uuid.UUID{tagID}).Return([]models.Tag{tag}, nil)
-				repo.EXPECT().UpdateNote(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
+				repo.EXPECT().UpdateNote(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
+				repo.EXPECT().ReadAccessibleSnapshot(gomock.Any(), userID, noteID).Return(models.Note{ID: noteID, CreatedBy: userID, Tags: []models.Tag{tag}, Version: 2}, nil)
 			},
 			expectedTag: []models.Tag{tag},
 		},
 		{
 			name: "tags not sent keep old",
-			req:  notes.UpdateNoteRequest{Title: "t"},
+			req:  notes.UpdateNoteRequest{ExpectedVersion: 1, Title: "t"},
 			prepare: func(repo *mocks.MockRepo) {
 				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil).Times(2)
 				repo.EXPECT().ReadBlocks(gomock.Any(), noteID).Return(nil, nil)
 				repo.EXPECT().ReadNoteTags(gomock.Any(), noteID).Return([]models.Tag{tag}, nil)
-				repo.EXPECT().UpdateNote(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
+				repo.EXPECT().UpdateNote(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
+				repo.EXPECT().ReadAccessibleSnapshot(gomock.Any(), userID, noteID).Return(models.Note{ID: noteID, CreatedBy: userID, Tags: []models.Tag{tag}, Version: 2}, nil)
 			},
 			expectedTag: []models.Tag{tag},
 		},
 		{
 			name: "foreign tag",
-			req:  notes.UpdateNoteRequest{Title: "t", TagIDs: []uuid.UUID{tagID}},
+			req:  notes.UpdateNoteRequest{ExpectedVersion: 1, Title: "t", TagIDs: []uuid.UUID{tagID}},
 			prepare: func(repo *mocks.MockRepo) {
 				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil).Times(2)
 				repo.EXPECT().ReadBlocks(gomock.Any(), noteID).Return(nil, nil)
@@ -310,7 +258,7 @@ func TestUpdateNote(t *testing.T) {
 		},
 		{
 			name: "read tags error",
-			req:  notes.UpdateNoteRequest{Title: "t", TagIDs: []uuid.UUID{tagID}},
+			req:  notes.UpdateNoteRequest{ExpectedVersion: 1, Title: "t", TagIDs: []uuid.UUID{tagID}},
 			prepare: func(repo *mocks.MockRepo) {
 				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil).Times(2)
 				repo.EXPECT().ReadBlocks(gomock.Any(), noteID).Return(nil, nil)
@@ -320,7 +268,7 @@ func TestUpdateNote(t *testing.T) {
 		},
 		{
 			name: "foreign block",
-			req:  notes.UpdateNoteRequest{Title: "t", Blocks: []notes.BlockInput{{ID: &blockID}}},
+			req:  notes.UpdateNoteRequest{ExpectedVersion: 1, Title: "t", Blocks: []notes.BlockInput{{ID: &blockID}}},
 			prepare: func(repo *mocks.MockRepo) {
 				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil).Times(2)
 				repo.EXPECT().ReadBlocks(gomock.Any(), noteID).Return(nil, nil)
@@ -329,7 +277,7 @@ func TestUpdateNote(t *testing.T) {
 		},
 		{
 			name: "foreign note (IDOR)",
-			req:  notes.UpdateNoteRequest{Title: "t"},
+			req:  notes.UpdateNoteRequest{ExpectedVersion: 1, Title: "t"},
 			prepare: func(repo *mocks.MockRepo) {
 				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(models.Note{ID: noteID, CreatedBy: uuid.NewV4()}, nil)
 				repo.EXPECT().ReadCollaboratorRole(gomock.Any(), noteID, userID).Return("", models.ErrNoteNotFound)
@@ -338,7 +286,7 @@ func TestUpdateNote(t *testing.T) {
 		},
 		{
 			name: "read note error",
-			req:  notes.UpdateNoteRequest{Title: "t"},
+			req:  notes.UpdateNoteRequest{ExpectedVersion: 1, Title: "t"},
 			prepare: func(repo *mocks.MockRepo) {
 				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(models.Note{}, errDB)
 			},
@@ -346,7 +294,7 @@ func TestUpdateNote(t *testing.T) {
 		},
 		{
 			name: "read blocks error",
-			req:  notes.UpdateNoteRequest{Title: "t"},
+			req:  notes.UpdateNoteRequest{ExpectedVersion: 1, Title: "t"},
 			prepare: func(repo *mocks.MockRepo) {
 				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil).Times(2)
 				repo.EXPECT().ReadBlocks(gomock.Any(), noteID).Return(nil, errDB)
@@ -355,12 +303,12 @@ func TestUpdateNote(t *testing.T) {
 		},
 		{
 			name: "save error",
-			req:  notes.UpdateNoteRequest{Title: "t"},
+			req:  notes.UpdateNoteRequest{ExpectedVersion: 1, Title: "t"},
 			prepare: func(repo *mocks.MockRepo) {
 				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil).Times(2)
 				repo.EXPECT().ReadBlocks(gomock.Any(), noteID).Return(nil, nil)
 				repo.EXPECT().ReadNoteTags(gomock.Any(), noteID).Return(nil, nil)
-				repo.EXPECT().UpdateNote(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(errDB)
+				repo.EXPECT().UpdateNote(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(errDB)
 			},
 			expectedErr: errDB,
 		},
@@ -398,8 +346,8 @@ func TestUpdateNoteBlocks(t *testing.T) {
 	repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(models.Note{ID: noteID, CreatedBy: userID}, nil).Times(2)
 	repo.EXPECT().ReadBlocks(gomock.Any(), noteID).Return([]models.Block{{ID: keptID}, {ID: removedID}}, nil)
 	repo.EXPECT().ReadNoteTags(gomock.Any(), noteID).Return(nil, nil)
-	repo.EXPECT().UpdateNote(gomock.Any(), gomock.Any(), gomock.Any(), []uuid.UUID{removedID}, gomock.Any()).
-		DoAndReturn(func(ctx context.Context, note models.Note, blocks []models.Block, deleted []uuid.UUID, _ *time.Time) error {
+	repo.EXPECT().UpdateNote(gomock.Any(), gomock.Any(), gomock.Any(), []uuid.UUID{removedID}, gomock.Any(), gomock.Any(), gomock.Any()).
+		DoAndReturn(func(ctx context.Context, note models.Note, blocks []models.Block, deleted []uuid.UUID, _ *time.Time, _ int64, _ uuid.UUID) error {
 			require.Len(t, blocks, 2)
 			assert.Equal(t, keptID, blocks[0].ID)
 			assert.NotEqual(t, uuid.Nil, blocks[1].ID)
@@ -409,7 +357,8 @@ func TestUpdateNoteBlocks(t *testing.T) {
 			return nil
 		})
 
-	req := notes.UpdateNoteRequest{
+	repo.EXPECT().ReadAccessibleSnapshot(gomock.Any(), userID, noteID).Return(models.Note{ID: noteID, Version: 2}, nil)
+	req := notes.UpdateNoteRequest{ExpectedVersion: 1,
 		Title:  "Новый заголовок",
 		Header: &header,
 		Icon:   &icon,
@@ -485,75 +434,27 @@ func TestNoteTitleTooLong(t *testing.T) {
 	_, err := u.CreateNote(context.Background(), userID, notes.CreateNoteRequest{Title: long})
 	assert.ErrorIs(t, err, models.ErrValidation)
 
-	_, err = u.UpdateNote(context.Background(), userID, noteID, notes.UpdateNoteRequest{Title: long})
+	_, err = u.UpdateNote(context.Background(), userID, noteID, notes.UpdateNoteRequest{ExpectedVersion: 1, Title: long})
 	assert.ErrorIs(t, err, models.ErrValidation)
 }
 
 func TestGetNote_CheckAccess(t *testing.T) {
-	userID := uuid.NewV4()
-	foreignUserID := uuid.NewV4()
-	noteID := uuid.NewV4()
-	own := models.Note{ID: noteID, CreatedBy: userID}
-
-	tests := []struct {
-		name        string
-		userID      uuid.UUID
-		prepare     func(repo *mocks.MockRepo)
-		expectedErr error
-	}{
-		{
-			name:   "owner access",
-			userID: userID,
-			prepare: func(repo *mocks.MockRepo) {
-				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil).Times(2)
-				repo.EXPECT().ReadBlocks(gomock.Any(), noteID).Return(nil, nil)
-				repo.EXPECT().ReadNoteTags(gomock.Any(), noteID).Return(nil, nil)
-			},
-		},
-		{
-			name:   "collaborator editor access",
-			userID: foreignUserID,
-			prepare: func(repo *mocks.MockRepo) {
-				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil).Times(2)
-				repo.EXPECT().ReadCollaboratorRole(gomock.Any(), noteID, foreignUserID).Return("editor", nil)
-				repo.EXPECT().ReadBlocks(gomock.Any(), noteID).Return(nil, nil)
-				repo.EXPECT().ReadNoteTags(gomock.Any(), noteID).Return(nil, nil)
-			},
-		},
-		{
-			name:   "collaborator viewer access",
-			userID: foreignUserID,
-			prepare: func(repo *mocks.MockRepo) {
-				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil).Times(2)
-				repo.EXPECT().ReadCollaboratorRole(gomock.Any(), noteID, foreignUserID).Return("viewer", nil)
-				repo.EXPECT().ReadBlocks(gomock.Any(), noteID).Return(nil, nil)
-				repo.EXPECT().ReadNoteTags(gomock.Any(), noteID).Return(nil, nil)
-			},
-		},
-		{
-			name:   "no access (IDOR)",
-			userID: foreignUserID,
-			prepare: func(repo *mocks.MockRepo) {
-				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil).Times(1)
-				repo.EXPECT().ReadCollaboratorRole(gomock.Any(), noteID, foreignUserID).Return("", models.ErrNoteNotFound)
-			},
-			expectedErr: models.ErrNoteNotFound,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			ctrl := gomock.NewController(t)
-			repo := mocks.NewMockRepo(ctrl)
-			tt.prepare(repo)
-
-			_, err := NewUsecase(repo, &mockAuthClient{exists: true}).GetNote(context.Background(), tt.userID, noteID)
-
-			if tt.expectedErr != nil {
-				assert.ErrorIs(t, err, tt.expectedErr)
+	id := uuid.NewV4()
+	for _, test := range []struct {
+		role string
+		err  error
+	}{{"owner", nil}, {"editor", nil}, {"viewer", nil}, {"", models.ErrNoteNotFound}} {
+		t.Run("role "+test.role, func(t *testing.T) {
+			userID := uuid.NewV4()
+			repo := mocks.NewMockRepo(gomock.NewController(t))
+			repo.EXPECT().ReadAccessibleSnapshot(gomock.Any(), userID, id).Return(models.Note{ID: id, Role: test.role}, test.err)
+			note, err := NewUsecase(repo, &mockAuthClient{}).GetNote(context.Background(), userID, id)
+			if test.err != nil {
+				require.ErrorIs(t, err, test.err)
 				return
 			}
 			require.NoError(t, err)
+			assert.Equal(t, test.role, note.Role)
 		})
 	}
 }
@@ -569,7 +470,7 @@ func TestUpdateNote_ViewerCannotEdit(t *testing.T) {
 	repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil).Times(1)
 	repo.EXPECT().ReadCollaboratorRole(gomock.Any(), noteID, userID).Return("viewer", nil)
 
-	_, err := NewUsecase(repo, &mockAuthClient{exists: true}).UpdateNote(context.Background(), userID, noteID, notes.UpdateNoteRequest{Title: "new"})
+	_, err := NewUsecase(repo, &mockAuthClient{exists: true}).UpdateNote(context.Background(), userID, noteID, notes.UpdateNoteRequest{ExpectedVersion: 1, Title: "new"})
 
 	assert.ErrorIs(t, err, models.ErrForbidden)
 }
@@ -722,6 +623,6 @@ func TestNoteInvalidIconAndHeader(t *testing.T) {
 	_, err := u.CreateNote(context.Background(), userID, notes.CreateNoteRequest{Title: "ok", Icon: &badIcon})
 	assert.ErrorIs(t, err, models.ErrValidation)
 
-	_, err = u.UpdateNote(context.Background(), userID, uuid.NewV4(), notes.UpdateNoteRequest{Title: "ok", Header: &badHeader})
+	_, err = u.UpdateNote(context.Background(), userID, uuid.NewV4(), notes.UpdateNoteRequest{ExpectedVersion: 1, Title: "ok", Header: &badHeader})
 	assert.ErrorIs(t, err, models.ErrValidation)
 }

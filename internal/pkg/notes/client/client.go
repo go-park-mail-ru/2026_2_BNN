@@ -2,6 +2,8 @@ package client
 
 import (
 	"context"
+	"fmt"
+	"log/slog"
 	"time"
 
 	"bnn/internal/models"
@@ -14,6 +16,7 @@ import (
 	"github.com/samber/lo"
 	uuid "github.com/satori/go.uuid"
 	"google.golang.org/grpc"
+	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -21,6 +24,70 @@ var _ notes.Usecase = (*Client)(nil)
 
 type Client struct {
 	client gen.NotesClient
+}
+
+type NoteObserver interface {
+	RefreshNote(noteID uuid.UUID)
+	RefreshAllNotes()
+}
+
+func (c *Client) WatchNoteChanges(
+	ctx context.Context,
+	observer NoteObserver,
+) {
+	for ctx.Err() == nil {
+		err := c.watchNoteChanges(ctx, observer)
+		if ctx.Err() != nil {
+			return
+		}
+
+		slog.WarnContext(ctx, "Note event stream interrupted",
+			"error", err,
+		)
+
+		timer := time.NewTimer(time.Second)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return
+		case <-timer.C:
+		}
+	}
+}
+
+func (c *Client) watchNoteChanges(
+	ctx context.Context,
+	observer NoteObserver,
+) error {
+	streamCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	stream, err := c.client.WatchNoteChanges(
+		streamCtx,
+		&emptypb.Empty{},
+	)
+	if err != nil {
+		return err
+	}
+
+	for {
+		event, err := stream.Recv()
+		if err != nil {
+			return err
+		}
+
+		if event.GetResync() {
+			observer.RefreshAllNotes()
+			continue
+		}
+
+		noteID, err := uuid.FromString(event.GetNoteId())
+		if err != nil {
+			return fmt.Errorf("invalid note event note id: %w", err)
+		}
+
+		observer.RefreshNote(noteID)
+	}
 }
 
 func NewClient(conn grpc.ClientConnInterface) *Client {
@@ -63,11 +130,12 @@ func (c *Client) CreateNote(ctx context.Context, userID uuid.UUID, req notes.Cre
 
 func (c *Client) UpdateNote(ctx context.Context, userID, noteID uuid.UUID, req notes.UpdateNoteRequest) (models.Note, error) {
 	in := &gen.UpdateNoteRequest{
-		UserId: userID.String(),
-		NoteId: noteID.String(),
-		Title:  req.Title,
-		Header: req.Header,
-		Icon:   req.Icon,
+		ExpectedVersion: req.ExpectedVersion,
+		UserId:          userID.String(),
+		NoteId:          noteID.String(),
+		Title:           req.Title,
+		Header:          req.Header,
+		Icon:            req.Icon,
 		Blocks: lo.Map(req.Blocks, func(b notes.BlockInput, _ int) *gen.BlockInput {
 			return &gen.BlockInput{Id: grpcconv.OptionalUUIDToString(b.ID), Content: b.Content}
 		}),
@@ -196,6 +264,9 @@ func fullNoteFromProto(n *gen.Note) (models.Note, error) {
 	}
 	if note.Tags == nil {
 		note.Tags = []models.Tag{}
+	}
+	if note.Attachments == nil {
+		note.Attachments = []models.Attachment{}
 	}
 
 	return note, nil

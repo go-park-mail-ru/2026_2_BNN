@@ -7,6 +7,9 @@ import (
 )
 
 type Note struct {
+	Version      int64
+	Role         string
+	Attachments  []Attachment
 	ID           uuid.UUID
 	ParentNoteID *uuid.UUID
 	Blocks       []Block

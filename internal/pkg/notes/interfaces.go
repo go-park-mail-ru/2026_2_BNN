@@ -37,7 +37,7 @@ type Repo interface {
 	ReadUserTags(ctx context.Context, userID uuid.UUID, tagIDs []uuid.UUID) ([]models.Tag, error)
 
 	CreateNote(ctx context.Context, note models.Note, blocks []models.Block) error
-	UpdateNote(ctx context.Context, note models.Note, blocks []models.Block, deletedBlockIDs []uuid.UUID) error
+	UpdateNote(ctx context.Context, note models.Note, blocks []models.Block, deletedBlockIDs []uuid.UUID, expectedUpdatedAt *time.Time) error
 	DeleteNote(ctx context.Context, noteID uuid.UUID) error
 
 	AddFavorite(ctx context.Context, userID, noteID uuid.UUID) error
@@ -66,6 +66,8 @@ type UpdateNoteRequest struct {
 	Icon   *string
 	Blocks []BlockInput
 	TagIDs []uuid.UUID
+	// Если задано, заметка сохранится, только если её updated_at не менялся с этого момента.
+	ExpectedUpdatedAt *time.Time
 }
 
 type BlockInput struct {

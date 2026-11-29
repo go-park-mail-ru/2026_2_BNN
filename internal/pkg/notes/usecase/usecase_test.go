@@ -283,7 +283,7 @@ func TestUpdateNote(t *testing.T) {
 				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil).Times(2)
 				repo.EXPECT().ReadBlocks(gomock.Any(), noteID).Return(nil, nil)
 				repo.EXPECT().ReadUserTags(gomock.Any(), userID, []uuid.UUID{tagID}).Return([]models.Tag{tag}, nil)
-				repo.EXPECT().UpdateNote(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
+				repo.EXPECT().UpdateNote(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
 			},
 			expectedTag: []models.Tag{tag},
 		},
@@ -294,7 +294,7 @@ func TestUpdateNote(t *testing.T) {
 				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil).Times(2)
 				repo.EXPECT().ReadBlocks(gomock.Any(), noteID).Return(nil, nil)
 				repo.EXPECT().ReadNoteTags(gomock.Any(), noteID).Return([]models.Tag{tag}, nil)
-				repo.EXPECT().UpdateNote(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
+				repo.EXPECT().UpdateNote(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
 			},
 			expectedTag: []models.Tag{tag},
 		},
@@ -360,7 +360,7 @@ func TestUpdateNote(t *testing.T) {
 				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil).Times(2)
 				repo.EXPECT().ReadBlocks(gomock.Any(), noteID).Return(nil, nil)
 				repo.EXPECT().ReadNoteTags(gomock.Any(), noteID).Return(nil, nil)
-				repo.EXPECT().UpdateNote(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(errDB)
+				repo.EXPECT().UpdateNote(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(errDB)
 			},
 			expectedErr: errDB,
 		},
@@ -398,8 +398,8 @@ func TestUpdateNoteBlocks(t *testing.T) {
 	repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(models.Note{ID: noteID, CreatedBy: userID}, nil).Times(2)
 	repo.EXPECT().ReadBlocks(gomock.Any(), noteID).Return([]models.Block{{ID: keptID}, {ID: removedID}}, nil)
 	repo.EXPECT().ReadNoteTags(gomock.Any(), noteID).Return(nil, nil)
-	repo.EXPECT().UpdateNote(gomock.Any(), gomock.Any(), gomock.Any(), []uuid.UUID{removedID}).
-		DoAndReturn(func(ctx context.Context, note models.Note, blocks []models.Block, deleted []uuid.UUID) error {
+	repo.EXPECT().UpdateNote(gomock.Any(), gomock.Any(), gomock.Any(), []uuid.UUID{removedID}, gomock.Any()).
+		DoAndReturn(func(ctx context.Context, note models.Note, blocks []models.Block, deleted []uuid.UUID, _ *time.Time) error {
 			require.Len(t, blocks, 2)
 			assert.Equal(t, keptID, blocks[0].ID)
 			assert.NotEqual(t, uuid.Nil, blocks[1].ID)

@@ -88,6 +88,7 @@ message UpdateNoteRequest {
   optional string icon = 5;
   repeated BlockInput blocks = 6;
   TagIDs tag_ids = 7;
+  google.protobuf.Timestamp expected_updated_at = 8;
 }
 
 message BlockInput {

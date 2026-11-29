@@ -126,8 +126,13 @@ type Tag struct {
 // UpdateNoteRequest defines model for UpdateNoteRequest.
 type UpdateNoteRequest struct {
 	Blocks []BlockInput `json:"blocks"`
-	Header *string      `json:"header,omitempty"`
-	Icon   *string      `json:"icon,omitempty"`
+
+	// ExpectedUpdatedAt updated_at той версии заметки, которую редактировал клиент (из GET, ответа PUT или события note_updated).
+	// Если заметку с тех пор кто-то изменил, ответ 409 и ничего не сохраняется.
+	// Сравнение с точностью до миллисекунды. Нет поля — проверки нет, сохраняется как раньше.
+	ExpectedUpdatedAt *time.Time `json:"expected_updated_at,omitempty"`
+	Header            *string    `json:"header,omitempty"`
+	Icon              *string    `json:"icon,omitempty"`
 
 	// TagIds Нет поля — теги не меняются, пустой массив — снять все теги
 	TagIds *[]openapi_types.UUID `json:"tag_ids,omitempty"`
@@ -135,6 +140,9 @@ type UpdateNoteRequest struct {
 	// Title Example: Новая заметка
 	Title string `json:"title"`
 }
+
+// APITokenID defines model for APITokenID.
+type APITokenID = openapi_types.UUID
 
 // AttachmentID defines model for AttachmentID.
 type AttachmentID = openapi_types.UUID
@@ -874,6 +882,14 @@ type UpdateNote404Response struct {
 
 func (response UpdateNote404Response) VisitUpdateNoteResponse(w http.ResponseWriter) error {
 	w.WriteHeader(404)
+	return nil
+}
+
+type UpdateNote409Response struct {
+}
+
+func (response UpdateNote409Response) VisitUpdateNoteResponse(w http.ResponseWriter) error {
+	w.WriteHeader(409)
 	return nil
 }
 

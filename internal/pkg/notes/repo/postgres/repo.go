@@ -180,7 +180,7 @@ func (r *Repo) readTags(ctx context.Context, query string, args ...any) ([]model
 	return tags, rows.Err()
 }
 
-func (r *Repo) UpdateNote(ctx context.Context, note models.Note, blocks []models.Block, deletedBlockIDs []uuid.UUID) error {
+func (r *Repo) UpdateNote(ctx context.Context, note models.Note, blocks []models.Block, deletedBlockIDs []uuid.UUID, expectedUpdatedAt *time.Time) error {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return err
@@ -196,9 +196,17 @@ func (r *Repo) UpdateNote(ctx context.Context, note models.Note, blocks []models
 		}
 	}
 
-	_, err = tx.Exec(ctx, updateNoteQuery, note.Title, note.Header, note.Icon, blockIDs, note.UpdatedAt, note.ID)
+	tag, err := tx.Exec(ctx, updateNoteQuery, note.Title, note.Header, note.Icon, blockIDs, note.UpdatedAt, note.ID, expectedUpdatedAt)
 	if err != nil {
 		return fmt.Errorf("update note: %w", err)
+	}
+	// Строка не обновилась: заметку удалили или изменили после expectedUpdatedAt.
+	// Откат транзакции отменяет и уже записанные блоки.
+	if tag.RowsAffected() == 0 {
+		if expectedUpdatedAt != nil {
+			return models.ErrNoteConflict
+		}
+		return models.ErrNoteNotFound
 	}
 
 	if len(deletedBlockIDs) > 0 {

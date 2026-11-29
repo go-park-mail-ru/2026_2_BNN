@@ -485,16 +485,17 @@ func (x *CreateNoteRequest) GetIcon() string {
 }
 
 type UpdateNoteRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	NoteId        string                 `protobuf:"bytes,2,opt,name=note_id,json=noteId,proto3" json:"note_id,omitempty"`
-	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
-	Header        *string                `protobuf:"bytes,4,opt,name=header,proto3,oneof" json:"header,omitempty"`
-	Icon          *string                `protobuf:"bytes,5,opt,name=icon,proto3,oneof" json:"icon,omitempty"`
-	Blocks        []*BlockInput          `protobuf:"bytes,6,rep,name=blocks,proto3" json:"blocks,omitempty"`
-	TagIds        *TagIDs                `protobuf:"bytes,7,opt,name=tag_ids,json=tagIds,proto3" json:"tag_ids,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	UserId            string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	NoteId            string                 `protobuf:"bytes,2,opt,name=note_id,json=noteId,proto3" json:"note_id,omitempty"`
+	Title             string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	Header            *string                `protobuf:"bytes,4,opt,name=header,proto3,oneof" json:"header,omitempty"`
+	Icon              *string                `protobuf:"bytes,5,opt,name=icon,proto3,oneof" json:"icon,omitempty"`
+	Blocks            []*BlockInput          `protobuf:"bytes,6,rep,name=blocks,proto3" json:"blocks,omitempty"`
+	TagIds            *TagIDs                `protobuf:"bytes,7,opt,name=tag_ids,json=tagIds,proto3" json:"tag_ids,omitempty"`
+	ExpectedUpdatedAt *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=expected_updated_at,json=expectedUpdatedAt,proto3" json:"expected_updated_at,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *UpdateNoteRequest) Reset() {
@@ -572,6 +573,13 @@ func (x *UpdateNoteRequest) GetBlocks() []*BlockInput {
 func (x *UpdateNoteRequest) GetTagIds() *TagIDs {
 	if x != nil {
 		return x.TagIds
+	}
+	return nil
+}
+
+func (x *UpdateNoteRequest) GetExpectedUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpectedUpdatedAt
 	}
 	return nil
 }
@@ -1203,7 +1211,7 @@ const file_proto_notes_proto_rawDesc = "" +
 	"\x04icon\x18\x05 \x01(\tH\x02R\x04icon\x88\x01\x01B\x11\n" +
 	"\x0f_parent_note_idB\t\n" +
 	"\a_headerB\a\n" +
-	"\x05_icon\"\xf8\x01\n" +
+	"\x05_icon\"\xc4\x02\n" +
 	"\x11UpdateNoteRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x17\n" +
 	"\anote_id\x18\x02 \x01(\tR\x06noteId\x12\x14\n" +
@@ -1211,7 +1219,8 @@ const file_proto_notes_proto_rawDesc = "" +
 	"\x06header\x18\x04 \x01(\tH\x00R\x06header\x88\x01\x01\x12\x17\n" +
 	"\x04icon\x18\x05 \x01(\tH\x01R\x04icon\x88\x01\x01\x12)\n" +
 	"\x06blocks\x18\x06 \x03(\v2\x11.notes.BlockInputR\x06blocks\x12&\n" +
-	"\atag_ids\x18\a \x01(\v2\r.notes.TagIDsR\x06tagIdsB\t\n" +
+	"\atag_ids\x18\a \x01(\v2\r.notes.TagIDsR\x06tagIds\x12J\n" +
+	"\x13expected_updated_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x11expectedUpdatedAtB\t\n" +
 	"\a_headerB\a\n" +
 	"\x05_icon\"B\n" +
 	"\n" +
@@ -1318,43 +1327,44 @@ var file_proto_notes_proto_depIdxs = []int32{
 	0,  // 6: notes.NotesResponse.notes:type_name -> notes.Note
 	8,  // 7: notes.UpdateNoteRequest.blocks:type_name -> notes.BlockInput
 	9,  // 8: notes.UpdateNoteRequest.tag_ids:type_name -> notes.TagIDs
-	20, // 9: notes.GetNoteUpdatedAtResponse.updated_at:type_name -> google.protobuf.Timestamp
-	20, // 10: notes.GetNoteUpdatesRequest.since:type_name -> google.protobuf.Timestamp
-	20, // 11: notes.GetNoteUpdatesResponse.updated_at:type_name -> google.protobuf.Timestamp
-	1,  // 12: notes.GetNoteUpdatesResponse.blocks:type_name -> notes.Block
-	4,  // 13: notes.Notes.GetNote:input_type -> notes.NoteRequest
-	5,  // 14: notes.Notes.GetNotes:input_type -> notes.GetNotesRequest
-	6,  // 15: notes.Notes.CreateNote:input_type -> notes.CreateNoteRequest
-	7,  // 16: notes.Notes.UpdateNote:input_type -> notes.UpdateNoteRequest
-	4,  // 17: notes.Notes.DeleteNote:input_type -> notes.NoteRequest
-	4,  // 18: notes.Notes.AddFavorite:input_type -> notes.NoteRequest
-	4,  // 19: notes.Notes.RemoveFavorite:input_type -> notes.NoteRequest
-	3,  // 20: notes.Notes.GetFavorites:input_type -> notes.UserRequest
-	10, // 21: notes.Notes.GetNoteUpdatedAt:input_type -> notes.GetNoteUpdatedAtRequest
-	12, // 22: notes.Notes.GetNoteUpdates:input_type -> notes.GetNoteUpdatesRequest
-	14, // 23: notes.Notes.CheckAccess:input_type -> notes.CheckAccessRequest
-	16, // 24: notes.Notes.AddCollaborator:input_type -> notes.AddCollaboratorRequest
-	17, // 25: notes.Notes.RemoveCollaborator:input_type -> notes.RemoveCollaboratorRequest
-	18, // 26: notes.Notes.SetChecklistItem:input_type -> notes.SetChecklistItemRequest
-	0,  // 27: notes.Notes.GetNote:output_type -> notes.Note
-	2,  // 28: notes.Notes.GetNotes:output_type -> notes.NotesResponse
-	0,  // 29: notes.Notes.CreateNote:output_type -> notes.Note
-	0,  // 30: notes.Notes.UpdateNote:output_type -> notes.Note
-	21, // 31: notes.Notes.DeleteNote:output_type -> google.protobuf.Empty
-	21, // 32: notes.Notes.AddFavorite:output_type -> google.protobuf.Empty
-	21, // 33: notes.Notes.RemoveFavorite:output_type -> google.protobuf.Empty
-	2,  // 34: notes.Notes.GetFavorites:output_type -> notes.NotesResponse
-	11, // 35: notes.Notes.GetNoteUpdatedAt:output_type -> notes.GetNoteUpdatedAtResponse
-	13, // 36: notes.Notes.GetNoteUpdates:output_type -> notes.GetNoteUpdatesResponse
-	15, // 37: notes.Notes.CheckAccess:output_type -> notes.CheckAccessResponse
-	21, // 38: notes.Notes.AddCollaborator:output_type -> google.protobuf.Empty
-	21, // 39: notes.Notes.RemoveCollaborator:output_type -> google.protobuf.Empty
-	21, // 40: notes.Notes.SetChecklistItem:output_type -> google.protobuf.Empty
-	27, // [27:41] is the sub-list for method output_type
-	13, // [13:27] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	20, // 9: notes.UpdateNoteRequest.expected_updated_at:type_name -> google.protobuf.Timestamp
+	20, // 10: notes.GetNoteUpdatedAtResponse.updated_at:type_name -> google.protobuf.Timestamp
+	20, // 11: notes.GetNoteUpdatesRequest.since:type_name -> google.protobuf.Timestamp
+	20, // 12: notes.GetNoteUpdatesResponse.updated_at:type_name -> google.protobuf.Timestamp
+	1,  // 13: notes.GetNoteUpdatesResponse.blocks:type_name -> notes.Block
+	4,  // 14: notes.Notes.GetNote:input_type -> notes.NoteRequest
+	5,  // 15: notes.Notes.GetNotes:input_type -> notes.GetNotesRequest
+	6,  // 16: notes.Notes.CreateNote:input_type -> notes.CreateNoteRequest
+	7,  // 17: notes.Notes.UpdateNote:input_type -> notes.UpdateNoteRequest
+	4,  // 18: notes.Notes.DeleteNote:input_type -> notes.NoteRequest
+	4,  // 19: notes.Notes.AddFavorite:input_type -> notes.NoteRequest
+	4,  // 20: notes.Notes.RemoveFavorite:input_type -> notes.NoteRequest
+	3,  // 21: notes.Notes.GetFavorites:input_type -> notes.UserRequest
+	10, // 22: notes.Notes.GetNoteUpdatedAt:input_type -> notes.GetNoteUpdatedAtRequest
+	12, // 23: notes.Notes.GetNoteUpdates:input_type -> notes.GetNoteUpdatesRequest
+	14, // 24: notes.Notes.CheckAccess:input_type -> notes.CheckAccessRequest
+	16, // 25: notes.Notes.AddCollaborator:input_type -> notes.AddCollaboratorRequest
+	17, // 26: notes.Notes.RemoveCollaborator:input_type -> notes.RemoveCollaboratorRequest
+	18, // 27: notes.Notes.SetChecklistItem:input_type -> notes.SetChecklistItemRequest
+	0,  // 28: notes.Notes.GetNote:output_type -> notes.Note
+	2,  // 29: notes.Notes.GetNotes:output_type -> notes.NotesResponse
+	0,  // 30: notes.Notes.CreateNote:output_type -> notes.Note
+	0,  // 31: notes.Notes.UpdateNote:output_type -> notes.Note
+	21, // 32: notes.Notes.DeleteNote:output_type -> google.protobuf.Empty
+	21, // 33: notes.Notes.AddFavorite:output_type -> google.protobuf.Empty
+	21, // 34: notes.Notes.RemoveFavorite:output_type -> google.protobuf.Empty
+	2,  // 35: notes.Notes.GetFavorites:output_type -> notes.NotesResponse
+	11, // 36: notes.Notes.GetNoteUpdatedAt:output_type -> notes.GetNoteUpdatedAtResponse
+	13, // 37: notes.Notes.GetNoteUpdates:output_type -> notes.GetNoteUpdatesResponse
+	15, // 38: notes.Notes.CheckAccess:output_type -> notes.CheckAccessResponse
+	21, // 39: notes.Notes.AddCollaborator:output_type -> google.protobuf.Empty
+	21, // 40: notes.Notes.RemoveCollaborator:output_type -> google.protobuf.Empty
+	21, // 41: notes.Notes.SetChecklistItem:output_type -> google.protobuf.Empty
+	28, // [28:42] is the sub-list for method output_type
+	14, // [14:28] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_proto_notes_proto_init() }

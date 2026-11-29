@@ -111,11 +111,12 @@ func (h *Handler) UpdateNote(ctx context.Context, in *gen.UpdateNoteRequest) (*g
 	}
 
 	note, err := h.uc.UpdateNote(ctx, userID, noteID, notes.UpdateNoteRequest{
-		Title:  in.GetTitle(),
-		Header: in.Header,
-		Icon:   in.Icon,
-		Blocks: blocks,
-		TagIDs: tagIDs,
+		Title:             in.GetTitle(),
+		Header:            in.Header,
+		Icon:              in.Icon,
+		Blocks:            blocks,
+		TagIDs:            tagIDs,
+		ExpectedUpdatedAt: grpcconv.OptionalTimeFromProto(in.GetExpectedUpdatedAt()),
 	})
 	if err != nil {
 		return nil, grpcerr.ToStatus(err)

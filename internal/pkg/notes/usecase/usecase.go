@@ -92,7 +92,7 @@ func (u *Usecase) CreateNote(ctx context.Context, userID uuid.UUID, req notes.Cr
 		}
 	}
 
-	now := time.Now().UTC()
+	now := time.Now().UTC().Truncate(time.Microsecond)
 	note := models.Note{
 		ID:           uuid.NewV4(),
 		ParentNoteID: req.ParentNoteID,
@@ -132,7 +132,8 @@ func (u *Usecase) UpdateNote(ctx context.Context, userID, noteID uuid.UUID, req 
 	}
 
 	note.Title = req.Title
-	note.UpdatedAt = time.Now().UTC()
+	// Postgres хранит время до микросекунд: отдаём клиенту ровно то, что лежит в базе.
+	note.UpdatedAt = time.Now().UTC().Truncate(time.Microsecond)
 	if req.Header != nil {
 		note.Header = *req.Header
 	}
@@ -192,7 +193,7 @@ func (u *Usecase) UpdateNote(ctx context.Context, userID, noteID uuid.UUID, req 
 
 	note.Blocks = blocksToSave
 	note.Tags = tags
-	if err := u.repo.UpdateNote(ctx, note, blocksToSave, deletedIDs); err != nil {
+	if err := u.repo.UpdateNote(ctx, note, blocksToSave, deletedIDs, req.ExpectedUpdatedAt); err != nil {
 		return models.Note{}, err
 	}
 

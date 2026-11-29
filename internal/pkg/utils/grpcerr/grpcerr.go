@@ -36,6 +36,7 @@ var knownErrors = []knownError{
 	{models.ErrInvalidCode, codes.InvalidArgument},
 	{models.ErrTwoFactorEnabled, codes.FailedPrecondition},
 	{models.ErrForbidden, codes.PermissionDenied},
+	{models.ErrNoteConflict, codes.Aborted},
 	{models.ErrAPITokenNotFound, codes.NotFound},
 	{models.ErrAPITokenLimit, codes.ResourceExhausted},
 }

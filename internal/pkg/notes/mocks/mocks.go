@@ -492,15 +492,15 @@ func (mr *MockRepoMockRecorder) UpdateBlock(ctx, noteID, block any) *gomock.Call
 }
 
 // UpdateNote mocks base method.
-func (m *MockRepo) UpdateNote(ctx context.Context, note models.Note, blocks []models.Block, deletedBlockIDs []uuid.UUID) error {
+func (m *MockRepo) UpdateNote(ctx context.Context, note models.Note, blocks []models.Block, deletedBlockIDs []uuid.UUID, expectedUpdatedAt *time.Time) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UpdateNote", ctx, note, blocks, deletedBlockIDs)
+	ret := m.ctrl.Call(m, "UpdateNote", ctx, note, blocks, deletedBlockIDs, expectedUpdatedAt)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // UpdateNote indicates an expected call of UpdateNote.
-func (mr *MockRepoMockRecorder) UpdateNote(ctx, note, blocks, deletedBlockIDs any) *gomock.Call {
+func (mr *MockRepoMockRecorder) UpdateNote(ctx, note, blocks, deletedBlockIDs, expectedUpdatedAt any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateNote", reflect.TypeOf((*MockRepo)(nil).UpdateNote), ctx, note, blocks, deletedBlockIDs)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateNote", reflect.TypeOf((*MockRepo)(nil).UpdateNote), ctx, note, blocks, deletedBlockIDs, expectedUpdatedAt)
 }

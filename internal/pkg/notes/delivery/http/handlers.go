@@ -137,14 +137,18 @@ func (h *Handler) UpdateNote(ctx context.Context, req api.UpdateNoteRequestObjec
 	}
 
 	note, err := h.uc.UpdateNote(ctx, userID, uuid.UUID(req.Id), notes.UpdateNoteRequest{
-		Title:  req.Body.Title,
-		Header: req.Body.Header,
-		Icon:   req.Body.Icon,
-		Blocks: blocks,
-		TagIDs: tagIDs,
+		Title:             req.Body.Title,
+		Header:            req.Body.Header,
+		Icon:              req.Body.Icon,
+		Blocks:            blocks,
+		TagIDs:            tagIDs,
+		ExpectedUpdatedAt: req.Body.ExpectedUpdatedAt,
 	})
 	if errors.Is(err, models.ErrForbidden) {
 		return api.UpdateNote403Response{}, nil
+	}
+	if errors.Is(err, models.ErrNoteConflict) {
+		return api.UpdateNote409Response{}, nil
 	}
 	if errors.Is(err, models.ErrNoteNotFound) {
 		return api.UpdateNote404Response{}, nil

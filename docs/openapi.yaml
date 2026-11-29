@@ -523,6 +523,8 @@ paths:
           description: Forbidden
         '404':
           description: Заметки нет или она чужая
+        '409':
+          description: Заметку изменили после expected_updated_at. Загрузить заново, совместить правки и повторить
         '413':
           description: Тело запроса больше 1 МБ
     delete:
@@ -1033,6 +1035,13 @@ components:
           items:
             type: string
             format: uuid
+        expected_updated_at:
+          type: string
+          format: date-time
+          description: |
+            updated_at той версии заметки, которую редактировал клиент (из GET, ответа PUT или события note_updated).
+            Если заметку с тех пор кто-то изменил, ответ 409 и ничего не сохраняется.
+            Сравнение с точностью до миллисекунды. Нет поля — проверки нет, сохраняется как раньше.
 
     BlockInput:
       type: object

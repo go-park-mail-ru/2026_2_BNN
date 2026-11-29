@@ -71,6 +71,7 @@ func (c *Client) UpdateNote(ctx context.Context, userID, noteID uuid.UUID, req n
 		Blocks: lo.Map(req.Blocks, func(b notes.BlockInput, _ int) *gen.BlockInput {
 			return &gen.BlockInput{Id: grpcconv.OptionalUUIDToString(b.ID), Content: b.Content}
 		}),
+		ExpectedUpdatedAt: grpcconv.OptionalTimeToProto(req.ExpectedUpdatedAt),
 	}
 	if req.TagIDs != nil {
 		in.TagIds = &gen.TagIDs{

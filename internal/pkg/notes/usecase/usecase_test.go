@@ -31,6 +31,10 @@ func (m *mockAuthClient) CheckUserExists(ctx context.Context, userID uuid.UUID) 
 	return m.exists, m.err
 }
 
+func (m *mockAuthClient) GetUser(ctx context.Context, userID uuid.UUID) (models.User, error) {
+	return models.User{ID: userID, Login: "user-" + userID.String()[:4]}, m.err
+}
+
 func (m *mockAuthClient) GetUserByLogin(ctx context.Context, login string) (uuid.UUID, error) {
 	if m.loginErr != nil {
 		return uuid.Nil, m.loginErr
@@ -212,7 +216,7 @@ func TestUpdateNote(t *testing.T) {
 	noteID := uuid.NewV4()
 	blockID := uuid.NewV4()
 	tagID := uuid.NewV4()
-	own := models.Note{ID: noteID, CreatedBy: userID}
+	own := models.Note{ID: noteID, CreatedBy: userID, Version: 1}
 	tag := models.Tag{ID: tagID, CreatedBy: userID, Name: "учёба"}
 
 	tests := []struct {
@@ -343,7 +347,7 @@ func TestUpdateNoteBlocks(t *testing.T) {
 	header := "Шапка"
 	icon := "📒"
 
-	repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(models.Note{ID: noteID, CreatedBy: userID}, nil).Times(2)
+	repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(models.Note{ID: noteID, CreatedBy: userID, Version: 1}, nil).Times(2)
 	repo.EXPECT().ReadBlocks(gomock.Any(), noteID).Return([]models.Block{{ID: keptID}, {ID: removedID}}, nil)
 	repo.EXPECT().ReadNoteTags(gomock.Any(), noteID).Return(nil, nil)
 	repo.EXPECT().UpdateNote(gomock.Any(), gomock.Any(), gomock.Any(), []uuid.UUID{removedID}, gomock.Any(), gomock.Any(), gomock.Any()).

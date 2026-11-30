@@ -324,6 +324,7 @@ func (h *Hub) pollNote(ctx context.Context, noteID uuid.UUID, clients []*Client,
 		}
 		return
 	}
+	var shared *models.Note
 	for _, c := range clients {
 		if ctx.Err() != nil {
 			return
@@ -338,11 +339,21 @@ func (h *Hub) pollNote(ctx context.Context, noteID uuid.UUID, clients []*Client,
 		if !force && !updatedAt.After(c.lastSentUpdate) {
 			continue
 		}
-		readCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		note, err := h.repo.GetNote(readCtx, c.userID, noteID)
-		cancel()
+		var note models.Note
+		var err error
+		if shared != nil {
+			note = *shared
+			note.Role = c.getRole()
+		} else {
+			readCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+			note, err = h.repo.GetNote(readCtx, c.userID, noteID)
+			cancel()
+		}
 		if ctx.Err() != nil {
 			return
+		}
+		if err == nil && shared == nil {
+			shared = &note
 		}
 		if err != nil {
 			if errors.Is(err, models.ErrForbidden) || errors.Is(err, models.ErrNoteNotFound) {

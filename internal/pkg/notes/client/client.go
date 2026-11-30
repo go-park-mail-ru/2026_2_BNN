@@ -243,6 +243,14 @@ func (c *Client) RemoveCollaborator(ctx context.Context, userID, noteID, targetU
 	return grpcerr.FromStatus(err)
 }
 
+func (c *Client) GetCollaborators(ctx context.Context, userID, noteID uuid.UUID) ([]models.Collaborator, error) {
+	resp, err := c.client.GetCollaborators(ctx, &gen.NoteRequest{UserId: userID.String(), NoteId: noteID.String()})
+	if err != nil {
+		return nil, grpcerr.FromStatus(err)
+	}
+	return convert.CollaboratorsFromProto(resp.GetCollaborators())
+}
+
 func (c *Client) SetChecklistItem(ctx context.Context, userID, noteID, blockID uuid.UUID, checked bool) error {
 	_, err := c.client.SetChecklistItem(ctx, &gen.SetChecklistItemRequest{
 		UserId:  userID.String(),

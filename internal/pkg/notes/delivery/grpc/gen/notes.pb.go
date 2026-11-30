@@ -1180,6 +1180,118 @@ func (x *RemoveCollaboratorRequest) GetTargetUserId() string {
 	return ""
 }
 
+type Collaborator struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Login         string                 `protobuf:"bytes,2,opt,name=login,proto3" json:"login,omitempty"`
+	Avatar        string                 `protobuf:"bytes,3,opt,name=avatar,proto3" json:"avatar,omitempty"`
+	Role          string                 `protobuf:"bytes,4,opt,name=role,proto3" json:"role,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Collaborator) Reset() {
+	*x = Collaborator{}
+	mi := &file_proto_notes_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Collaborator) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Collaborator) ProtoMessage() {}
+
+func (x *Collaborator) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_notes_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Collaborator.ProtoReflect.Descriptor instead.
+func (*Collaborator) Descriptor() ([]byte, []int) {
+	return file_proto_notes_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *Collaborator) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *Collaborator) GetLogin() string {
+	if x != nil {
+		return x.Login
+	}
+	return ""
+}
+
+func (x *Collaborator) GetAvatar() string {
+	if x != nil {
+		return x.Avatar
+	}
+	return ""
+}
+
+func (x *Collaborator) GetRole() string {
+	if x != nil {
+		return x.Role
+	}
+	return ""
+}
+
+type CollaboratorsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Collaborators []*Collaborator        `protobuf:"bytes,1,rep,name=collaborators,proto3" json:"collaborators,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CollaboratorsResponse) Reset() {
+	*x = CollaboratorsResponse{}
+	mi := &file_proto_notes_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CollaboratorsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CollaboratorsResponse) ProtoMessage() {}
+
+func (x *CollaboratorsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_notes_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CollaboratorsResponse.ProtoReflect.Descriptor instead.
+func (*CollaboratorsResponse) Descriptor() ([]byte, []int) {
+	return file_proto_notes_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *CollaboratorsResponse) GetCollaborators() []*Collaborator {
+	if x != nil {
+		return x.Collaborators
+	}
+	return nil
+}
+
 type SetChecklistItemRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -1192,7 +1304,7 @@ type SetChecklistItemRequest struct {
 
 func (x *SetChecklistItemRequest) Reset() {
 	*x = SetChecklistItemRequest{}
-	mi := &file_proto_notes_proto_msgTypes[19]
+	mi := &file_proto_notes_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1204,7 +1316,7 @@ func (x *SetChecklistItemRequest) String() string {
 func (*SetChecklistItemRequest) ProtoMessage() {}
 
 func (x *SetChecklistItemRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_notes_proto_msgTypes[19]
+	mi := &file_proto_notes_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1217,7 +1329,7 @@ func (x *SetChecklistItemRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetChecklistItemRequest.ProtoReflect.Descriptor instead.
 func (*SetChecklistItemRequest) Descriptor() ([]byte, []int) {
-	return file_proto_notes_proto_rawDescGZIP(), []int{19}
+	return file_proto_notes_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *SetChecklistItemRequest) GetUserId() string {
@@ -1258,7 +1370,7 @@ type NoteChange struct {
 
 func (x *NoteChange) Reset() {
 	*x = NoteChange{}
-	mi := &file_proto_notes_proto_msgTypes[20]
+	mi := &file_proto_notes_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1270,7 +1382,7 @@ func (x *NoteChange) String() string {
 func (*NoteChange) ProtoMessage() {}
 
 func (x *NoteChange) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_notes_proto_msgTypes[20]
+	mi := &file_proto_notes_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1283,7 +1395,7 @@ func (x *NoteChange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NoteChange.ProtoReflect.Descriptor instead.
 func (*NoteChange) Descriptor() ([]byte, []int) {
-	return file_proto_notes_proto_rawDescGZIP(), []int{20}
+	return file_proto_notes_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *NoteChange) GetNoteId() string {
@@ -1398,7 +1510,14 @@ const file_proto_notes_proto_rawDesc = "" +
 	"\x19RemoveCollaboratorRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x17\n" +
 	"\anote_id\x18\x02 \x01(\tR\x06noteId\x12$\n" +
-	"\x0etarget_user_id\x18\x03 \x01(\tR\ftargetUserId\"\x80\x01\n" +
+	"\x0etarget_user_id\x18\x03 \x01(\tR\ftargetUserId\"i\n" +
+	"\fCollaborator\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x14\n" +
+	"\x05login\x18\x02 \x01(\tR\x05login\x12\x16\n" +
+	"\x06avatar\x18\x03 \x01(\tR\x06avatar\x12\x12\n" +
+	"\x04role\x18\x04 \x01(\tR\x04role\"R\n" +
+	"\x15CollaboratorsResponse\x129\n" +
+	"\rcollaborators\x18\x01 \x03(\v2\x13.notes.CollaboratorR\rcollaborators\"\x80\x01\n" +
 	"\x17SetChecklistItemRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x17\n" +
 	"\anote_id\x18\x02 \x01(\tR\x06noteId\x12\x19\n" +
@@ -1407,7 +1526,7 @@ const file_proto_notes_proto_rawDesc = "" +
 	"\n" +
 	"NoteChange\x12\x17\n" +
 	"\anote_id\x18\x01 \x01(\tR\x06noteId\x12\x16\n" +
-	"\x06resync\x18\x02 \x01(\bR\x06resync2\xd5\a\n" +
+	"\x06resync\x18\x02 \x01(\bR\x06resync2\x9b\b\n" +
 	"\x05Notes\x12*\n" +
 	"\aGetNote\x12\x12.notes.NoteRequest\x1a\v.notes.Note\x128\n" +
 	"\bGetNotes\x12\x16.notes.GetNotesRequest\x1a\x14.notes.NotesResponse\x123\n" +
@@ -1424,7 +1543,8 @@ const file_proto_notes_proto_rawDesc = "" +
 	"\x0eGetNoteUpdates\x12\x1c.notes.GetNoteUpdatesRequest\x1a\x1d.notes.GetNoteUpdatesResponse\x12D\n" +
 	"\vCheckAccess\x12\x19.notes.CheckAccessRequest\x1a\x1a.notes.CheckAccessResponse\x12H\n" +
 	"\x0fAddCollaborator\x12\x1d.notes.AddCollaboratorRequest\x1a\x16.google.protobuf.Empty\x12N\n" +
-	"\x12RemoveCollaborator\x12 .notes.RemoveCollaboratorRequest\x1a\x16.google.protobuf.Empty\x12J\n" +
+	"\x12RemoveCollaborator\x12 .notes.RemoveCollaboratorRequest\x1a\x16.google.protobuf.Empty\x12D\n" +
+	"\x10GetCollaborators\x12\x12.notes.NoteRequest\x1a\x1c.notes.CollaboratorsResponse\x12J\n" +
 	"\x10SetChecklistItem\x12\x1e.notes.SetChecklistItemRequest\x1a\x16.google.protobuf.Empty\x12?\n" +
 	"\x10WatchNoteChanges\x12\x16.google.protobuf.Empty\x1a\x11.notes.NoteChange0\x01B.Z,bnn/internal/pkg/notes/delivery/grpc/gen;genb\x06proto3"
 
@@ -1440,7 +1560,7 @@ func file_proto_notes_proto_rawDescGZIP() []byte {
 	return file_proto_notes_proto_rawDescData
 }
 
-var file_proto_notes_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_proto_notes_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_proto_notes_proto_goTypes = []any{
 	(*Note)(nil),                      // 0: notes.Note
 	(*NoteAttachment)(nil),            // 1: notes.NoteAttachment
@@ -1461,63 +1581,68 @@ var file_proto_notes_proto_goTypes = []any{
 	(*CheckAccessResponse)(nil),       // 16: notes.CheckAccessResponse
 	(*AddCollaboratorRequest)(nil),    // 17: notes.AddCollaboratorRequest
 	(*RemoveCollaboratorRequest)(nil), // 18: notes.RemoveCollaboratorRequest
-	(*SetChecklistItemRequest)(nil),   // 19: notes.SetChecklistItemRequest
-	(*NoteChange)(nil),                // 20: notes.NoteChange
-	(*gen.Tag)(nil),                   // 21: tags.Tag
-	(*timestamppb.Timestamp)(nil),     // 22: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),             // 23: google.protobuf.Empty
+	(*Collaborator)(nil),              // 19: notes.Collaborator
+	(*CollaboratorsResponse)(nil),     // 20: notes.CollaboratorsResponse
+	(*SetChecklistItemRequest)(nil),   // 21: notes.SetChecklistItemRequest
+	(*NoteChange)(nil),                // 22: notes.NoteChange
+	(*gen.Tag)(nil),                   // 23: tags.Tag
+	(*timestamppb.Timestamp)(nil),     // 24: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),             // 25: google.protobuf.Empty
 }
 var file_proto_notes_proto_depIdxs = []int32{
 	2,  // 0: notes.Note.blocks:type_name -> notes.Block
-	21, // 1: notes.Note.tags:type_name -> tags.Tag
-	22, // 2: notes.Note.created_at:type_name -> google.protobuf.Timestamp
-	22, // 3: notes.Note.updated_at:type_name -> google.protobuf.Timestamp
+	23, // 1: notes.Note.tags:type_name -> tags.Tag
+	24, // 2: notes.Note.created_at:type_name -> google.protobuf.Timestamp
+	24, // 3: notes.Note.updated_at:type_name -> google.protobuf.Timestamp
 	1,  // 4: notes.Note.attachments:type_name -> notes.NoteAttachment
-	22, // 5: notes.Block.created_at:type_name -> google.protobuf.Timestamp
-	22, // 6: notes.Block.updated_at:type_name -> google.protobuf.Timestamp
+	24, // 5: notes.Block.created_at:type_name -> google.protobuf.Timestamp
+	24, // 6: notes.Block.updated_at:type_name -> google.protobuf.Timestamp
 	0,  // 7: notes.NotesResponse.notes:type_name -> notes.Note
 	9,  // 8: notes.UpdateNoteRequest.blocks:type_name -> notes.BlockInput
 	10, // 9: notes.UpdateNoteRequest.tag_ids:type_name -> notes.TagIDs
-	22, // 10: notes.UpdateNoteRequest.expected_updated_at:type_name -> google.protobuf.Timestamp
-	22, // 11: notes.GetNoteUpdatedAtResponse.updated_at:type_name -> google.protobuf.Timestamp
-	22, // 12: notes.GetNoteUpdatesRequest.since:type_name -> google.protobuf.Timestamp
-	22, // 13: notes.GetNoteUpdatesResponse.updated_at:type_name -> google.protobuf.Timestamp
+	24, // 10: notes.UpdateNoteRequest.expected_updated_at:type_name -> google.protobuf.Timestamp
+	24, // 11: notes.GetNoteUpdatedAtResponse.updated_at:type_name -> google.protobuf.Timestamp
+	24, // 12: notes.GetNoteUpdatesRequest.since:type_name -> google.protobuf.Timestamp
+	24, // 13: notes.GetNoteUpdatesResponse.updated_at:type_name -> google.protobuf.Timestamp
 	2,  // 14: notes.GetNoteUpdatesResponse.blocks:type_name -> notes.Block
-	5,  // 15: notes.Notes.GetNote:input_type -> notes.NoteRequest
-	6,  // 16: notes.Notes.GetNotes:input_type -> notes.GetNotesRequest
-	7,  // 17: notes.Notes.CreateNote:input_type -> notes.CreateNoteRequest
-	8,  // 18: notes.Notes.UpdateNote:input_type -> notes.UpdateNoteRequest
-	5,  // 19: notes.Notes.DeleteNote:input_type -> notes.NoteRequest
-	5,  // 20: notes.Notes.AddFavorite:input_type -> notes.NoteRequest
-	5,  // 21: notes.Notes.RemoveFavorite:input_type -> notes.NoteRequest
-	4,  // 22: notes.Notes.GetFavorites:input_type -> notes.UserRequest
-	11, // 23: notes.Notes.GetNoteUpdatedAt:input_type -> notes.GetNoteUpdatedAtRequest
-	13, // 24: notes.Notes.GetNoteUpdates:input_type -> notes.GetNoteUpdatesRequest
-	15, // 25: notes.Notes.CheckAccess:input_type -> notes.CheckAccessRequest
-	17, // 26: notes.Notes.AddCollaborator:input_type -> notes.AddCollaboratorRequest
-	18, // 27: notes.Notes.RemoveCollaborator:input_type -> notes.RemoveCollaboratorRequest
-	19, // 28: notes.Notes.SetChecklistItem:input_type -> notes.SetChecklistItemRequest
-	23, // 29: notes.Notes.WatchNoteChanges:input_type -> google.protobuf.Empty
-	0,  // 30: notes.Notes.GetNote:output_type -> notes.Note
-	3,  // 31: notes.Notes.GetNotes:output_type -> notes.NotesResponse
-	0,  // 32: notes.Notes.CreateNote:output_type -> notes.Note
-	0,  // 33: notes.Notes.UpdateNote:output_type -> notes.Note
-	23, // 34: notes.Notes.DeleteNote:output_type -> google.protobuf.Empty
-	23, // 35: notes.Notes.AddFavorite:output_type -> google.protobuf.Empty
-	23, // 36: notes.Notes.RemoveFavorite:output_type -> google.protobuf.Empty
-	3,  // 37: notes.Notes.GetFavorites:output_type -> notes.NotesResponse
-	12, // 38: notes.Notes.GetNoteUpdatedAt:output_type -> notes.GetNoteUpdatedAtResponse
-	14, // 39: notes.Notes.GetNoteUpdates:output_type -> notes.GetNoteUpdatesResponse
-	16, // 40: notes.Notes.CheckAccess:output_type -> notes.CheckAccessResponse
-	23, // 41: notes.Notes.AddCollaborator:output_type -> google.protobuf.Empty
-	23, // 42: notes.Notes.RemoveCollaborator:output_type -> google.protobuf.Empty
-	23, // 43: notes.Notes.SetChecklistItem:output_type -> google.protobuf.Empty
-	20, // 44: notes.Notes.WatchNoteChanges:output_type -> notes.NoteChange
-	30, // [30:45] is the sub-list for method output_type
-	15, // [15:30] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	19, // 15: notes.CollaboratorsResponse.collaborators:type_name -> notes.Collaborator
+	5,  // 16: notes.Notes.GetNote:input_type -> notes.NoteRequest
+	6,  // 17: notes.Notes.GetNotes:input_type -> notes.GetNotesRequest
+	7,  // 18: notes.Notes.CreateNote:input_type -> notes.CreateNoteRequest
+	8,  // 19: notes.Notes.UpdateNote:input_type -> notes.UpdateNoteRequest
+	5,  // 20: notes.Notes.DeleteNote:input_type -> notes.NoteRequest
+	5,  // 21: notes.Notes.AddFavorite:input_type -> notes.NoteRequest
+	5,  // 22: notes.Notes.RemoveFavorite:input_type -> notes.NoteRequest
+	4,  // 23: notes.Notes.GetFavorites:input_type -> notes.UserRequest
+	11, // 24: notes.Notes.GetNoteUpdatedAt:input_type -> notes.GetNoteUpdatedAtRequest
+	13, // 25: notes.Notes.GetNoteUpdates:input_type -> notes.GetNoteUpdatesRequest
+	15, // 26: notes.Notes.CheckAccess:input_type -> notes.CheckAccessRequest
+	17, // 27: notes.Notes.AddCollaborator:input_type -> notes.AddCollaboratorRequest
+	18, // 28: notes.Notes.RemoveCollaborator:input_type -> notes.RemoveCollaboratorRequest
+	5,  // 29: notes.Notes.GetCollaborators:input_type -> notes.NoteRequest
+	21, // 30: notes.Notes.SetChecklistItem:input_type -> notes.SetChecklistItemRequest
+	25, // 31: notes.Notes.WatchNoteChanges:input_type -> google.protobuf.Empty
+	0,  // 32: notes.Notes.GetNote:output_type -> notes.Note
+	3,  // 33: notes.Notes.GetNotes:output_type -> notes.NotesResponse
+	0,  // 34: notes.Notes.CreateNote:output_type -> notes.Note
+	0,  // 35: notes.Notes.UpdateNote:output_type -> notes.Note
+	25, // 36: notes.Notes.DeleteNote:output_type -> google.protobuf.Empty
+	25, // 37: notes.Notes.AddFavorite:output_type -> google.protobuf.Empty
+	25, // 38: notes.Notes.RemoveFavorite:output_type -> google.protobuf.Empty
+	3,  // 39: notes.Notes.GetFavorites:output_type -> notes.NotesResponse
+	12, // 40: notes.Notes.GetNoteUpdatedAt:output_type -> notes.GetNoteUpdatedAtResponse
+	14, // 41: notes.Notes.GetNoteUpdates:output_type -> notes.GetNoteUpdatesResponse
+	16, // 42: notes.Notes.CheckAccess:output_type -> notes.CheckAccessResponse
+	25, // 43: notes.Notes.AddCollaborator:output_type -> google.protobuf.Empty
+	25, // 44: notes.Notes.RemoveCollaborator:output_type -> google.protobuf.Empty
+	20, // 45: notes.Notes.GetCollaborators:output_type -> notes.CollaboratorsResponse
+	25, // 46: notes.Notes.SetChecklistItem:output_type -> google.protobuf.Empty
+	22, // 47: notes.Notes.WatchNoteChanges:output_type -> notes.NoteChange
+	32, // [32:48] is the sub-list for method output_type
+	16, // [16:32] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_proto_notes_proto_init() }
@@ -1535,7 +1660,7 @@ func file_proto_notes_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_notes_proto_rawDesc), len(file_proto_notes_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   21,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

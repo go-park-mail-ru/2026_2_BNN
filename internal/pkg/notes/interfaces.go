@@ -23,6 +23,7 @@ type Usecase interface {
 
 	AddCollaborator(ctx context.Context, userID, noteID uuid.UUID, login string, role string) error
 	RemoveCollaborator(ctx context.Context, userID, noteID, targetUserID uuid.UUID) error
+	GetCollaborators(ctx context.Context, userID, noteID uuid.UUID) ([]models.Collaborator, error)
 	GetNoteUpdatedAt(ctx context.Context, noteID uuid.UUID) (time.Time, error)
 	CheckAccess(ctx context.Context, userID, noteID uuid.UUID) (string, error)
 	SetChecklistItem(ctx context.Context, userID, noteID, blockID uuid.UUID, checked bool) error
@@ -51,6 +52,7 @@ type Repo interface {
 	AddCollaborator(ctx context.Context, noteID, userID uuid.UUID, role string) error
 	RemoveCollaborator(ctx context.Context, noteID, userID uuid.UUID) error
 	ReadCollaboratorRole(ctx context.Context, noteID, userID uuid.UUID) (string, error)
+	ReadCollaborators(ctx context.Context, noteID uuid.UUID) ([]models.Collaborator, error)
 
 	UpdateBlock(ctx context.Context, noteID uuid.UUID, block models.Block, userID uuid.UUID) error
 }

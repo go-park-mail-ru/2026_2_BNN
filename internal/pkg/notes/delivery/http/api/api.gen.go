@@ -19,16 +19,34 @@ import (
 
 // Defines values for AddCollaboratorRequestRole.
 const (
-	Editor AddCollaboratorRequestRole = "editor"
-	Viewer AddCollaboratorRequestRole = "viewer"
+	AddCollaboratorRequestRoleEditor AddCollaboratorRequestRole = "editor"
+	AddCollaboratorRequestRoleViewer AddCollaboratorRequestRole = "viewer"
 )
 
 // Valid indicates whether the value is a known member of the AddCollaboratorRequestRole enum.
 func (e AddCollaboratorRequestRole) Valid() bool {
 	switch e {
-	case Editor:
+	case AddCollaboratorRequestRoleEditor:
 		return true
-	case Viewer:
+	case AddCollaboratorRequestRoleViewer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CollaboratorRole.
+const (
+	CollaboratorRoleEditor CollaboratorRole = "editor"
+	CollaboratorRoleViewer CollaboratorRole = "viewer"
+)
+
+// Valid indicates whether the value is a known member of the CollaboratorRole enum.
+func (e CollaboratorRole) Valid() bool {
+	switch e {
+	case CollaboratorRoleEditor:
+		return true
+	case CollaboratorRoleViewer:
 		return true
 	default:
 		return false
@@ -81,6 +99,24 @@ type BlockInput struct {
 
 	// Id Нет у нового блока
 	Id *openapi_types.UUID `json:"id,omitempty"`
+}
+
+// Collaborator defines model for Collaborator.
+type Collaborator struct {
+	AvatarUrl *string `json:"avatar_url"`
+
+	// Login Example: anna
+	Login  string             `json:"login"`
+	Role   CollaboratorRole   `json:"role"`
+	UserId openapi_types.UUID `json:"user_id"`
+}
+
+// CollaboratorRole defines model for Collaborator.Role.
+type CollaboratorRole string
+
+// CollaboratorsResponse defines model for CollaboratorsResponse.
+type CollaboratorsResponse struct {
+	Items []Collaborator `json:"items"`
 }
 
 // CreateNoteRequest defines model for CreateNoteRequest.
@@ -214,6 +250,9 @@ type ServerInterface interface {
 	// UpdateNote Сохранить заметку целиком
 	// (PUT /notes/{id})
 	UpdateNote(w http.ResponseWriter, r *http.Request, id NoteID)
+	// ListCollaborators Участники заметки
+	// (GET /notes/{id}/collaborators)
+	ListCollaborators(w http.ResponseWriter, r *http.Request, id NoteID)
 	// AddCollaborator Добавить коллаборатора к заметке
 	// (POST /notes/{id}/collaborators)
 	AddCollaborator(w http.ResponseWriter, r *http.Request, id NoteID)
@@ -380,6 +419,32 @@ func (siw *ServerInterfaceWrapper) UpdateNote(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateNote(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListCollaborators operation middleware
+func (siw *ServerInterfaceWrapper) ListCollaborators(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id NoteID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", mux.Vars(r)["id"], &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListCollaborators(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -630,6 +695,8 @@ func HandlerWithOptions(si ServerInterface, options GorillaServerOptions) http.H
 	r.HandleFunc(options.BaseURL+"/notes/{id}/favorite", wrapper.RemoveFavorite).Methods(http.MethodDelete)
 
 	r.HandleFunc(options.BaseURL+"/notes/{id}/favorite", wrapper.AddFavorite).Methods(http.MethodPost)
+
+	r.HandleFunc(options.BaseURL+"/notes/{id}/collaborators", wrapper.ListCollaborators).Methods(http.MethodGet)
 
 	r.HandleFunc(options.BaseURL+"/notes/{id}/collaborators", wrapper.AddCollaborator).Methods(http.MethodPost)
 
@@ -924,6 +991,60 @@ func (response UpdateNote413Response) VisitUpdateNoteResponse(w http.ResponseWri
 	return nil
 }
 
+type ListCollaboratorsRequestObject struct {
+	Id NoteID `json:"id"`
+}
+
+type ListCollaboratorsResponseObject interface {
+	VisitListCollaboratorsResponse(w http.ResponseWriter) error
+}
+
+type ListCollaborators200JSONResponse CollaboratorsResponse
+
+func (response ListCollaborators200JSONResponse) VisitListCollaboratorsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListCollaborators400Response struct {
+}
+
+func (response ListCollaborators400Response) VisitListCollaboratorsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type ListCollaborators401Response struct {
+}
+
+func (response ListCollaborators401Response) VisitListCollaboratorsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type ListCollaborators403Response struct {
+}
+
+func (response ListCollaborators403Response) VisitListCollaboratorsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type ListCollaborators404Response struct {
+}
+
+func (response ListCollaborators404Response) VisitListCollaboratorsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
 type AddCollaboratorRequestObject struct {
 	Id   NoteID `json:"id"`
 	Body *AddCollaboratorJSONRequestBody
@@ -1106,6 +1227,9 @@ type StrictServerInterface interface {
 	// UpdateNote Сохранить заметку целиком
 	// (PUT /notes/{id})
 	UpdateNote(ctx context.Context, request UpdateNoteRequestObject) (UpdateNoteResponseObject, error)
+	// ListCollaborators Участники заметки
+	// (GET /notes/{id}/collaborators)
+	ListCollaborators(ctx context.Context, request ListCollaboratorsRequestObject) (ListCollaboratorsResponseObject, error)
 	// AddCollaborator Добавить коллаборатора к заметке
 	// (POST /notes/{id}/collaborators)
 	AddCollaborator(ctx context.Context, request AddCollaboratorRequestObject) (AddCollaboratorResponseObject, error)
@@ -1318,6 +1442,32 @@ func (sh *strictHandler) UpdateNote(w http.ResponseWriter, r *http.Request, id N
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateNoteResponseObject); ok {
 		if err := validResponse.VisitUpdateNoteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListCollaborators operation middleware
+func (sh *strictHandler) ListCollaborators(w http.ResponseWriter, r *http.Request, id NoteID) {
+	var request ListCollaboratorsRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListCollaborators(ctx, request.(ListCollaboratorsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListCollaborators")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListCollaboratorsResponseObject); ok {
+		if err := validResponse.VisitListCollaboratorsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

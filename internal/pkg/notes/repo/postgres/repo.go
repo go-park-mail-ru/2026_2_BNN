@@ -74,6 +74,9 @@ var readCollaboratorRoleQuery string
 //go:embed queries/update_block.sql
 var updateBlockQuery string
 
+//go:embed queries/read_collaborators.sql
+var readCollaboratorsQuery string
+
 type Repo struct {
 	db database.DB
 }
@@ -86,7 +89,7 @@ func (r *Repo) ReadNote(ctx context.Context, id uuid.UUID) (models.Note, error) 
 	var note models.Note
 	err := r.db.QueryRow(ctx, readNoteQuery, id).Scan(
 		&note.ID, &note.ParentNoteID, &note.CreatedBy, &note.Title,
-		&note.Header, &note.Icon, &note.CreatedAt, &note.UpdatedAt,
+		&note.Header, &note.Icon, &note.CreatedAt, &note.UpdatedAt, &note.Version,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return models.Note{}, models.ErrNoteNotFound
@@ -204,7 +207,6 @@ func (r *Repo) UpdateNote(ctx context.Context, note models.Note, blocks []models
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	// Acquire tag locks before the note, matching tag deletion's lock order.
 	tagIDsToLock := make([]uuid.UUID, 0, len(note.Tags))
 	for _, tag := range note.Tags {
 		tagIDsToLock = append(tagIDsToLock, tag.ID)
@@ -376,6 +378,24 @@ func (r *Repo) ReadCollaboratorRole(ctx context.Context, noteID, userID uuid.UUI
 	return role, nil
 }
 
+func (r *Repo) ReadCollaborators(ctx context.Context, noteID uuid.UUID) ([]models.Collaborator, error) {
+	rows, err := r.db.Query(ctx, readCollaboratorsQuery, noteID)
+	if err != nil {
+		return nil, fmt.Errorf("read collaborators: %w", err)
+	}
+	defer rows.Close()
+
+	collaborators := make([]models.Collaborator, 0)
+	for rows.Next() {
+		var c models.Collaborator
+		if err := rows.Scan(&c.UserID, &c.Role); err != nil {
+			return nil, fmt.Errorf("scan collaborator: %w", err)
+		}
+		collaborators = append(collaborators, c)
+	}
+	return collaborators, rows.Err()
+}
+
 func (r *Repo) UpdateBlock(ctx context.Context, noteID uuid.UUID, block models.Block, userID uuid.UUID) error {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
@@ -435,9 +455,6 @@ func (r *Repo) readSnapshot(ctx context.Context, noteID uuid.UUID, userID *uuid.
 	note, err := reader.ReadNote(ctx, noteID)
 	if err != nil {
 		return models.Note{}, fmt.Errorf("read snapshot note: %w", err)
-	}
-	if err := tx.QueryRow(ctx, "SELECT version FROM notes WHERE id = $1", noteID).Scan(&note.Version); err != nil {
-		return models.Note{}, fmt.Errorf("read snapshot version: %w", err)
 	}
 	if userID != nil {
 		if note.CreatedBy == *userID {

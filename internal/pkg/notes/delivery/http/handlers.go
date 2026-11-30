@@ -11,6 +11,7 @@ import (
 	"bnn/internal/pkg/utils/ctxutil"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
+	"github.com/samber/lo"
 	uuid "github.com/satori/go.uuid"
 )
 
@@ -330,6 +331,35 @@ func (h *Handler) ListFavorites(ctx context.Context, req api.ListFavoritesReques
 		apiNotes = append(apiNotes, toAPINote(n))
 	}
 	return api.ListFavorites200JSONResponse(apiNotes), nil
+}
+
+func (h *Handler) ListCollaborators(ctx context.Context, request api.ListCollaboratorsRequestObject) (api.ListCollaboratorsResponseObject, error) {
+	userID, ok := ctxutil.GetUserID(ctx)
+	if !ok {
+		return api.ListCollaborators401Response{}, nil
+	}
+
+	collaborators, err := h.uc.GetCollaborators(ctx, userID, uuid.UUID(request.Id))
+	if errors.Is(err, models.ErrForbidden) {
+		return api.ListCollaborators403Response{}, nil
+	}
+	if errors.Is(err, models.ErrNoteNotFound) {
+		return api.ListCollaborators404Response{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	items := make([]api.Collaborator, 0, len(collaborators))
+	for _, c := range collaborators {
+		items = append(items, api.Collaborator{
+			UserId:    openapi_types.UUID(c.UserID),
+			Login:     c.Login,
+			AvatarUrl: lo.EmptyableToPtr(c.Avatar),
+			Role:      api.CollaboratorRole(c.Role),
+		})
+	}
+	return api.ListCollaborators200JSONResponse{Items: items}, nil
 }
 
 func (h *Handler) AddCollaborator(ctx context.Context, request api.AddCollaboratorRequestObject) (api.AddCollaboratorResponseObject, error) {

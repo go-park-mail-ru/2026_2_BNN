@@ -126,3 +126,21 @@ func BlocksFromProto(list []*gen.Block) ([]models.Block, error) {
 
 	return result, nil
 }
+
+func CollaboratorsToProto(list []models.Collaborator) []*gen.Collaborator {
+	return lo.Map(list, func(c models.Collaborator, _ int) *gen.Collaborator {
+		return &gen.Collaborator{UserId: c.UserID.String(), Login: c.Login, Avatar: c.Avatar, Role: c.Role}
+	})
+}
+
+func CollaboratorsFromProto(list []*gen.Collaborator) ([]models.Collaborator, error) {
+	result := make([]models.Collaborator, 0, len(list))
+	for _, c := range list {
+		id, err := grpcconv.ParseUUID(c.GetUserId())
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, models.Collaborator{UserID: id, Login: c.GetLogin(), Avatar: c.GetAvatar(), Role: c.GetRole()})
+	}
+	return result, nil
+}

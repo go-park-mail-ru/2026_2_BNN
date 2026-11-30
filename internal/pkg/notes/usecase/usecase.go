@@ -120,6 +120,9 @@ func (u *Usecase) UpdateNote(ctx context.Context, userID, noteID uuid.UUID, req 
 	if err != nil {
 		return models.Note{}, err
 	}
+	if note.Version != req.ExpectedVersion {
+		return models.Note{}, models.ErrNoteConflict
+	}
 
 	note.Title = req.Title
 	// Postgres хранит время до микросекунд: отдаём клиенту ровно то, что лежит в базе.
@@ -338,9 +341,35 @@ func (u *Usecase) RemoveCollaborator(ctx context.Context, userID, noteID, target
 	return u.repo.RemoveCollaborator(ctx, noteID, targetUserID)
 }
 
+func (u *Usecase) GetCollaborators(ctx context.Context, userID, noteID uuid.UUID) ([]models.Collaborator, error) {
+	role, err := u.CheckAccess(ctx, userID, noteID)
+	if err != nil {
+		return nil, err
+	}
+	if role != RoleOwner {
+		return nil, models.ErrForbidden
+	}
+
+	collaborators, err := u.repo.ReadCollaborators(ctx, noteID)
+	if err != nil {
+		return nil, err
+	}
+
+	for i := range collaborators {
+		user, err := u.authClient.GetUser(ctx, collaborators[i].UserID)
+		if err != nil {
+			return nil, err
+		}
+		collaborators[i].Login = user.Login
+		collaborators[i].Avatar = user.Avatar
+	}
+	return collaborators, nil
+}
+
 type AuthClient interface {
 	CheckUserExists(ctx context.Context, userID uuid.UUID) (bool, error)
 	GetUserByLogin(ctx context.Context, login string) (uuid.UUID, error)
+	GetUser(ctx context.Context, userID uuid.UUID) (models.User, error)
 }
 
 func (u *Usecase) GetNoteUpdates(

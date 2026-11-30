@@ -25,3 +25,16 @@ func TestWholeNoteSaveRequiresVersion(t *testing.T) {
 		})
 	}
 }
+
+func TestStaleSaveWithDeletedBlockIsConflict(t *testing.T) {
+	owner, id, deletedBlock := uuid.NewV4(), uuid.NewV4(), uuid.NewV4()
+	repo := mocks.NewMockRepo(gomock.NewController(t))
+	repo.EXPECT().ReadNote(gomock.Any(), id).Return(models.Note{ID: id, CreatedBy: owner, Version: 8}, nil).Times(2)
+	req := notes.UpdateNoteRequest{
+		Title:           "title",
+		ExpectedVersion: 7,
+		Blocks:          []notes.BlockInput{{ID: &deletedBlock, Content: []byte(`{"type":"text"}`)}},
+	}
+	_, err := NewUsecase(repo, &mockAuthClient{}).UpdateNote(context.Background(), owner, id, req)
+	require.ErrorIs(t, err, models.ErrNoteConflict)
+}

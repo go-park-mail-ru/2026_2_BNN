@@ -116,6 +116,21 @@ func (mr *MockUsecaseMockRecorder) DeleteNote(ctx, userID, noteID any) *gomock.C
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteNote", reflect.TypeOf((*MockUsecase)(nil).DeleteNote), ctx, userID, noteID)
 }
 
+// GetCollaborators mocks base method.
+func (m *MockUsecase) GetCollaborators(ctx context.Context, userID, noteID uuid.UUID) ([]models.Collaborator, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetCollaborators", ctx, userID, noteID)
+	ret0, _ := ret[0].([]models.Collaborator)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetCollaborators indicates an expected call of GetCollaborators.
+func (mr *MockUsecaseMockRecorder) GetCollaborators(ctx, userID, noteID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetCollaborators", reflect.TypeOf((*MockUsecase)(nil).GetCollaborators), ctx, userID, noteID)
+}
+
 // GetFavorites mocks base method.
 func (m *MockUsecase) GetFavorites(ctx context.Context, userID uuid.UUID) ([]models.Note, error) {
 	m.ctrl.T.Helper()
@@ -387,6 +402,21 @@ func (m *MockRepo) ReadCollaboratorRole(ctx context.Context, noteID, userID uuid
 func (mr *MockRepoMockRecorder) ReadCollaboratorRole(ctx, noteID, userID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReadCollaboratorRole", reflect.TypeOf((*MockRepo)(nil).ReadCollaboratorRole), ctx, noteID, userID)
+}
+
+// ReadCollaborators mocks base method.
+func (m *MockRepo) ReadCollaborators(ctx context.Context, noteID uuid.UUID) ([]models.Collaborator, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReadCollaborators", ctx, noteID)
+	ret0, _ := ret[0].([]models.Collaborator)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ReadCollaborators indicates an expected call of ReadCollaborators.
+func (mr *MockRepoMockRecorder) ReadCollaborators(ctx, noteID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReadCollaborators", reflect.TypeOf((*MockRepo)(nil).ReadCollaborators), ctx, noteID)
 }
 
 // ReadFavorites mocks base method.

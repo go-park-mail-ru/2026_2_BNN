@@ -227,3 +227,35 @@ func TestSnapshotNeverMixesConcurrentVersions(t *testing.T) {
 	assert.Equal(t, "original", snapshot.Title)
 	assert.JSONEq(t, `{"text":"old"}`, string(snapshot.Blocks[0].Content))
 }
+
+func TestCollaboratorsListAndFavoritesAfterRevoke(t *testing.T) {
+	pool := collaborationPool(t)
+	_, id := seedCollaboration(t, pool)
+	repo := postgres.NewRepo(pool)
+	ctx := context.Background()
+	anna, bob := uuid.NewV4(), uuid.NewV4()
+	for _, user := range []uuid.UUID{anna, bob} {
+		_, err := pool.Exec(ctx, "INSERT INTO users(id,login,password_hash) VALUES($1,$2,$3)", user, "u"+user.String()[:8], []byte("hash"))
+		require.NoError(t, err)
+	}
+	require.NoError(t, repo.AddCollaborator(ctx, id, anna, "viewer"))
+	require.NoError(t, repo.AddCollaborator(ctx, id, bob, "editor"))
+	require.NoError(t, repo.AddCollaborator(ctx, id, anna, "editor"))
+
+	list, err := repo.ReadCollaborators(ctx, id)
+	require.NoError(t, err)
+	require.Len(t, list, 2)
+	assert.Equal(t, anna, list[0].UserID)
+	assert.Equal(t, "editor", list[0].Role)
+	assert.Equal(t, bob, list[1].UserID)
+
+	require.NoError(t, repo.AddFavorite(ctx, anna, id))
+	favorites, err := repo.ReadFavorites(ctx, anna)
+	require.NoError(t, err)
+	require.Len(t, favorites, 1)
+
+	require.NoError(t, repo.RemoveCollaborator(ctx, id, anna))
+	favorites, err = repo.ReadFavorites(ctx, anna)
+	require.NoError(t, err)
+	assert.Empty(t, favorites)
+}

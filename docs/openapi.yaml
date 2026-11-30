@@ -524,7 +524,10 @@ paths:
         '404':
           description: Заметки нет или она чужая
         '409':
-          description: Заметку изменили после expected_updated_at. Загрузить заново, совместить правки и повторить
+          description: |
+            Версия в базе не совпала с expected_version (или заметку изменили после expected_updated_at).
+            Проверяется раньше блоков: снимок со старой версией даёт 409, даже если в нём уже удалённый блок.
+            Получить актуальную версию через GET /notes/{id}, совместить правки и повторить
         '413':
           description: Тело запроса больше 1 МБ
     delete:
@@ -579,6 +582,30 @@ paths:
   /notes/{id}/collaborators:
     parameters:
       - $ref: '#/components/parameters/NoteID'
+    get:
+      tags: [notes]
+      operationId: ListCollaborators
+      summary: "Участники заметки"
+      description: |
+        Только для владельца. Все, у кого есть доступ, в том числе офлайн.
+        Владелец в список не входит. Порядок — по времени выдачи доступа.
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: "Список участников, пустой список, если их нет"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollaboratorsResponse'
+        '400':
+          description: id не UUID
+        '401':
+          description: Нет куки или она истекла
+        '403':
+          description: "Участник без права управлять доступом"
+        '404':
+          description: Заметки нет или к ней нет доступа
     post:
       tags: [notes]
       operationId: AddCollaborator
@@ -849,6 +876,33 @@ components:
         format: uuid
 
   schemas:
+
+    Collaborator:
+      type: object
+      required: [user_id, login, avatar_url, role]
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        login:
+          type: string
+          example: anna
+        avatar_url:
+          type: string
+          nullable: true
+          example: null
+        role:
+          type: string
+          enum: [editor, viewer]
+
+    CollaboratorsResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Collaborator'
 
     AddCollaboratorRequest:
       type: object

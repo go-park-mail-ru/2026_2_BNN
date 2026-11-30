@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Postgres creates a separate schema and never uses the application's schema.
 func Postgres(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	dsn := os.Getenv("BNN_TEST_DATABASE_URL")
@@ -46,7 +45,7 @@ func Postgres(t *testing.T) *pgxpool.Pool {
 	require.NoError(t, err)
 	for _, entry := range entries {
 		name := entry.Name()
-		if !strings.HasSuffix(name, ".up.sql") || (!strings.HasPrefix(name, "00000") && !strings.HasPrefix(name, "000011_")) {
+		if !strings.HasSuffix(name, ".up.sql") || (!strings.HasPrefix(name, "0000")) {
 			continue
 		}
 		sql, err := os.ReadFile(filepath.Join(migrations, name))

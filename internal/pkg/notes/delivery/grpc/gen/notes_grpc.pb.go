@@ -33,6 +33,7 @@ const (
 	Notes_CheckAccess_FullMethodName        = "/notes.Notes/CheckAccess"
 	Notes_AddCollaborator_FullMethodName    = "/notes.Notes/AddCollaborator"
 	Notes_RemoveCollaborator_FullMethodName = "/notes.Notes/RemoveCollaborator"
+	Notes_GetCollaborators_FullMethodName   = "/notes.Notes/GetCollaborators"
 	Notes_SetChecklistItem_FullMethodName   = "/notes.Notes/SetChecklistItem"
 	Notes_WatchNoteChanges_FullMethodName   = "/notes.Notes/WatchNoteChanges"
 )
@@ -54,6 +55,7 @@ type NotesClient interface {
 	CheckAccess(ctx context.Context, in *CheckAccessRequest, opts ...grpc.CallOption) (*CheckAccessResponse, error)
 	AddCollaborator(ctx context.Context, in *AddCollaboratorRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	RemoveCollaborator(ctx context.Context, in *RemoveCollaboratorRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	GetCollaborators(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*CollaboratorsResponse, error)
 	SetChecklistItem(ctx context.Context, in *SetChecklistItemRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	WatchNoteChanges(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (grpc.ServerStreamingClient[NoteChange], error)
 }
@@ -196,6 +198,16 @@ func (c *notesClient) RemoveCollaborator(ctx context.Context, in *RemoveCollabor
 	return out, nil
 }
 
+func (c *notesClient) GetCollaborators(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*CollaboratorsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CollaboratorsResponse)
+	err := c.cc.Invoke(ctx, Notes_GetCollaborators_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *notesClient) SetChecklistItem(ctx context.Context, in *SetChecklistItemRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
@@ -242,6 +254,7 @@ type NotesServer interface {
 	CheckAccess(context.Context, *CheckAccessRequest) (*CheckAccessResponse, error)
 	AddCollaborator(context.Context, *AddCollaboratorRequest) (*emptypb.Empty, error)
 	RemoveCollaborator(context.Context, *RemoveCollaboratorRequest) (*emptypb.Empty, error)
+	GetCollaborators(context.Context, *NoteRequest) (*CollaboratorsResponse, error)
 	SetChecklistItem(context.Context, *SetChecklistItemRequest) (*emptypb.Empty, error)
 	WatchNoteChanges(*emptypb.Empty, grpc.ServerStreamingServer[NoteChange]) error
 	mustEmbedUnimplementedNotesServer()
@@ -292,6 +305,9 @@ func (UnimplementedNotesServer) AddCollaborator(context.Context, *AddCollaborato
 }
 func (UnimplementedNotesServer) RemoveCollaborator(context.Context, *RemoveCollaboratorRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method RemoveCollaborator not implemented")
+}
+func (UnimplementedNotesServer) GetCollaborators(context.Context, *NoteRequest) (*CollaboratorsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetCollaborators not implemented")
 }
 func (UnimplementedNotesServer) SetChecklistItem(context.Context, *SetChecklistItemRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetChecklistItem not implemented")
@@ -554,6 +570,24 @@ func _Notes_RemoveCollaborator_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Notes_GetCollaborators_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NoteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).GetCollaborators(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_GetCollaborators_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).GetCollaborators(ctx, req.(*NoteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Notes_SetChecklistItem_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SetChecklistItemRequest)
 	if err := dec(in); err != nil {
@@ -641,6 +675,10 @@ var Notes_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RemoveCollaborator",
 			Handler:    _Notes_RemoveCollaborator_Handler,
+		},
+		{
+			MethodName: "GetCollaborators",
+			Handler:    _Notes_GetCollaborators_Handler,
 		},
 		{
 			MethodName: "SetChecklistItem",

@@ -272,6 +272,23 @@ func (h *Handler) RemoveCollaborator(ctx context.Context, req *gen.RemoveCollabo
 	return &emptypb.Empty{}, nil
 }
 
+func (h *Handler) GetCollaborators(ctx context.Context, req *gen.NoteRequest) (*gen.CollaboratorsResponse, error) {
+	userID, err := uuid.FromString(req.GetUserId())
+	if err != nil {
+		return nil, grpcerr.ToStatus(models.ErrValidation)
+	}
+	noteID, err := uuid.FromString(req.GetNoteId())
+	if err != nil {
+		return nil, grpcerr.ToStatus(models.ErrValidation)
+	}
+
+	collaborators, err := h.uc.GetCollaborators(ctx, userID, noteID)
+	if err != nil {
+		return nil, grpcerr.ToStatus(err)
+	}
+	return &gen.CollaboratorsResponse{Collaborators: convert.CollaboratorsToProto(collaborators)}, nil
+}
+
 func (h *Handler) GetNoteUpdates(ctx context.Context, req *gen.GetNoteUpdatesRequest) (*gen.GetNoteUpdatesResponse, error) {
 	noteID, err := uuid.FromString(req.GetNoteId())
 	if err != nil {

@@ -30,6 +30,7 @@ service Notes {
   rpc CheckAccess(CheckAccessRequest) returns (CheckAccessResponse);
   rpc AddCollaborator(AddCollaboratorRequest) returns (google.protobuf.Empty);
   rpc RemoveCollaborator(RemoveCollaboratorRequest) returns (google.protobuf.Empty);
+  rpc GetCollaborators(NoteRequest) returns (CollaboratorsResponse);
   rpc SetChecklistItem(SetChecklistItemRequest) returns (google.protobuf.Empty);
   rpc WatchNoteChanges(google.protobuf.Empty) returns (stream NoteChange);
 }
@@ -148,6 +149,17 @@ message RemoveCollaboratorRequest {
   string user_id = 1;
   string note_id = 2;
   string target_user_id = 3;
+}
+
+message Collaborator {
+  string user_id = 1;
+  string login = 2;
+  string avatar = 3;
+  string role = 4;
+}
+
+message CollaboratorsResponse {
+  repeated Collaborator collaborators = 1;
 }
 
 message SetChecklistItemRequest {

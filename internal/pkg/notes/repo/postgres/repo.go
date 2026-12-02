@@ -77,6 +77,9 @@ var updateBlockQuery string
 //go:embed queries/read_collaborators.sql
 var readCollaboratorsQuery string
 
+//go:embed queries/deny_current_invite.sql
+var denyCurrentInviteQuery string
+
 type Repo struct {
 	db database.DB
 }
@@ -136,7 +139,7 @@ func (r *Repo) ReadBlocks(ctx context.Context, noteID uuid.UUID) ([]models.Block
 	blocks := make([]models.Block, 0)
 	for rows.Next() {
 		var block models.Block
-		err := rows.Scan(&block.ID, &block.Content, &block.CreatedAt, &block.UpdatedAt)
+		err := rows.Scan(&block.ID, &block.Content, &block.CreatedAt, &block.UpdatedAt, &block.Version)
 		if err != nil {
 			return nil, err
 		}
@@ -158,6 +161,9 @@ func (r *Repo) CreateNote(ctx context.Context, note models.Note, blocks []models
 		return err
 	}
 	if err := NewRepo(tx).insertNote(ctx, note, blocks); err != nil {
+		return err
+	}
+	if err := database.RecordNoteEdit(ctx, tx, *note.ParentNoteID, note.CreatedBy); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
@@ -265,13 +271,52 @@ func (r *Repo) UpdateNote(ctx context.Context, note models.Note, blocks []models
 	if err != nil {
 		return fmt.Errorf("create note tags: %w", err)
 	}
+	if err := database.RecordNoteEdit(ctx, tx, note.ID, userID); err != nil {
+		return err
+	}
 
 	return tx.Commit(ctx)
 }
 
-func (r *Repo) DeleteNote(ctx context.Context, noteID uuid.UUID) error {
-	_, err := r.db.Exec(ctx, deleteNoteQuery, noteID)
-	return err
+func (r *Repo) DeleteNote(ctx context.Context, noteID, userID uuid.UUID) error {
+	tx, err := r.ownedNoteTx(ctx, userID, noteID)
+	if err != nil {
+		return err
+	}
+	defer rollbackNoteTx(ctx, tx)
+	var ids []uuid.UUID
+	previousCount := -1
+	for previousCount != len(ids) {
+		previousCount = len(ids)
+		rows, err := tx.Query(ctx, "WITH RECURSIVE subtree AS (SELECT id FROM notes WHERE id=$1 UNION ALL SELECT n.id FROM notes n JOIN subtree s ON n.parent_note_id=s.id) SELECT n.id FROM notes n JOIN subtree s ON s.id=n.id ORDER BY n.id FOR UPDATE OF n", noteID)
+		if err != nil {
+			return err
+		}
+		ids = nil
+		for rows.Next() {
+			var id uuid.UUID
+			if err := rows.Scan(&id); err != nil {
+				rows.Close()
+				return err
+			}
+			ids = append(ids, id)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+	}
+	events, err := database.CaptureNoteEvents(ctx, tx, ids, userID, "note_deleted")
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, deleteNoteQuery, noteID); err != nil {
+		return err
+	}
+	if err := database.RecordNoteEvents(ctx, tx, userID, events); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 func (r *Repo) AddFavorite(ctx context.Context, userID, noteID uuid.UUID) error {
@@ -343,26 +388,53 @@ func (r *Repo) AddCollaborator(ctx context.Context, noteID, userID uuid.UUID, ro
 	return tx.Commit(ctx)
 }
 
-func (r *Repo) RemoveCollaborator(ctx context.Context, noteID, userID uuid.UUID) error {
+func (r *Repo) RemoveCollaborator(
+	ctx context.Context,
+	noteID, userID uuid.UUID,
+) error {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+
 	var existing uuid.UUID
-	if err := tx.QueryRow(ctx, "SELECT id FROM notes WHERE id=$1 FOR UPDATE", noteID).Scan(&existing); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return models.ErrNoteNotFound
-		}
+	err = tx.QueryRow(
+		ctx,
+		"SELECT id FROM notes WHERE id=$1 FOR UPDATE",
+		noteID,
+	).Scan(&existing)
+
+	if errors.Is(err, pgx.ErrNoRows) {
+		return models.ErrNoteNotFound
+	}
+	if err != nil {
 		return err
 	}
-	tag, err := tx.Exec(ctx, removeCollaboratorQuery, noteID, userID)
+
+	tag, err := tx.Exec(
+		ctx,
+		removeCollaboratorQuery,
+		noteID,
+		userID,
+	)
 	if err != nil {
 		return fmt.Errorf("remove collaborator: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
 		return models.ErrNoteNotFound
 	}
+
+	_, err = tx.Exec(
+		ctx,
+		denyCurrentInviteQuery,
+		noteID,
+		userID,
+	)
+	if err != nil {
+		return fmt.Errorf("deny current note invite: %w", err)
+	}
+
 	return tx.Commit(ctx)
 }
 
@@ -412,6 +484,9 @@ func (r *Repo) UpdateBlock(ctx context.Context, noteID uuid.UUID, block models.B
 	if tag.RowsAffected() == 0 {
 		return models.ErrBlockNotFound
 	}
+	if err := database.RecordNoteEdit(ctx, tx, noteID, userID); err != nil {
+		return err
+	}
 	return tx.Commit(ctx)
 }
 
@@ -450,11 +525,25 @@ func (r *Repo) readSnapshot(ctx context.Context, noteID uuid.UUID, userID *uuid.
 		return models.Note{}, fmt.Errorf("configure note snapshot: %w", err)
 	}
 
-	reader := NewRepo(tx)
+	note, err := NewRepo(tx).readSnapshotData(ctx, noteID, userID)
+	if err != nil {
+		return models.Note{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return models.Note{}, fmt.Errorf("commit note snapshot: %w", err)
+	}
+	return note, nil
+}
+
+func (r *Repo) readSnapshotData(ctx context.Context, noteID uuid.UUID, userID *uuid.UUID) (models.Note, error) {
+	reader := r
 
 	note, err := reader.ReadNote(ctx, noteID)
 	if err != nil {
 		return models.Note{}, fmt.Errorf("read snapshot note: %w", err)
+	}
+	if err := r.db.QueryRow(ctx, "SELECT order_version FROM notes WHERE id = $1", noteID).Scan(&note.OrderVersion); err != nil {
+		return models.Note{}, fmt.Errorf("read snapshot version: %w", err)
 	}
 	if userID != nil {
 		if note.CreatedBy == *userID {
@@ -476,7 +565,7 @@ func (r *Repo) readSnapshot(ctx context.Context, noteID uuid.UUID, userID *uuid.
 	if err != nil {
 		return models.Note{}, fmt.Errorf("read snapshot tags: %w", err)
 	}
-	rows, err := tx.Query(ctx, "SELECT a.id, a.block_id, a.path FROM attachments a JOIN blocks b ON b.id = a.block_id WHERE b.note_id = $1 ORDER BY a.id", noteID)
+	rows, err := r.db.Query(ctx, "SELECT a.id, a.block_id, a.path FROM attachments a JOIN blocks b ON b.id = a.block_id WHERE b.note_id = $1 ORDER BY a.id", noteID)
 	if err != nil {
 		return models.Note{}, err
 	}
@@ -492,10 +581,6 @@ func (r *Repo) readSnapshot(ctx context.Context, noteID uuid.UUID, userID *uuid.
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return models.Note{}, err
-	}
-
-	if err := tx.Commit(ctx); err != nil {
-		return models.Note{}, fmt.Errorf("commit note snapshot: %w", err)
 	}
 
 	return note, nil

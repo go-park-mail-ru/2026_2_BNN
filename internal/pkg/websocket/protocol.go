@@ -68,6 +68,7 @@ type BlockUpdatePayload struct {
 	Content json.RawMessage `json:"content"`
 }
 type noteBlockPayload struct {
+	Version   int64           `json:"version"`
 	ID        uuid.UUID       `json:"id"`
 	Content   json.RawMessage `json:"content"`
 	CreatedAt time.Time       `json:"created_at"`
@@ -86,6 +87,7 @@ type noteAttachmentPayload struct {
 	URL     string    `json:"url"`
 }
 type noteSnapshotPayload struct {
+	OrderVersion int64                   `json:"order_version"`
 	ID           uuid.UUID               `json:"id"`
 	Version      int64                   `json:"version"`
 	Role         string                  `json:"role"`
@@ -116,7 +118,7 @@ func marshalNoteMessage(kind string, note models.Note) ([]byte, error) {
 		if len(b.Content) > 0 {
 			content = json.RawMessage(b.Content)
 		}
-		blocks = append(blocks, noteBlockPayload{ID: b.ID, Content: content, CreatedAt: b.CreatedAt, UpdatedAt: b.UpdatedAt})
+		blocks = append(blocks, noteBlockPayload{ID: b.ID, Version: b.Version, Content: content, CreatedAt: b.CreatedAt, UpdatedAt: b.UpdatedAt})
 	}
 	tags := make([]noteTagPayload, 0, len(note.Tags))
 	for _, t := range note.Tags {
@@ -127,7 +129,7 @@ func marshalNoteMessage(kind string, note models.Note) ([]byte, error) {
 		attachments = append(attachments, noteAttachmentPayload{ID: a.ID, BlockID: a.BlockID, URL: "/api/attachments/" + a.ID.String()})
 	}
 	return marshalEvent(kind, note.ID, nil, nil, noteSnapshotPayload{
-		ID: note.ID, Version: note.Version, Role: note.Role, ParentNoteID: note.ParentNoteID, CreatedBy: note.CreatedBy,
+		ID: note.ID, Version: note.Version, OrderVersion: note.OrderVersion, Role: note.Role, ParentNoteID: note.ParentNoteID, CreatedBy: note.CreatedBy,
 		Title: note.Title, Header: note.Header, Icon: note.Icon, Blocks: blocks, Tags: tags, Attachments: attachments,
 		CreatedAt: note.CreatedAt, UpdatedAt: note.UpdatedAt,
 	})

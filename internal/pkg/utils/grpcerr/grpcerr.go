@@ -19,6 +19,9 @@ type knownError struct {
 const internalMessage = "internal error"
 
 var knownErrors = []knownError{
+	{models.ErrNotificationNotFound, codes.NotFound},
+	{models.ErrNoteInviteNotFound, codes.NotFound},
+	{models.ErrNoteInviteGone, codes.FailedPrecondition},
 	{models.ErrValidation, codes.InvalidArgument},
 	{models.ErrUserExists, codes.AlreadyExists},
 	{models.ErrUserNotFound, codes.NotFound},

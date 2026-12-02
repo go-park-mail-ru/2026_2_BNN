@@ -20,6 +20,13 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	Notes_ApplyOperations_FullMethodName    = "/notes.Notes/ApplyOperations"
+	Notes_GetNotifications_FullMethodName   = "/notes.Notes/GetNotifications"
+	Notes_ReadNotification_FullMethodName   = "/notes.Notes/ReadNotification"
+	Notes_GetInviteLink_FullMethodName      = "/notes.Notes/GetInviteLink"
+	Notes_RotateInviteLink_FullMethodName   = "/notes.Notes/RotateInviteLink"
+	Notes_RevokeInviteLink_FullMethodName   = "/notes.Notes/RevokeInviteLink"
+	Notes_AcceptNoteInvite_FullMethodName   = "/notes.Notes/AcceptNoteInvite"
 	Notes_GetNote_FullMethodName            = "/notes.Notes/GetNote"
 	Notes_GetNotes_FullMethodName           = "/notes.Notes/GetNotes"
 	Notes_CreateNote_FullMethodName         = "/notes.Notes/CreateNote"
@@ -42,6 +49,13 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type NotesClient interface {
+	ApplyOperations(ctx context.Context, in *ApplyOperationsRequest, opts ...grpc.CallOption) (*ApplyOperationsResponse, error)
+	GetNotifications(ctx context.Context, in *GetNotificationsRequest, opts ...grpc.CallOption) (*NotificationPage, error)
+	ReadNotification(ctx context.Context, in *ReadNotificationRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	GetInviteLink(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*InviteLinkResponse, error)
+	RotateInviteLink(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*InviteLinkResponse, error)
+	RevokeInviteLink(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	AcceptNoteInvite(ctx context.Context, in *AcceptNoteInviteRequest, opts ...grpc.CallOption) (*NoteInviteAcceptance, error)
 	GetNote(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*Note, error)
 	GetNotes(ctx context.Context, in *GetNotesRequest, opts ...grpc.CallOption) (*NotesResponse, error)
 	CreateNote(ctx context.Context, in *CreateNoteRequest, opts ...grpc.CallOption) (*Note, error)
@@ -66,6 +80,76 @@ type notesClient struct {
 
 func NewNotesClient(cc grpc.ClientConnInterface) NotesClient {
 	return &notesClient{cc}
+}
+
+func (c *notesClient) ApplyOperations(ctx context.Context, in *ApplyOperationsRequest, opts ...grpc.CallOption) (*ApplyOperationsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ApplyOperationsResponse)
+	err := c.cc.Invoke(ctx, Notes_ApplyOperations_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) GetNotifications(ctx context.Context, in *GetNotificationsRequest, opts ...grpc.CallOption) (*NotificationPage, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NotificationPage)
+	err := c.cc.Invoke(ctx, Notes_GetNotifications_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) ReadNotification(ctx context.Context, in *ReadNotificationRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Notes_ReadNotification_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) GetInviteLink(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*InviteLinkResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InviteLinkResponse)
+	err := c.cc.Invoke(ctx, Notes_GetInviteLink_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) RotateInviteLink(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*InviteLinkResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InviteLinkResponse)
+	err := c.cc.Invoke(ctx, Notes_RotateInviteLink_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) RevokeInviteLink(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Notes_RevokeInviteLink_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) AcceptNoteInvite(ctx context.Context, in *AcceptNoteInviteRequest, opts ...grpc.CallOption) (*NoteInviteAcceptance, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NoteInviteAcceptance)
+	err := c.cc.Invoke(ctx, Notes_AcceptNoteInvite_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *notesClient) GetNote(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*Note, error) {
@@ -241,6 +325,13 @@ type Notes_WatchNoteChangesClient = grpc.ServerStreamingClient[NoteChange]
 // All implementations must embed UnimplementedNotesServer
 // for forward compatibility.
 type NotesServer interface {
+	ApplyOperations(context.Context, *ApplyOperationsRequest) (*ApplyOperationsResponse, error)
+	GetNotifications(context.Context, *GetNotificationsRequest) (*NotificationPage, error)
+	ReadNotification(context.Context, *ReadNotificationRequest) (*emptypb.Empty, error)
+	GetInviteLink(context.Context, *NoteRequest) (*InviteLinkResponse, error)
+	RotateInviteLink(context.Context, *NoteRequest) (*InviteLinkResponse, error)
+	RevokeInviteLink(context.Context, *NoteRequest) (*emptypb.Empty, error)
+	AcceptNoteInvite(context.Context, *AcceptNoteInviteRequest) (*NoteInviteAcceptance, error)
 	GetNote(context.Context, *NoteRequest) (*Note, error)
 	GetNotes(context.Context, *GetNotesRequest) (*NotesResponse, error)
 	CreateNote(context.Context, *CreateNoteRequest) (*Note, error)
@@ -267,6 +358,27 @@ type NotesServer interface {
 // pointer dereference when methods are called.
 type UnimplementedNotesServer struct{}
 
+func (UnimplementedNotesServer) ApplyOperations(context.Context, *ApplyOperationsRequest) (*ApplyOperationsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ApplyOperations not implemented")
+}
+func (UnimplementedNotesServer) GetNotifications(context.Context, *GetNotificationsRequest) (*NotificationPage, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetNotifications not implemented")
+}
+func (UnimplementedNotesServer) ReadNotification(context.Context, *ReadNotificationRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReadNotification not implemented")
+}
+func (UnimplementedNotesServer) GetInviteLink(context.Context, *NoteRequest) (*InviteLinkResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetInviteLink not implemented")
+}
+func (UnimplementedNotesServer) RotateInviteLink(context.Context, *NoteRequest) (*InviteLinkResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RotateInviteLink not implemented")
+}
+func (UnimplementedNotesServer) RevokeInviteLink(context.Context, *NoteRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method RevokeInviteLink not implemented")
+}
+func (UnimplementedNotesServer) AcceptNoteInvite(context.Context, *AcceptNoteInviteRequest) (*NoteInviteAcceptance, error) {
+	return nil, status.Error(codes.Unimplemented, "method AcceptNoteInvite not implemented")
+}
 func (UnimplementedNotesServer) GetNote(context.Context, *NoteRequest) (*Note, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetNote not implemented")
 }
@@ -334,6 +446,132 @@ func RegisterNotesServer(s grpc.ServiceRegistrar, srv NotesServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&Notes_ServiceDesc, srv)
+}
+
+func _Notes_ApplyOperations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ApplyOperationsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).ApplyOperations(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_ApplyOperations_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).ApplyOperations(ctx, req.(*ApplyOperationsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_GetNotifications_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetNotificationsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).GetNotifications(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_GetNotifications_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).GetNotifications(ctx, req.(*GetNotificationsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_ReadNotification_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReadNotificationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).ReadNotification(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_ReadNotification_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).ReadNotification(ctx, req.(*ReadNotificationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_GetInviteLink_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NoteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).GetInviteLink(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_GetInviteLink_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).GetInviteLink(ctx, req.(*NoteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_RotateInviteLink_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NoteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).RotateInviteLink(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_RotateInviteLink_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).RotateInviteLink(ctx, req.(*NoteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_RevokeInviteLink_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NoteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).RevokeInviteLink(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_RevokeInviteLink_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).RevokeInviteLink(ctx, req.(*NoteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_AcceptNoteInvite_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AcceptNoteInviteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).AcceptNoteInvite(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_AcceptNoteInvite_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).AcceptNoteInvite(ctx, req.(*AcceptNoteInviteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _Notes_GetNote_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -624,6 +862,34 @@ var Notes_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "notes.Notes",
 	HandlerType: (*NotesServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "ApplyOperations",
+			Handler:    _Notes_ApplyOperations_Handler,
+		},
+		{
+			MethodName: "GetNotifications",
+			Handler:    _Notes_GetNotifications_Handler,
+		},
+		{
+			MethodName: "ReadNotification",
+			Handler:    _Notes_ReadNotification_Handler,
+		},
+		{
+			MethodName: "GetInviteLink",
+			Handler:    _Notes_GetInviteLink_Handler,
+		},
+		{
+			MethodName: "RotateInviteLink",
+			Handler:    _Notes_RotateInviteLink_Handler,
+		},
+		{
+			MethodName: "RevokeInviteLink",
+			Handler:    _Notes_RevokeInviteLink_Handler,
+		},
+		{
+			MethodName: "AcceptNoteInvite",
+			Handler:    _Notes_AcceptNoteInvite_Handler,
+		},
 		{
 			MethodName: "GetNote",
 			Handler:    _Notes_GetNote_Handler,

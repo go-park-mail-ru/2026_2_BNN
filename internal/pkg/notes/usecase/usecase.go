@@ -41,6 +41,7 @@ const (
 )
 
 type Usecase struct {
+	invites    *inviteConfig
 	repo       notes.Repo
 	authClient AuthClient
 }
@@ -82,6 +83,7 @@ func (u *Usecase) CreateNote(ctx context.Context, userID uuid.UUID, req notes.Cr
 		ID:           uuid.NewV4(),
 		ParentNoteID: req.ParentNoteID,
 		Version:      1,
+		OrderVersion: 1,
 		Role:         RoleOwner,
 		CreatedBy:    userID,
 		Title:        req.Title,
@@ -116,16 +118,20 @@ func (u *Usecase) UpdateNote(ctx context.Context, userID, noteID uuid.UUID, req 
 		return models.Note{}, models.ErrValidation
 	}
 
-	note, err := u.repo.ReadNote(ctx, noteID)
+	note, err := u.repo.ReadAccessibleSnapshot(ctx, userID, noteID)
 	if err != nil {
 		return models.Note{}, err
 	}
+
+	if note.Role != RoleOwner && note.Role != RoleEditor {
+		return models.Note{}, models.ErrForbidden
+	}
+
 	if note.Version != req.ExpectedVersion {
 		return models.Note{}, models.ErrNoteConflict
 	}
 
 	note.Title = req.Title
-	// Postgres хранит время до микросекунд: отдаём клиенту ровно то, что лежит в базе.
 	note.UpdatedAt = time.Now().UTC().Truncate(time.Microsecond)
 	if req.Header != nil {
 		note.Header = *req.Header
@@ -134,10 +140,7 @@ func (u *Usecase) UpdateNote(ctx context.Context, userID, noteID uuid.UUID, req 
 		note.Icon = *req.Icon
 	}
 
-	oldBlocks, err := u.repo.ReadBlocks(ctx, noteID)
-	if err != nil {
-		return models.Note{}, err
-	}
+	oldBlocks := note.Blocks
 
 	oldIDs := make(map[uuid.UUID]bool, len(oldBlocks))
 	for _, b := range oldBlocks {
@@ -217,7 +220,7 @@ func (u *Usecase) DeleteNote(ctx context.Context, userID, noteID uuid.UUID) erro
 		return models.ErrForbidden
 	}
 
-	return u.repo.DeleteNote(ctx, noteID)
+	return u.repo.DeleteNote(ctx, noteID, userID)
 }
 
 func (u *Usecase) AddFavorite(ctx context.Context, userID, noteID uuid.UUID) error {

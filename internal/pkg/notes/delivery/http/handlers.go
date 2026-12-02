@@ -228,6 +228,7 @@ func toAPINote(n models.Note) api.Note {
 	return api.Note{
 		Attachments:  attachments,
 		Version:      optionalVersion(n.Version),
+		OrderVersion: optionalVersion(n.OrderVersion),
 		Role:         optionalRole(n.Role),
 		Id:           openapi_types.UUID(n.ID),
 		ParentNoteId: parentNoteID,
@@ -267,6 +268,7 @@ func toAPIBlock(b models.Block) api.Block {
 		}
 	}
 	return api.Block{
+		Version:   b.Version,
 		Id:        openapi_types.UUID(b.ID),
 		Content:   content,
 		CreatedAt: b.CreatedAt,

@@ -7,6 +7,7 @@ import (
 )
 
 type Note struct {
+	OrderVersion int64
 	Version      int64
 	Role         string
 	Attachments  []Attachment
@@ -20,4 +21,22 @@ type Note struct {
 	Icon         string
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+}
+
+type NoteInvite struct {
+	ID        uuid.UUID
+	NoteID    uuid.UUID
+	Role      string
+	ExpiresAt time.Time
+}
+
+type NoteInviteLink struct {
+	URL       string
+	Role      string
+	ExpiresAt time.Time
+}
+
+type NoteInviteAcceptance struct {
+	NoteID uuid.UUID
+	Role   string
 }

@@ -11,6 +11,7 @@ import (
 	"bnn/internal/models"
 	"bnn/internal/pkg/notes/repo/postgres"
 	"bnn/internal/testutil"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	uuid "github.com/satori/go.uuid"
@@ -226,6 +227,156 @@ func TestSnapshotNeverMixesConcurrentVersions(t *testing.T) {
 	assert.Equal(t, initial.Version, snapshot.Version)
 	assert.Equal(t, "original", snapshot.Title)
 	assert.JSONEq(t, `{"text":"old"}`, string(snapshot.Blocks[0].Content))
+}
+func TestFavoritesRespectCurrentAccess(t *testing.T) {
+	for _, role := range []string{"viewer", "editor"} {
+		t.Run(role, func(t *testing.T) {
+			pool := collaborationPool(t)
+			_, sharedNoteID := seedCollaboration(t, pool)
+			userID, ownNoteID := seedCollaboration(t, pool)
+			repo := postgres.NewRepo(pool)
+
+			ctx, cancel := context.WithTimeout(
+				context.Background(),
+				10*time.Second,
+			)
+			defer cancel()
+
+			require.NoError(t, repo.AddFavorite(ctx, userID, ownNoteID))
+			require.NoError(t, repo.AddCollaborator(
+				ctx, sharedNoteID, userID, role,
+			))
+			require.NoError(t, repo.AddFavorite(
+				ctx, userID, sharedNoteID,
+			))
+
+			checkFavorites := func(expected ...uuid.UUID) {
+				t.Helper()
+
+				items, err := repo.ReadFavorites(ctx, userID)
+				require.NoError(t, err)
+
+				actual := make([]uuid.UUID, 0, len(items))
+				for _, item := range items {
+					actual = append(actual, item.ID)
+				}
+
+				assert.ElementsMatch(t, expected, actual)
+			}
+
+			checkFavorites(ownNoteID, sharedNoteID)
+
+			require.NoError(t, repo.RemoveCollaborator(
+				ctx, sharedNoteID, userID,
+			))
+
+			checkFavorites(ownNoteID)
+
+			require.NoError(t, repo.AddCollaborator(
+				ctx, sharedNoteID, userID, role,
+			))
+			checkFavorites(ownNoteID, sharedNoteID)
+		})
+	}
+}
+
+func TestCollaboratorRemovalDeniesCurrentInvite(t *testing.T) {
+	pool := collaborationPool(t)
+	ownerID, noteID := seedCollaboration(t, pool)
+	memberID, _ := seedCollaboration(t, pool)
+	editorID, _ := seedCollaboration(t, pool)
+	repo := postgres.NewRepo(pool)
+
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		10*time.Second,
+	)
+	defer cancel()
+
+	require.NoError(t, repo.AddCollaborator(
+		ctx, noteID, memberID, "viewer",
+	))
+	require.NoError(t, repo.AddCollaborator(
+		ctx, noteID, editorID, "editor",
+	))
+
+	oldInviteID := uuid.NewV4()
+	currentInviteID := uuid.NewV4()
+
+	_, err := pool.Exec(ctx, `
+		INSERT INTO note_invites (
+			id, note_id, expires_at, revoked_at
+		)
+		VALUES
+			(
+				$1, $3,
+				clock_timestamp() + interval '7 days',
+				clock_timestamp()
+			),
+			(
+				$2, $3,
+				clock_timestamp() + interval '7 days',
+				NULL
+			)
+	`, oldInviteID, currentInviteID, noteID)
+	require.NoError(t, err)
+
+	require.NoError(t, repo.RemoveCollaborator(
+		ctx, noteID, memberID,
+	))
+
+	_, err = repo.ReadCollaboratorRole(ctx, noteID, memberID)
+	require.ErrorIs(t, err, models.ErrNoteNotFound)
+
+	checkDenied := func(inviteID, userID uuid.UUID, expected bool) {
+		t.Helper()
+
+		var denied bool
+		err := pool.QueryRow(ctx, `
+			SELECT EXISTS (
+				SELECT 1
+				FROM note_invite_denials
+				WHERE invite_id = $1 AND user_id = $2
+			)
+		`, inviteID, userID).Scan(&denied)
+
+		require.NoError(t, err)
+		assert.Equal(t, expected, denied)
+	}
+
+	checkDenied(currentInviteID, memberID, true)
+	checkDenied(oldInviteID, memberID, false)
+	checkDenied(currentInviteID, ownerID, false)
+	checkDenied(currentInviteID, editorID, false)
+
+	_, err = pool.Exec(ctx, `
+		UPDATE note_invites
+		SET revoked_at = clock_timestamp()
+		WHERE id = $1
+	`, currentInviteID)
+	require.NoError(t, err)
+
+	newInviteID := uuid.NewV4()
+	_, err = pool.Exec(ctx, `
+		INSERT INTO note_invites (id, note_id, expires_at)
+		VALUES ($1, $2, clock_timestamp() + interval '7 days')
+	`, newInviteID, noteID)
+	require.NoError(t, err)
+
+	checkDenied(newInviteID, memberID, false)
+	checkDenied(currentInviteID, memberID, true)
+
+	role, err := repo.ReadCollaboratorRole(ctx, noteID, editorID)
+	require.NoError(t, err)
+	assert.Equal(t, "editor", role)
+
+	require.NoError(t, repo.AddCollaborator(
+		ctx, noteID, memberID, "editor",
+	))
+
+	role, err = repo.ReadCollaboratorRole(ctx, noteID, memberID)
+	require.NoError(t, err)
+	assert.Equal(t, "editor", role)
 }
 
 func TestCollaboratorsListAndFavoritesAfterRevoke(t *testing.T) {

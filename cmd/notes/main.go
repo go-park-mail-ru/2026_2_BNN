@@ -35,10 +35,11 @@ import (
 )
 
 const (
-	grpcAddr        = ":9002"
-	metricsAddr     = ":9103"
-	shutdownTimeout = 5 * time.Second
-	defaultAuthAddr = "localhost:9001"
+	grpcAddr           = ":9002"
+	metricsAddr        = ":9103"
+	shutdownTimeout    = 5 * time.Second
+	defaultAuthAddr    = "localhost:9001"
+	defaultFrontendURL = "http://localhost:3000"
 )
 
 func main() {
@@ -87,7 +88,14 @@ func main() {
 	grpcMetrics := metrics.NewGRPC(prometheus.DefaultRegisterer)
 	server := grpcutil.NewServer(grpcMetrics)
 
-	notesUC := notesUsecase.NewUsecase(notesRepo.NewRepo(db), authService)
+	notesUC, err := notesUsecase.NewUsecaseWithInvites(
+		notesRepo.NewRepo(db), authService,
+		env.Must("NOTE_INVITE_SECRET"), lo.CoalesceOrEmpty(os.Getenv("FRONTEND_URL"), defaultFrontendURL),
+	)
+	if err != nil {
+		slog.ErrorContext(ctx, "Invalid note invite configuration", "error", err)
+		os.Exit(1)
+	}
 	notesHandler := notesGrpc.NewHandler(notesUC)
 	notesGen.RegisterNotesServer(server, notesHandler)
 	go notesHandler.ListenNoteChanges(ctx, env.Must("DATABASE_URL"))

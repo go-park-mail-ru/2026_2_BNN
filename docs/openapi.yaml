@@ -8,7 +8,7 @@ info:
     На POST, PUT и DELETE (кроме signup, signin, refresh, logout и 2fa/verify) нужен заголовок
     X-CSRF-Token со значением куки bnn_csrf. Кука ставится при входе и обновляется при refresh.
     Без заголовка или с другим значением ответ 403.
-    У ошибок нет тела.
+    У ошибок нет тела, кроме структурированного ответа 409 ручки операций над блоками.
 
 servers:
  - url: /api
@@ -657,6 +657,194 @@ paths:
         '404':
           description: "Заметка или участник не найдены"
 
+  /notes/{id}/invite-link:
+    parameters:
+      - $ref: '#/components/parameters/NoteID'
+    get:
+      tags: [notes]
+      operationId: GetInviteLink
+      summary: Получить активное приглашение
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Приглашение или invite null
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteLinkResponse'
+        '400':
+          description: Неверный ID
+        '401':
+          description: Не авторизован
+        '403':
+          description: Требуется владелец
+        '404':
+          description: Заметка не найдена
+    post:
+      tags: [notes]
+      operationId: RotateInviteLink
+      summary: Выпустить или перевыпустить приглашение viewer на 7 дней
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Новое приглашение; старое отозвано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteLinkResponse'
+        '400':
+          description: Неверный ID
+        '401':
+          description: Не авторизован
+        '403':
+          description: Требуется владелец или отсутствует CSRF
+        '404':
+          description: Заметка не найдена
+    delete:
+      tags: [notes]
+      operationId: RevokeInviteLink
+      summary: Отключить приглашение без изменения выданных прав
+      security:
+        - cookieAuth: []
+      responses:
+        '204':
+          description: Приглашение отключено
+        '400':
+          description: Неверный ID
+        '401':
+          description: Не авторизован
+        '403':
+          description: Требуется владелец или отсутствует CSRF
+        '404':
+          description: Заметка не найдена
+
+  /note-invites/{token}/accept:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 66
+          maxLength: 66
+    post:
+      tags: [notes]
+      operationId: AcceptNoteInvite
+      summary: Подтвердить приглашение
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: ID заметки и фактическая роль
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteInviteAcceptance'
+        '401':
+          description: Не авторизован
+        '403':
+          description: Персональный запрет или отсутствует CSRF
+        '404':
+          description: Ссылка недействительна или заметка удалена
+        '410':
+          description: Ссылка просрочена или отозвана
+
+  /notifications:
+    get:
+      tags: [notes]
+      operationId: ListNotifications
+      summary: Уведомления текущего пользователя от новых к старым
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Уведомления и общий счётчик непрочитанного
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPage'
+        '400':
+          description: Неверный limit или cursor
+        '401':
+          description: Не авторизован
+  /notifications/{id}/read:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [notes]
+      operationId: ReadNotification
+      summary: Идемпотентно прочитать своё уведомление
+      security:
+        - cookieAuth: []
+      responses:
+        '204':
+          description: Прочитано
+        '400':
+          description: Неверный ID
+        '401':
+          description: Не авторизован
+        '403':
+          description: Отсутствует CSRF
+        '404':
+          description: Уведомление не найдено
+
+  /notes/{id}/operations:
+    parameters:
+      - $ref: '#/components/parameters/NoteID'
+    post:
+      tags: [notes]
+      operationId: ApplyNoteOperations
+      summary: Атомарно применить операции над блоками
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplyOperationsRequest'
+      responses:
+        '200':
+          description: Применённая версия и ID; снимок доставляется через WebSocket или GET
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteOperationResult'
+        '400':
+          description: Неверные операции или предусловия
+        '401':
+          description: Не авторизован
+        '403':
+          description: Требуется owner/editor или отсутствует CSRF
+        '404':
+          description: Заметка недоступна
+        '409':
+          description: Конфликт блока, порядка или повторное использование request_id с другим телом
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteOperationConflict'
+
   /blocks/{id}/attachments:
     parameters:
       - $ref: '#/components/parameters/BlockID'
@@ -904,6 +1092,158 @@ components:
           items:
             $ref: '#/components/schemas/Collaborator'
 
+    NoteInviteLink:
+      type: object
+      required: [url, role, expires_at]
+      properties:
+        url:
+          type: string
+        role:
+          type: string
+          enum: [viewer]
+        expires_at:
+          type: string
+          format: date-time
+    InviteLinkResponse:
+      type: object
+      required: [invite]
+      properties:
+        invite:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/NoteInviteLink'
+    NoteInviteAcceptance:
+      type: object
+      required: [note_id, role]
+      properties:
+        note_id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum: [owner, editor, viewer]
+
+    NotificationActor:
+      type: object
+      required: [login]
+      properties:
+        login:
+          type: string
+    Notification:
+      type: object
+      required: [id, type, actor, note_id, note_title, note_available, created_at, read_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [note_edited, note_deleted]
+        actor:
+          $ref: '#/components/schemas/NotificationActor'
+        note_id:
+          type: string
+          format: uuid
+        note_title:
+          type: string
+        note_available:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        read_at:
+          type: string
+          format: date-time
+          nullable: true
+    NotificationPage:
+      type: object
+      required: [items, unread_count, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        unread_count:
+          type: integer
+          format: int64
+        next_cursor:
+          type: string
+          nullable: true
+
+    ApplyOperationsRequest:
+      type: object
+      required: [base_version, request_id, operations]
+      properties:
+        base_version:
+          type: integer
+          format: int64
+          minimum: 1
+        request_id:
+          type: string
+          format: uuid
+        expected_order_version:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Обязательна для insert/delete/move
+        operations:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/NoteOperation'
+    NoteOperation:
+      type: object
+      required: [type, block_id]
+      properties:
+        type:
+          type: string
+          enum: [insert_block, update_block, delete_block, move_block]
+        block_id:
+          type: string
+          format: uuid
+        expected_block_version:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Версия из исходного снимка для существующего блока
+        content:
+          $ref: '#/components/schemas/BlockContent'
+        after_block_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Для insert/move; null или отсутствие означает начало
+    NoteOperationResult:
+      type: object
+      required: [version, order_version, applied_block_ids]
+      properties:
+        version:
+          type: integer
+          format: int64
+        order_version:
+          type: integer
+          format: int64
+        applied_block_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+    NoteOperationConflict:
+      type: object
+      required: [code, current_version, conflicting_block_ids]
+      properties:
+        code:
+          type: string
+        current_version:
+          type: integer
+          format: int64
+        conflicting_block_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+
     AddCollaboratorRequest:
       type: object
       required:
@@ -990,6 +1330,11 @@ components:
       type: object
       required: [id, created_by, title, created_at, updated_at]
       properties:
+        order_version:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Версия порядка блоков; присутствует в полном снимке
         attachments:
           type: array
           description: Вложения заметки; присутствуют в полном ответе GET.
@@ -1040,8 +1385,12 @@ components:
 
     Block:
       type: object
-      required: [id, content, created_at, updated_at]
+      required: [id, version, content, created_at, updated_at]
       properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 1
         id:
           type: string
           format: uuid

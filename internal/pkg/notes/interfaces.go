@@ -2,6 +2,7 @@ package notes
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"bnn/internal/models"
@@ -12,6 +13,13 @@ import (
 //go:generate go run go.uber.org/mock/mockgen -source=interfaces.go -destination=mocks/mocks.go -package=mocks
 
 type Usecase interface {
+	ApplyOperations(ctx context.Context, userID, noteID uuid.UUID, req ApplyOperationsRequest) (models.NoteOperationResult, error)
+	GetNotifications(ctx context.Context, userID uuid.UUID, limit int64, cursor string) (models.NotificationPage, error)
+	ReadNotification(ctx context.Context, userID, notificationID uuid.UUID) error
+	GetInviteLink(ctx context.Context, userID, noteID uuid.UUID) (*models.NoteInviteLink, error)
+	RotateInviteLink(ctx context.Context, userID, noteID uuid.UUID) (*models.NoteInviteLink, error)
+	RevokeInviteLink(ctx context.Context, userID, noteID uuid.UUID) error
+	AcceptNoteInvite(ctx context.Context, userID uuid.UUID, token string) (models.NoteInviteAcceptance, error)
 	GetNote(ctx context.Context, userID, noteID uuid.UUID) (models.Note, error)
 	GetNotes(ctx context.Context, userID uuid.UUID, limit, offset int64) ([]models.Note, error)
 	CreateNote(ctx context.Context, userID uuid.UUID, req CreateNoteRequest) (models.Note, error)
@@ -31,6 +39,13 @@ type Usecase interface {
 }
 
 type Repo interface {
+	ApplyOperations(ctx context.Context, userID, noteID uuid.UUID, req ApplyOperationsRequest, hash []byte) (models.NoteOperationResult, error)
+	ReadNotifications(ctx context.Context, userID uuid.UUID, limit, before int64) (models.NotificationPage, error)
+	MarkNotificationRead(ctx context.Context, userID, notificationID uuid.UUID) error
+	ReadInvite(ctx context.Context, userID, noteID uuid.UUID) (*models.NoteInvite, error)
+	RotateInvite(ctx context.Context, userID, noteID, inviteID uuid.UUID) (models.NoteInvite, error)
+	RevokeInvite(ctx context.Context, userID, noteID uuid.UUID) error
+	AcceptInvite(ctx context.Context, userID, inviteID uuid.UUID) (models.NoteInviteAcceptance, error)
 	ReadAccessibleSnapshot(ctx context.Context, userID, noteID uuid.UUID) (models.Note, error)
 	ReadSnapshot(ctx context.Context, noteID uuid.UUID) (models.Note, error)
 	ReadNote(ctx context.Context, id uuid.UUID) (models.Note, error)
@@ -41,7 +56,7 @@ type Repo interface {
 
 	CreateNote(ctx context.Context, note models.Note, blocks []models.Block) error
 	UpdateNote(ctx context.Context, note models.Note, blocks []models.Block, deletedBlockIDs []uuid.UUID, expectedUpdatedAt *time.Time, expectedVersion int64, userID uuid.UUID) error
-	DeleteNote(ctx context.Context, noteID uuid.UUID) error
+	DeleteNote(ctx context.Context, noteID, userID uuid.UUID) error
 
 	AddFavorite(ctx context.Context, userID, noteID uuid.UUID) error
 	RemoveFavorite(ctx context.Context, userID, noteID uuid.UUID) error
@@ -78,4 +93,24 @@ type UpdateNoteRequest struct {
 type BlockInput struct {
 	ID      *uuid.UUID
 	Content []byte
+}
+
+const (
+	MaxOperationContentBytes  = 1 << 20
+	MaxOperationsContentBytes = 2 << 20
+)
+
+type ApplyOperationsRequest struct {
+	BaseVersion          int64           `json:"base_version"`
+	RequestID            uuid.UUID       `json:"request_id"`
+	ExpectedOrderVersion *int64          `json:"expected_order_version,omitempty"`
+	Operations           []NoteOperation `json:"operations"`
+}
+
+type NoteOperation struct {
+	Type                 string          `json:"type"`
+	BlockID              uuid.UUID       `json:"block_id"`
+	ExpectedBlockVersion *int64          `json:"expected_block_version,omitempty"`
+	Content              json.RawMessage `json:"content,omitempty"`
+	AfterBlockID         *uuid.UUID      `json:"after_block_id,omitempty"`
 }

@@ -9,6 +9,13 @@ import "google/protobuf/timestamp.proto";
 import "proto/tags.proto";
 
 service Notes {
+  rpc ApplyOperations(ApplyOperationsRequest) returns (ApplyOperationsResponse);
+  rpc GetNotifications(GetNotificationsRequest) returns (NotificationPage);
+  rpc ReadNotification(ReadNotificationRequest) returns (google.protobuf.Empty);
+  rpc GetInviteLink(NoteRequest) returns (InviteLinkResponse);
+  rpc RotateInviteLink(NoteRequest) returns (InviteLinkResponse);
+  rpc RevokeInviteLink(NoteRequest) returns (google.protobuf.Empty);
+  rpc AcceptNoteInvite(AcceptNoteInviteRequest) returns (NoteInviteAcceptance);
   rpc GetNote(NoteRequest) returns (Note);
 
   rpc GetNotes(GetNotesRequest) returns (NotesResponse);
@@ -49,6 +56,7 @@ message Note {
   int64 version = 11;
   string role = 12;
   repeated NoteAttachment attachments = 13;
+  int64 order_version = 14;
 }
 
 message NoteAttachment {
@@ -61,6 +69,7 @@ message Block {
   bytes content = 2;
   google.protobuf.Timestamp created_at = 3;
   google.protobuf.Timestamp updated_at = 4;
+  int64 version = 5;
 }
 
 message NotesResponse {
@@ -172,4 +181,76 @@ message SetChecklistItemRequest {
 message NoteChange {
   string note_id = 1;
   bool resync = 2;
+}
+
+message NoteInviteLink {
+  string url = 1;
+  string role = 2;
+  google.protobuf.Timestamp expires_at = 3;
+}
+message InviteLinkResponse {
+  NoteInviteLink invite = 1;
+}
+message AcceptNoteInviteRequest {
+  string user_id = 1;
+  string token = 2;
+}
+message NoteInviteAcceptance {
+  string note_id = 1;
+  string role = 2;
+}
+
+message GetNotificationsRequest {
+  string user_id = 1;
+  int64 limit = 2;
+  string cursor = 3;
+}
+message ReadNotificationRequest {
+  string user_id = 1;
+  string notification_id = 2;
+}
+message Notification {
+  string id = 1;
+  string type = 2;
+  string actor_login = 3;
+  string note_id = 4;
+  string note_title = 5;
+  bool note_available = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp read_at = 8;
+}
+message NotificationPage {
+  repeated Notification items = 1;
+  int64 unread_count = 2;
+  string next_cursor = 3;
+}
+
+message BlockOperation {
+  string type = 1;
+  string block_id = 2;
+  optional int64 expected_block_version = 3;
+  bytes content = 4;
+  optional string after_block_id = 5;
+}
+message ApplyOperationsRequest {
+  string user_id = 1;
+  string note_id = 2;
+  int64 base_version = 3;
+  string request_id = 4;
+  optional int64 expected_order_version = 5;
+  repeated BlockOperation operations = 6;
+}
+message NoteOperationResult {
+  int64 version = 1;
+  int64 order_version = 2;
+  repeated string applied_block_ids = 3;
+}
+message NoteOperationConflict {
+  string code = 1;
+  int64 current_version = 2;
+  repeated string conflicting_block_ids = 3;
+}
+message ApplyOperationsResponse {
+  NoteOperationResult result = 1;
+  NoteOperationConflict conflict = 2;
 }

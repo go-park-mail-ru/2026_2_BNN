@@ -4,6 +4,9 @@ import (
 	"context"
 	"testing"
 
+	"bnn/internal/pkg/metrics"
+
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
@@ -12,7 +15,9 @@ import (
 )
 
 func TestNewServer(t *testing.T) {
-	assert.NotNil(t, NewServer())
+	server := NewServer(metrics.NewGRPC(prometheus.NewRegistry()))
+	t.Cleanup(server.Stop)
+	assert.NotNil(t, server)
 }
 
 func TestNewClient(t *testing.T) {
@@ -22,7 +27,9 @@ func TestNewClient(t *testing.T) {
 }
 
 func TestServeListenError(t *testing.T) {
-	err := Serve(NewServer(), "bad address")
+	server := NewServer(metrics.NewGRPC(prometheus.NewRegistry()))
+	t.Cleanup(server.Stop)
+	err := Serve(server, "bad address")
 	assert.Error(t, err)
 }
 

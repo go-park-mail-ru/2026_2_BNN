@@ -55,6 +55,9 @@ func (r *Repo) CreateAttachment(ctx context.Context, attachment models.Attachmen
 		}
 		return fmt.Errorf("create attachment: %w", err)
 	}
+	if err := database.RecordNoteEdit(ctx, tx, noteID, userID); err != nil {
+		return err
+	}
 
 	return tx.Commit(ctx)
 }
@@ -102,6 +105,9 @@ func (r *Repo) DeleteAttachment(ctx context.Context, id uuid.UUID, userID uuid.U
 
 	if tag.RowsAffected() == 0 {
 		return models.ErrAttachmentNotFound
+	}
+	if err := database.RecordNoteEdit(ctx, tx, noteID, userID); err != nil {
+		return err
 	}
 
 	return tx.Commit(ctx)

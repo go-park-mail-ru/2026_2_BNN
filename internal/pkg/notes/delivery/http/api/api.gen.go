@@ -53,6 +53,84 @@ func (e CollaboratorRole) Valid() bool {
 	}
 }
 
+// Defines values for NoteInviteAcceptanceRole.
+const (
+	NoteInviteAcceptanceRoleEditor NoteInviteAcceptanceRole = "editor"
+	NoteInviteAcceptanceRoleOwner  NoteInviteAcceptanceRole = "owner"
+	NoteInviteAcceptanceRoleViewer NoteInviteAcceptanceRole = "viewer"
+)
+
+// Valid indicates whether the value is a known member of the NoteInviteAcceptanceRole enum.
+func (e NoteInviteAcceptanceRole) Valid() bool {
+	switch e {
+	case NoteInviteAcceptanceRoleEditor:
+		return true
+	case NoteInviteAcceptanceRoleOwner:
+		return true
+	case NoteInviteAcceptanceRoleViewer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NoteInviteLinkRole.
+const (
+	NoteInviteLinkRoleViewer NoteInviteLinkRole = "viewer"
+)
+
+// Valid indicates whether the value is a known member of the NoteInviteLinkRole enum.
+func (e NoteInviteLinkRole) Valid() bool {
+	switch e {
+	case NoteInviteLinkRoleViewer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NoteOperationType.
+const (
+	DeleteBlock NoteOperationType = "delete_block"
+	InsertBlock NoteOperationType = "insert_block"
+	MoveBlock   NoteOperationType = "move_block"
+	UpdateBlock NoteOperationType = "update_block"
+)
+
+// Valid indicates whether the value is a known member of the NoteOperationType enum.
+func (e NoteOperationType) Valid() bool {
+	switch e {
+	case DeleteBlock:
+		return true
+	case InsertBlock:
+		return true
+	case MoveBlock:
+		return true
+	case UpdateBlock:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NotificationType.
+const (
+	NoteDeleted NotificationType = "note_deleted"
+	NoteEdited  NotificationType = "note_edited"
+)
+
+// Valid indicates whether the value is a known member of the NotificationType enum.
+func (e NotificationType) Valid() bool {
+	switch e {
+	case NoteDeleted:
+		return true
+	case NoteEdited:
+		return true
+	default:
+		return false
+	}
+}
+
 // AddCollaboratorRequest defines model for AddCollaboratorRequest.
 type AddCollaboratorRequest struct {
 	// Login Example: vasya1111
@@ -62,6 +140,16 @@ type AddCollaboratorRequest struct {
 
 // AddCollaboratorRequestRole defines model for AddCollaboratorRequest.Role.
 type AddCollaboratorRequestRole string
+
+// ApplyOperationsRequest defines model for ApplyOperationsRequest.
+type ApplyOperationsRequest struct {
+	BaseVersion int64 `json:"base_version"`
+
+	// ExpectedOrderVersion Обязательна для insert/delete/move
+	ExpectedOrderVersion *int64             `json:"expected_order_version,omitempty"`
+	Operations           []NoteOperation    `json:"operations"`
+	RequestId            openapi_types.UUID `json:"request_id"`
+}
 
 // Attachment defines model for Attachment.
 type Attachment struct {
@@ -83,6 +171,7 @@ type Block struct {
 	CreatedAt time.Time          `json:"created_at"`
 	Id        openapi_types.UUID `json:"id"`
 	UpdatedAt time.Time          `json:"updated_at"`
+	Version   int64              `json:"version"`
 }
 
 // BlockContent Произвольный JSON блока
@@ -131,6 +220,11 @@ type CreateNoteRequest struct {
 	Title *string `json:"title,omitempty"`
 }
 
+// InviteLinkResponse defines model for InviteLinkResponse.
+type InviteLinkResponse struct {
+	Invite *NoteInviteLink `json:"invite"`
+}
+
 // Note defines model for Note.
 type Note struct {
 	// Attachments Вложения заметки; присутствуют в полном ответе GET.
@@ -148,6 +242,9 @@ type Note struct {
 	Icon *string            `json:"icon,omitempty"`
 	Id   openapi_types.UUID `json:"id"`
 
+	// OrderVersion Версия порядка блоков; присутствует в полном снимке
+	OrderVersion *int64 `json:"order_version,omitempty"`
+
 	// ParentNoteId Есть только у вложенных заметок
 	ParentNoteId *openapi_types.UUID `json:"parent_note_id,omitempty"`
 
@@ -163,6 +260,85 @@ type Note struct {
 
 	// Version Монотонная версия; всегда присутствует в GET одной заметки и ответе сохранения.
 	Version *int64 `json:"version,omitempty"`
+}
+
+// NoteInviteAcceptance defines model for NoteInviteAcceptance.
+type NoteInviteAcceptance struct {
+	NoteId openapi_types.UUID       `json:"note_id"`
+	Role   NoteInviteAcceptanceRole `json:"role"`
+}
+
+// NoteInviteAcceptanceRole defines model for NoteInviteAcceptance.Role.
+type NoteInviteAcceptanceRole string
+
+// NoteInviteLink defines model for NoteInviteLink.
+type NoteInviteLink struct {
+	ExpiresAt time.Time          `json:"expires_at"`
+	Role      NoteInviteLinkRole `json:"role"`
+	Url       string             `json:"url"`
+}
+
+// NoteInviteLinkRole defines model for NoteInviteLink.Role.
+type NoteInviteLinkRole string
+
+// NoteOperation defines model for NoteOperation.
+type NoteOperation struct {
+	// AfterBlockId Для insert/move; null или отсутствие означает начало
+	AfterBlockId *openapi_types.UUID `json:"after_block_id,omitempty"`
+	BlockId      openapi_types.UUID  `json:"block_id"`
+
+	// Content Произвольный JSON блока
+	//
+	// Example: {"text":"Привет","type":"text"}
+	Content *BlockContent `json:"content,omitempty"`
+
+	// ExpectedBlockVersion Версия из исходного снимка для существующего блока
+	ExpectedBlockVersion *int64            `json:"expected_block_version,omitempty"`
+	Type                 NoteOperationType `json:"type"`
+}
+
+// NoteOperationType defines model for NoteOperation.Type.
+type NoteOperationType string
+
+// NoteOperationConflict defines model for NoteOperationConflict.
+type NoteOperationConflict struct {
+	Code                string               `json:"code"`
+	ConflictingBlockIds []openapi_types.UUID `json:"conflicting_block_ids"`
+	CurrentVersion      int64                `json:"current_version"`
+}
+
+// NoteOperationResult defines model for NoteOperationResult.
+type NoteOperationResult struct {
+	AppliedBlockIds []openapi_types.UUID `json:"applied_block_ids"`
+	OrderVersion    int64                `json:"order_version"`
+	Version         int64                `json:"version"`
+}
+
+// Notification defines model for Notification.
+type Notification struct {
+	Actor         NotificationActor  `json:"actor"`
+	CreatedAt     time.Time          `json:"created_at"`
+	Id            openapi_types.UUID `json:"id"`
+	NoteAvailable bool               `json:"note_available"`
+	NoteId        openapi_types.UUID `json:"note_id"`
+	NoteTitle     string             `json:"note_title"`
+	ReadAt        *time.Time         `json:"read_at"`
+	Type          NotificationType   `json:"type"`
+}
+
+// NotificationType defines model for Notification.Type.
+type NotificationType string
+
+// NotificationActor defines model for NotificationActor.
+type NotificationActor struct {
+	Login string `json:"login"`
+}
+
+// NotificationPage defines model for NotificationPage.
+type NotificationPage struct {
+	Items       []Notification `json:"items"`
+	NextCursor  *string        `json:"next_cursor"`
+	UnreadCount int64          `json:"unread_count"`
 }
 
 // Tag defines model for Tag.
@@ -221,6 +397,12 @@ type ListNotesParams struct {
 	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
 }
 
+// ListNotificationsParams defines parameters for ListNotifications.
+type ListNotificationsParams struct {
+	Limit  *int64  `form:"limit,omitempty" json:"limit,omitempty"`
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+}
+
 // CreateNoteJSONRequestBody defines body for CreateNote for application/json ContentType.
 type CreateNoteJSONRequestBody = CreateNoteRequest
 
@@ -230,8 +412,14 @@ type UpdateNoteJSONRequestBody = UpdateNoteRequest
 // AddCollaboratorJSONRequestBody defines body for AddCollaborator for application/json ContentType.
 type AddCollaboratorJSONRequestBody = AddCollaboratorRequest
 
+// ApplyNoteOperationsJSONRequestBody defines body for ApplyNoteOperations for application/json ContentType.
+type ApplyNoteOperationsJSONRequestBody = ApplyOperationsRequest
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// AcceptNoteInvite Подтвердить приглашение
+	// (POST /note-invites/{token}/accept)
+	AcceptNoteInvite(w http.ResponseWriter, r *http.Request, token string)
 	// CreateNote Создать заметку
 	// (POST /notes)
 	CreateNote(w http.ResponseWriter, r *http.Request)
@@ -265,6 +453,24 @@ type ServerInterface interface {
 	// AddFavorite Добавить заметку в избранное
 	// (POST /notes/{id}/favorite)
 	AddFavorite(w http.ResponseWriter, r *http.Request, id NoteID)
+	// RevokeInviteLink Отключить приглашение без изменения выданных прав
+	// (DELETE /notes/{id}/invite-link)
+	RevokeInviteLink(w http.ResponseWriter, r *http.Request, id NoteID)
+	// GetInviteLink Получить активное приглашение
+	// (GET /notes/{id}/invite-link)
+	GetInviteLink(w http.ResponseWriter, r *http.Request, id NoteID)
+	// RotateInviteLink Выпустить или перевыпустить приглашение viewer на 7 дней
+	// (POST /notes/{id}/invite-link)
+	RotateInviteLink(w http.ResponseWriter, r *http.Request, id NoteID)
+	// ApplyNoteOperations Атомарно применить операции над блоками
+	// (POST /notes/{id}/operations)
+	ApplyNoteOperations(w http.ResponseWriter, r *http.Request, id NoteID)
+	// ListNotifications Уведомления текущего пользователя от новых к старым
+	// (GET /notifications)
+	ListNotifications(w http.ResponseWriter, r *http.Request, params ListNotificationsParams)
+	// ReadNotification Идемпотентно прочитать своё уведомление
+	// (POST /notifications/{id}/read)
+	ReadNotification(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -275,6 +481,32 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// AcceptNoteInvite operation middleware
+func (siw *ServerInterfaceWrapper) AcceptNoteInvite(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "token" -------------
+	var token string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token", mux.Vars(r)["token"], &token, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AcceptNoteInvite(w, r, token)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // CreateNote operation middleware
 func (siw *ServerInterfaceWrapper) CreateNote(w http.ResponseWriter, r *http.Request) {
@@ -567,6 +799,182 @@ func (siw *ServerInterfaceWrapper) AddFavorite(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// RevokeInviteLink operation middleware
+func (siw *ServerInterfaceWrapper) RevokeInviteLink(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id NoteID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", mux.Vars(r)["id"], &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevokeInviteLink(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetInviteLink operation middleware
+func (siw *ServerInterfaceWrapper) GetInviteLink(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id NoteID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", mux.Vars(r)["id"], &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetInviteLink(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RotateInviteLink operation middleware
+func (siw *ServerInterfaceWrapper) RotateInviteLink(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id NoteID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", mux.Vars(r)["id"], &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RotateInviteLink(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ApplyNoteOperations operation middleware
+func (siw *ServerInterfaceWrapper) ApplyNoteOperations(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id NoteID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", mux.Vars(r)["id"], &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ApplyNoteOperations(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListNotifications operation middleware
+func (siw *ServerInterfaceWrapper) ListNotifications(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListNotificationsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: "int64"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListNotifications(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ReadNotification operation middleware
+func (siw *ServerInterfaceWrapper) ReadNotification(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", mux.Vars(r)["id"], &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ReadNotification(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -702,7 +1110,75 @@ func HandlerWithOptions(si ServerInterface, options GorillaServerOptions) http.H
 
 	r.HandleFunc(options.BaseURL+"/notes/{id}/collaborators/{user_id}", wrapper.RemoveCollaborator).Methods(http.MethodDelete)
 
+	r.HandleFunc(options.BaseURL+"/notes/{id}/invite-link", wrapper.RevokeInviteLink).Methods(http.MethodDelete)
+
+	r.HandleFunc(options.BaseURL+"/notes/{id}/invite-link", wrapper.GetInviteLink).Methods(http.MethodGet)
+
+	r.HandleFunc(options.BaseURL+"/notes/{id}/invite-link", wrapper.RotateInviteLink).Methods(http.MethodPost)
+
+	r.HandleFunc(options.BaseURL+"/note-invites/{token}/accept", wrapper.AcceptNoteInvite).Methods(http.MethodPost)
+
+	r.HandleFunc(options.BaseURL+"/notifications", wrapper.ListNotifications).Methods(http.MethodGet)
+
+	r.HandleFunc(options.BaseURL+"/notifications/{id}/read", wrapper.ReadNotification).Methods(http.MethodPost)
+
+	r.HandleFunc(options.BaseURL+"/notes/{id}/operations", wrapper.ApplyNoteOperations).Methods(http.MethodPost)
+
 	return r
+}
+
+type AcceptNoteInviteRequestObject struct {
+	Token string `json:"token"`
+}
+
+type AcceptNoteInviteResponseObject interface {
+	VisitAcceptNoteInviteResponse(w http.ResponseWriter) error
+}
+
+type AcceptNoteInvite200JSONResponse NoteInviteAcceptance
+
+func (response AcceptNoteInvite200JSONResponse) VisitAcceptNoteInviteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AcceptNoteInvite401Response struct {
+}
+
+func (response AcceptNoteInvite401Response) VisitAcceptNoteInviteResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type AcceptNoteInvite403Response struct {
+}
+
+func (response AcceptNoteInvite403Response) VisitAcceptNoteInviteResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type AcceptNoteInvite404Response struct {
+}
+
+func (response AcceptNoteInvite404Response) VisitAcceptNoteInviteResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type AcceptNoteInvite410Response struct {
+}
+
+func (response AcceptNoteInvite410Response) VisitAcceptNoteInviteResponse(w http.ResponseWriter) error {
+	w.WriteHeader(410)
+	return nil
 }
 
 type CreateNoteRequestObject struct {
@@ -1207,8 +1683,322 @@ func (response AddFavorite404Response) VisitAddFavoriteResponse(w http.ResponseW
 	return nil
 }
 
+type RevokeInviteLinkRequestObject struct {
+	Id NoteID `json:"id"`
+}
+
+type RevokeInviteLinkResponseObject interface {
+	VisitRevokeInviteLinkResponse(w http.ResponseWriter) error
+}
+
+type RevokeInviteLink204Response struct {
+}
+
+func (response RevokeInviteLink204Response) VisitRevokeInviteLinkResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RevokeInviteLink400Response struct {
+}
+
+func (response RevokeInviteLink400Response) VisitRevokeInviteLinkResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type RevokeInviteLink401Response struct {
+}
+
+func (response RevokeInviteLink401Response) VisitRevokeInviteLinkResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type RevokeInviteLink403Response struct {
+}
+
+func (response RevokeInviteLink403Response) VisitRevokeInviteLinkResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type RevokeInviteLink404Response struct {
+}
+
+func (response RevokeInviteLink404Response) VisitRevokeInviteLinkResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type GetInviteLinkRequestObject struct {
+	Id NoteID `json:"id"`
+}
+
+type GetInviteLinkResponseObject interface {
+	VisitGetInviteLinkResponse(w http.ResponseWriter) error
+}
+
+type GetInviteLink200JSONResponse InviteLinkResponse
+
+func (response GetInviteLink200JSONResponse) VisitGetInviteLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInviteLink400Response struct {
+}
+
+func (response GetInviteLink400Response) VisitGetInviteLinkResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type GetInviteLink401Response struct {
+}
+
+func (response GetInviteLink401Response) VisitGetInviteLinkResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type GetInviteLink403Response struct {
+}
+
+func (response GetInviteLink403Response) VisitGetInviteLinkResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type GetInviteLink404Response struct {
+}
+
+func (response GetInviteLink404Response) VisitGetInviteLinkResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type RotateInviteLinkRequestObject struct {
+	Id NoteID `json:"id"`
+}
+
+type RotateInviteLinkResponseObject interface {
+	VisitRotateInviteLinkResponse(w http.ResponseWriter) error
+}
+
+type RotateInviteLink200JSONResponse InviteLinkResponse
+
+func (response RotateInviteLink200JSONResponse) VisitRotateInviteLinkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RotateInviteLink400Response struct {
+}
+
+func (response RotateInviteLink400Response) VisitRotateInviteLinkResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type RotateInviteLink401Response struct {
+}
+
+func (response RotateInviteLink401Response) VisitRotateInviteLinkResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type RotateInviteLink403Response struct {
+}
+
+func (response RotateInviteLink403Response) VisitRotateInviteLinkResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type RotateInviteLink404Response struct {
+}
+
+func (response RotateInviteLink404Response) VisitRotateInviteLinkResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type ApplyNoteOperationsRequestObject struct {
+	Id   NoteID `json:"id"`
+	Body *ApplyNoteOperationsJSONRequestBody
+}
+
+type ApplyNoteOperationsResponseObject interface {
+	VisitApplyNoteOperationsResponse(w http.ResponseWriter) error
+}
+
+type ApplyNoteOperations200JSONResponse NoteOperationResult
+
+func (response ApplyNoteOperations200JSONResponse) VisitApplyNoteOperationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ApplyNoteOperations400Response struct {
+}
+
+func (response ApplyNoteOperations400Response) VisitApplyNoteOperationsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type ApplyNoteOperations401Response struct {
+}
+
+func (response ApplyNoteOperations401Response) VisitApplyNoteOperationsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type ApplyNoteOperations403Response struct {
+}
+
+func (response ApplyNoteOperations403Response) VisitApplyNoteOperationsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type ApplyNoteOperations404Response struct {
+}
+
+func (response ApplyNoteOperations404Response) VisitApplyNoteOperationsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type ApplyNoteOperations409JSONResponse NoteOperationConflict
+
+func (response ApplyNoteOperations409JSONResponse) VisitApplyNoteOperationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListNotificationsRequestObject struct {
+	Params ListNotificationsParams
+}
+
+type ListNotificationsResponseObject interface {
+	VisitListNotificationsResponse(w http.ResponseWriter) error
+}
+
+type ListNotifications200JSONResponse NotificationPage
+
+func (response ListNotifications200JSONResponse) VisitListNotificationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListNotifications400Response struct {
+}
+
+func (response ListNotifications400Response) VisitListNotificationsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type ListNotifications401Response struct {
+}
+
+func (response ListNotifications401Response) VisitListNotificationsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type ReadNotificationRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type ReadNotificationResponseObject interface {
+	VisitReadNotificationResponse(w http.ResponseWriter) error
+}
+
+type ReadNotification204Response struct {
+}
+
+func (response ReadNotification204Response) VisitReadNotificationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ReadNotification400Response struct {
+}
+
+func (response ReadNotification400Response) VisitReadNotificationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type ReadNotification401Response struct {
+}
+
+func (response ReadNotification401Response) VisitReadNotificationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type ReadNotification403Response struct {
+}
+
+func (response ReadNotification403Response) VisitReadNotificationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type ReadNotification404Response struct {
+}
+
+func (response ReadNotification404Response) VisitReadNotificationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// AcceptNoteInvite Подтвердить приглашение
+	// (POST /note-invites/{token}/accept)
+	AcceptNoteInvite(ctx context.Context, request AcceptNoteInviteRequestObject) (AcceptNoteInviteResponseObject, error)
 	// CreateNote Создать заметку
 	// (POST /notes)
 	CreateNote(ctx context.Context, request CreateNoteRequestObject) (CreateNoteResponseObject, error)
@@ -1242,6 +2032,24 @@ type StrictServerInterface interface {
 	// AddFavorite Добавить заметку в избранное
 	// (POST /notes/{id}/favorite)
 	AddFavorite(ctx context.Context, request AddFavoriteRequestObject) (AddFavoriteResponseObject, error)
+	// RevokeInviteLink Отключить приглашение без изменения выданных прав
+	// (DELETE /notes/{id}/invite-link)
+	RevokeInviteLink(ctx context.Context, request RevokeInviteLinkRequestObject) (RevokeInviteLinkResponseObject, error)
+	// GetInviteLink Получить активное приглашение
+	// (GET /notes/{id}/invite-link)
+	GetInviteLink(ctx context.Context, request GetInviteLinkRequestObject) (GetInviteLinkResponseObject, error)
+	// RotateInviteLink Выпустить или перевыпустить приглашение viewer на 7 дней
+	// (POST /notes/{id}/invite-link)
+	RotateInviteLink(ctx context.Context, request RotateInviteLinkRequestObject) (RotateInviteLinkResponseObject, error)
+	// ApplyNoteOperations Атомарно применить операции над блоками
+	// (POST /notes/{id}/operations)
+	ApplyNoteOperations(ctx context.Context, request ApplyNoteOperationsRequestObject) (ApplyNoteOperationsResponseObject, error)
+	// ListNotifications Уведомления текущего пользователя от новых к старым
+	// (GET /notifications)
+	ListNotifications(ctx context.Context, request ListNotificationsRequestObject) (ListNotificationsResponseObject, error)
+	// ReadNotification Идемпотентно прочитать своё уведомление
+	// (POST /notifications/{id}/read)
+	ReadNotification(ctx context.Context, request ReadNotificationRequestObject) (ReadNotificationResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -1281,6 +2089,32 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// AcceptNoteInvite operation middleware
+func (sh *strictHandler) AcceptNoteInvite(w http.ResponseWriter, r *http.Request, token string) {
+	var request AcceptNoteInviteRequestObject
+
+	request.Token = token
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.AcceptNoteInvite(ctx, request.(AcceptNoteInviteRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AcceptNoteInvite")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AcceptNoteInviteResponseObject); ok {
+		if err := validResponse.VisitAcceptNoteInviteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // CreateNote operation middleware
@@ -1580,6 +2414,169 @@ func (sh *strictHandler) AddFavorite(w http.ResponseWriter, r *http.Request, id 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(AddFavoriteResponseObject); ok {
 		if err := validResponse.VisitAddFavoriteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokeInviteLink operation middleware
+func (sh *strictHandler) RevokeInviteLink(w http.ResponseWriter, r *http.Request, id NoteID) {
+	var request RevokeInviteLinkRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RevokeInviteLink(ctx, request.(RevokeInviteLinkRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokeInviteLink")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevokeInviteLinkResponseObject); ok {
+		if err := validResponse.VisitRevokeInviteLinkResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetInviteLink operation middleware
+func (sh *strictHandler) GetInviteLink(w http.ResponseWriter, r *http.Request, id NoteID) {
+	var request GetInviteLinkRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetInviteLink(ctx, request.(GetInviteLinkRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetInviteLink")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetInviteLinkResponseObject); ok {
+		if err := validResponse.VisitGetInviteLinkResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RotateInviteLink operation middleware
+func (sh *strictHandler) RotateInviteLink(w http.ResponseWriter, r *http.Request, id NoteID) {
+	var request RotateInviteLinkRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RotateInviteLink(ctx, request.(RotateInviteLinkRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RotateInviteLink")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RotateInviteLinkResponseObject); ok {
+		if err := validResponse.VisitRotateInviteLinkResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ApplyNoteOperations operation middleware
+func (sh *strictHandler) ApplyNoteOperations(w http.ResponseWriter, r *http.Request, id NoteID) {
+	var request ApplyNoteOperationsRequestObject
+
+	request.Id = id
+
+	var body ApplyNoteOperationsJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ApplyNoteOperations(ctx, request.(ApplyNoteOperationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ApplyNoteOperations")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ApplyNoteOperationsResponseObject); ok {
+		if err := validResponse.VisitApplyNoteOperationsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListNotifications operation middleware
+func (sh *strictHandler) ListNotifications(w http.ResponseWriter, r *http.Request, params ListNotificationsParams) {
+	var request ListNotificationsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListNotifications(ctx, request.(ListNotificationsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListNotifications")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListNotificationsResponseObject); ok {
+		if err := validResponse.VisitListNotificationsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ReadNotification operation middleware
+func (sh *strictHandler) ReadNotification(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	var request ReadNotificationRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ReadNotification(ctx, request.(ReadNotificationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ReadNotification")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ReadNotificationResponseObject); ok {
+		if err := validResponse.VisitReadNotificationResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -5,8 +5,10 @@ import (
 	"net"
 	"testing"
 
+	"bnn/internal/pkg/metrics"
 	"bnn/internal/pkg/utils/grpcutil"
 
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -17,7 +19,7 @@ const bufferSize = 1 << 20
 
 func Dial(t *testing.T, register func(server *grpc.Server)) *grpc.ClientConn {
 	listener := bufconn.Listen(bufferSize)
-	server := grpcutil.NewServer()
+	server := grpcutil.NewServer(metrics.NewGRPC(prometheus.NewRegistry()))
 	register(server)
 
 	go func() { _ = server.Serve(listener) }()

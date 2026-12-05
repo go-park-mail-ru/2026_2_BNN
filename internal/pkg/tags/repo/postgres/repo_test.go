@@ -208,11 +208,15 @@ func TestUpdateTag(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			mock, repo := newMock(t)
+			expectTagMutation(mock, tag.ID, tag.CreatedBy)
 			exec := mock.ExpectExec(updateTagQuery).WithArgs(tag.Name, tag.Color, tag.UpdatedAt, tag.ID)
 			if tt.dbErr != nil {
 				exec.WillReturnError(tt.dbErr)
+				mock.ExpectRollback()
 			} else {
 				exec.WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+				expectNoTagNotifications(mock, tag.CreatedBy)
+				mock.ExpectCommit()
 			}
 
 			err := repo.UpdateTag(context.Background(), tag)
@@ -232,18 +236,40 @@ func TestUpdateTag(t *testing.T) {
 
 func TestDeleteTag(t *testing.T) {
 	id := uuid.NewV4()
+	owner := uuid.NewV4()
 
 	t.Run("ok", func(t *testing.T) {
 		mock, repo := newMock(t)
+		expectTagMutation(mock, id, owner)
 		mock.ExpectExec(deleteTagQuery).WithArgs(id).WillReturnResult(pgxmock.NewResult("DELETE", 1))
+		expectNoTagNotifications(mock, owner)
+		mock.ExpectCommit()
 
 		require.NoError(t, repo.DeleteTag(context.Background(), id))
 	})
 
 	t.Run("db error", func(t *testing.T) {
 		mock, repo := newMock(t)
+		expectTagMutation(mock, id, owner)
 		mock.ExpectExec(deleteTagQuery).WithArgs(id).WillReturnError(errDB)
+		mock.ExpectRollback()
 
 		assert.ErrorIs(t, repo.DeleteTag(context.Background(), id), errDB)
 	})
+}
+
+func expectTagMutation(mock pgxmock.PgxPoolIface, id, owner uuid.UUID) {
+	mock.ExpectBegin()
+	mock.ExpectQuery("SELECT created_by FROM tags WHERE id=$1 FOR UPDATE").
+		WithArgs(id).
+		WillReturnRows(pgxmock.NewRows([]string{"created_by"}).AddRow(owner))
+	mock.ExpectQuery("SELECT n.id FROM notes n JOIN note_tags nt ON nt.note_id=n.id WHERE nt.tag_id=$1 ORDER BY n.id FOR UPDATE OF n").
+		WithArgs(id).
+		WillReturnRows(pgxmock.NewRows([]string{"id"}))
+}
+
+func expectNoTagNotifications(mock pgxmock.PgxPoolIface, owner uuid.UUID) {
+	mock.ExpectQuery("SELECT n.id,n.title,p.user_id FROM notes n CROSS JOIN LATERAL (SELECT n.created_by AS user_id UNION SELECT nc.user_id FROM note_collaborators nc WHERE nc.note_id=n.id) p WHERE n.id=ANY($1::uuid[]) AND p.user_id<>$2 ORDER BY n.id,p.user_id").
+		WithArgs([]uuid.UUID(nil), owner).
+		WillReturnRows(pgxmock.NewRows([]string{"id", "title", "user_id"}))
 }

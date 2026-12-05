@@ -3,6 +3,9 @@ package models
 import "errors"
 
 var (
+	ErrNotificationNotFound = errors.New("notification not found")
+	ErrNoteInviteNotFound   = errors.New("note invite not found")
+	ErrNoteInviteGone       = errors.New("note invite expired or revoked")
 	ErrValidation           = errors.New("validation failed")
 	ErrUserExists           = errors.New("user already exists")
 	ErrUserNotFound         = errors.New("user not found")

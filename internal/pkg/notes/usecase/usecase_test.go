@@ -126,7 +126,6 @@ func TestCreateNote(t *testing.T) {
 
 	userID := uuid.NewV4()
 	parentID := uuid.NewV4()
-	header := "Шапка"
 	icon := "📒"
 
 	tests := []struct {
@@ -137,7 +136,7 @@ func TestCreateNote(t *testing.T) {
 	}{
 		{
 			name: "ok",
-			req:  notes.CreateNoteRequest{Title: "Заметка", Header: &header, Icon: &icon},
+			req:  notes.CreateNoteRequest{Title: "Заметка", Icon: &icon},
 			prepare: func(repo *mocks.MockRepo) {
 				repo.EXPECT().CreateNote(gomock.Any(), gomock.Any(), gomock.Nil()).Return(nil)
 			},
@@ -203,8 +202,7 @@ func TestCreateNote(t *testing.T) {
 			assert.Equal(t, userID, note.CreatedBy)
 			assert.Equal(t, tt.req.Title, note.Title)
 			assert.Equal(t, tt.req.ParentNoteID, note.ParentNoteID)
-			if tt.req.Header != nil {
-				assert.Equal(t, header, note.Header)
+			if tt.req.Icon != nil {
 				assert.Equal(t, icon, note.Icon)
 			}
 		})
@@ -400,6 +398,7 @@ func TestUpdateNoteBlocks(t *testing.T) {
 		CreatedBy: userID,
 		Role:      RoleOwner,
 		Version:   1,
+		Header:    header,
 		Blocks: []models.Block{
 			{ID: keptID},
 			{ID: removedID},
@@ -427,9 +426,8 @@ func TestUpdateNoteBlocks(t *testing.T) {
 
 	repo.EXPECT().ReadAccessibleSnapshot(gomock.Any(), userID, noteID).Return(models.Note{ID: noteID, Version: 2}, nil)
 	req := notes.UpdateNoteRequest{ExpectedVersion: 1,
-		Title:  "Новый заголовок",
-		Header: &header,
-		Icon:   &icon,
+		Title: "Новый заголовок",
+		Icon:  &icon,
 		Blocks: []notes.BlockInput{
 			{ID: &keptID, Content: []byte(`{"text":"старый"}`)},
 			{Content: []byte(`{"text":"новый"}`)},
@@ -655,43 +653,16 @@ func TestValidateIcon(t *testing.T) {
 	}
 }
 
-func TestValidateHeader(t *testing.T) {
-	tests := []struct {
-		name    string
-		header  string
-		wantErr bool
-	}{
-		{name: "empty", header: ""},
-		{name: "text", header: "Планы на неделю"},
-		{name: "max length", header: strings.Repeat("я", maxHeaderLength)},
-		{name: "too long", header: strings.Repeat("я", maxHeaderLength+1), wantErr: true},
-		{name: "new line", header: "раз\nдва", wantErr: true},
-		{name: "null byte", header: "a\x00b", wantErr: true},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := validateHeader(tt.header)
-			if tt.wantErr {
-				assert.ErrorIs(t, err, models.ErrValidation)
-				return
-			}
-			assert.NoError(t, err)
-		})
-	}
-}
-
-func TestNoteInvalidIconAndHeader(t *testing.T) {
+func TestNoteInvalidIcon(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	u := NewUsecase(mocks.NewMockRepo(ctrl), &mockAuthClient{})
 	userID := uuid.NewV4()
 	badIcon := "<script>"
-	badHeader := strings.Repeat("я", maxHeaderLength+1)
 
 	_, err := u.CreateNote(context.Background(), userID, notes.CreateNoteRequest{Title: "ok", Icon: &badIcon})
 	assert.ErrorIs(t, err, models.ErrValidation)
 
-	_, err = u.UpdateNote(context.Background(), userID, uuid.NewV4(), notes.UpdateNoteRequest{ExpectedVersion: 1, Title: "ok", Header: &badHeader})
+	_, err = u.UpdateNote(context.Background(), userID, uuid.NewV4(), notes.UpdateNoteRequest{ExpectedVersion: 1, Title: "ok", Icon: &badIcon})
 	assert.ErrorIs(t, err, models.ErrValidation)
 }
 

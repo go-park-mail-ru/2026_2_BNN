@@ -119,7 +119,6 @@ func (c *Client) CreateNote(ctx context.Context, userID uuid.UUID, req notes.Cre
 		UserId:       userID.String(),
 		Title:        req.Title,
 		ParentNoteId: grpcconv.OptionalUUIDToString(req.ParentNoteID),
-		Header:       req.Header,
 		Icon:         req.Icon,
 	})
 	if err != nil {
@@ -134,7 +133,6 @@ func (c *Client) UpdateNote(ctx context.Context, userID, noteID uuid.UUID, req n
 		UserId:          userID.String(),
 		NoteId:          noteID.String(),
 		Title:           req.Title,
-		Header:          req.Header,
 		Icon:            req.Icon,
 		Blocks: lo.Map(req.Blocks, func(b notes.BlockInput, _ int) *gen.BlockInput {
 			return &gen.BlockInput{Id: grpcconv.OptionalUUIDToString(b.ID), Content: b.Content}
@@ -148,6 +146,27 @@ func (c *Client) UpdateNote(ctx context.Context, userID, noteID uuid.UUID, req n
 	}
 
 	resp, err := c.client.UpdateNote(ctx, in)
+	if err != nil {
+		return models.Note{}, grpcerr.FromStatus(err)
+	}
+	return fullNoteFromProto(resp)
+}
+
+func (c *Client) UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, data []byte, contentType string) (models.Note, error) {
+	resp, err := c.client.UpdateHeader(ctx, &gen.UpdateHeaderRequest{
+		UserId:      userID.String(),
+		NoteId:      noteID.String(),
+		Data:        data,
+		ContentType: contentType,
+	})
+	if err != nil {
+		return models.Note{}, grpcerr.FromStatus(err)
+	}
+	return fullNoteFromProto(resp)
+}
+
+func (c *Client) DeleteHeader(ctx context.Context, userID, noteID uuid.UUID) (models.Note, error) {
+	resp, err := c.client.DeleteHeader(ctx, &gen.NoteRequest{UserId: userID.String(), NoteId: noteID.String()})
 	if err != nil {
 		return models.Note{}, grpcerr.FromStatus(err)
 	}

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"bnn/internal/models"
+
 	"github.com/gorilla/websocket"
 	uuid "github.com/satori/go.uuid"
 )

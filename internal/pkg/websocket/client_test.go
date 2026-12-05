@@ -12,6 +12,7 @@ import (
 
 	"bnn/internal/models"
 	"bnn/internal/pkg/utils/ctxutil"
+
 	"github.com/gorilla/mux"
 	"github.com/gorilla/websocket"
 	uuid "github.com/satori/go.uuid"

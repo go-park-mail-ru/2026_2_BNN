@@ -85,6 +85,12 @@ func main() {
 		os.Exit(1)
 	}
 
+	headerStorage, err := s3.NewPublicBucket(ctx, minioClient, env.Must("S3_HEADERS_BUCKET"))
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to create headers storage", "error", err)
+		os.Exit(1)
+	}
+
 	grpcMetrics := metrics.NewGRPC(prometheus.DefaultRegisterer)
 	server := grpcutil.NewServer(grpcMetrics)
 
@@ -96,6 +102,7 @@ func main() {
 		slog.ErrorContext(ctx, "Invalid note invite configuration", "error", err)
 		os.Exit(1)
 	}
+	notesUC.SetHeaderStorage(headerStorage)
 	notesHandler := notesGrpc.NewHandler(notesUC)
 	notesGen.RegisterNotesServer(server, notesHandler)
 	go notesHandler.ListenNoteChanges(ctx, env.Must("DATABASE_URL"))

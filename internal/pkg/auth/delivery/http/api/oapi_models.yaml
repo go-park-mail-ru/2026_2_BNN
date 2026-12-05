@@ -1,0 +1,7 @@
+package: api
+output: models.gen.go
+generate:
+  models: true
+output-options:
+  include-tags:
+    - auth

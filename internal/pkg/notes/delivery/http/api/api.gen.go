@@ -9,411 +9,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"mime/multipart"
 	"net/http"
-	"time"
 
 	"github.com/gorilla/mux"
 	"github.com/oapi-codegen/runtime"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
-
-// Defines values for AddCollaboratorRequestRole.
-const (
-	AddCollaboratorRequestRoleEditor AddCollaboratorRequestRole = "editor"
-	AddCollaboratorRequestRoleViewer AddCollaboratorRequestRole = "viewer"
-)
-
-// Valid indicates whether the value is a known member of the AddCollaboratorRequestRole enum.
-func (e AddCollaboratorRequestRole) Valid() bool {
-	switch e {
-	case AddCollaboratorRequestRoleEditor:
-		return true
-	case AddCollaboratorRequestRoleViewer:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for CollaboratorRole.
-const (
-	CollaboratorRoleEditor CollaboratorRole = "editor"
-	CollaboratorRoleViewer CollaboratorRole = "viewer"
-)
-
-// Valid indicates whether the value is a known member of the CollaboratorRole enum.
-func (e CollaboratorRole) Valid() bool {
-	switch e {
-	case CollaboratorRoleEditor:
-		return true
-	case CollaboratorRoleViewer:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for NoteInviteAcceptanceRole.
-const (
-	NoteInviteAcceptanceRoleEditor NoteInviteAcceptanceRole = "editor"
-	NoteInviteAcceptanceRoleOwner  NoteInviteAcceptanceRole = "owner"
-	NoteInviteAcceptanceRoleViewer NoteInviteAcceptanceRole = "viewer"
-)
-
-// Valid indicates whether the value is a known member of the NoteInviteAcceptanceRole enum.
-func (e NoteInviteAcceptanceRole) Valid() bool {
-	switch e {
-	case NoteInviteAcceptanceRoleEditor:
-		return true
-	case NoteInviteAcceptanceRoleOwner:
-		return true
-	case NoteInviteAcceptanceRoleViewer:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for NoteInviteLinkRole.
-const (
-	NoteInviteLinkRoleViewer NoteInviteLinkRole = "viewer"
-)
-
-// Valid indicates whether the value is a known member of the NoteInviteLinkRole enum.
-func (e NoteInviteLinkRole) Valid() bool {
-	switch e {
-	case NoteInviteLinkRoleViewer:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for NoteOperationType.
-const (
-	DeleteBlock NoteOperationType = "delete_block"
-	InsertBlock NoteOperationType = "insert_block"
-	MoveBlock   NoteOperationType = "move_block"
-	UpdateBlock NoteOperationType = "update_block"
-)
-
-// Valid indicates whether the value is a known member of the NoteOperationType enum.
-func (e NoteOperationType) Valid() bool {
-	switch e {
-	case DeleteBlock:
-		return true
-	case InsertBlock:
-		return true
-	case MoveBlock:
-		return true
-	case UpdateBlock:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for NotificationType.
-const (
-	NoteDeleted NotificationType = "note_deleted"
-	NoteEdited  NotificationType = "note_edited"
-)
-
-// Valid indicates whether the value is a known member of the NotificationType enum.
-func (e NotificationType) Valid() bool {
-	switch e {
-	case NoteDeleted:
-		return true
-	case NoteEdited:
-		return true
-	default:
-		return false
-	}
-}
-
-// AddCollaboratorRequest defines model for AddCollaboratorRequest.
-type AddCollaboratorRequest struct {
-	// Login Example: vasya1111
-	Login string                     `json:"login"`
-	Role  AddCollaboratorRequestRole `json:"role"`
-}
-
-// AddCollaboratorRequestRole defines model for AddCollaboratorRequest.Role.
-type AddCollaboratorRequestRole string
-
-// ApplyOperationsRequest defines model for ApplyOperationsRequest.
-type ApplyOperationsRequest struct {
-	BaseVersion int64 `json:"base_version"`
-
-	// ExpectedOrderVersion Обязательна для insert/delete/move
-	ExpectedOrderVersion *int64             `json:"expected_order_version,omitempty"`
-	Operations           []NoteOperation    `json:"operations"`
-	RequestId            openapi_types.UUID `json:"request_id"`
-}
-
-// Attachment defines model for Attachment.
-type Attachment struct {
-	BlockId openapi_types.UUID `json:"block_id"`
-	Id      openapi_types.UUID `json:"id"`
-
-	// Url Откуда скачать файл
-	//
-	// Example: /api/attachments/3f9b71d0-2a4c-4b8e-9d1f-6c5e7a8b9c0d
-	Url string `json:"url"`
-}
-
-// Block defines model for Block.
-type Block struct {
-	// Content Произвольный JSON блока
-	//
-	// Example: {"text":"Привет","type":"text"}
-	Content   BlockContent       `json:"content"`
-	CreatedAt time.Time          `json:"created_at"`
-	Id        openapi_types.UUID `json:"id"`
-	UpdatedAt time.Time          `json:"updated_at"`
-	Version   int64              `json:"version"`
-}
-
-// BlockContent Произвольный JSON блока
-//
-// Example: {"text":"Привет","type":"text"}
-type BlockContent map[string]interface{}
-
-// BlockInput defines model for BlockInput.
-type BlockInput struct {
-	// Content Произвольный JSON блока
-	//
-	// Example: {"text":"Привет","type":"text"}
-	Content BlockContent `json:"content"`
-
-	// Id Нет у нового блока
-	Id *openapi_types.UUID `json:"id,omitempty"`
-}
-
-// Collaborator defines model for Collaborator.
-type Collaborator struct {
-	AvatarUrl *string `json:"avatar_url"`
-
-	// Login Example: anna
-	Login  string             `json:"login"`
-	Role   CollaboratorRole   `json:"role"`
-	UserId openapi_types.UUID `json:"user_id"`
-}
-
-// CollaboratorRole defines model for Collaborator.Role.
-type CollaboratorRole string
-
-// CollaboratorsResponse defines model for CollaboratorsResponse.
-type CollaboratorsResponse struct {
-	Items []Collaborator `json:"items"`
-}
-
-// CreateNoteRequest defines model for CreateNoteRequest.
-type CreateNoteRequest struct {
-	Header *string `json:"header,omitempty"`
-	Icon   *string `json:"icon,omitempty"`
-
-	// ParentNoteId Если заметка вложенная
-	ParentNoteId *openapi_types.UUID `json:"parent_note_id,omitempty"`
-
-	// Title Example: Новая заметка
-	Title *string `json:"title,omitempty"`
-}
-
-// InviteLinkResponse defines model for InviteLinkResponse.
-type InviteLinkResponse struct {
-	Invite *NoteInviteLink `json:"invite"`
-}
-
-// Note defines model for Note.
-type Note struct {
-	// Attachments Вложения заметки; присутствуют в полном ответе GET.
-	Attachments *[]Attachment `json:"attachments,omitempty"`
-
-	// Blocks Только в ответах на одну заметку, в списке нет
-	Blocks    *[]Block           `json:"blocks,omitempty"`
-	CreatedAt time.Time          `json:"created_at"`
-	CreatedBy openapi_types.UUID `json:"created_by"`
-
-	// Header Нет в ответе, если пустой
-	Header *string `json:"header,omitempty"`
-
-	// Icon Нет в ответе, если пустой
-	Icon *string            `json:"icon,omitempty"`
-	Id   openapi_types.UUID `json:"id"`
-
-	// OrderVersion Версия порядка блоков; присутствует в полном снимке
-	OrderVersion *int64 `json:"order_version,omitempty"`
-
-	// ParentNoteId Есть только у вложенных заметок
-	ParentNoteId *openapi_types.UUID `json:"parent_note_id,omitempty"`
-
-	// Role Роль текущего пользователя в ответе на одну заметку.
-	Role *string `json:"role,omitempty"`
-
-	// Tags Только в ответах на одну заметку, в списке нет
-	Tags *[]Tag `json:"tags,omitempty"`
-
-	// Title Example: Моя заметка
-	Title     string    `json:"title"`
-	UpdatedAt time.Time `json:"updated_at"`
-
-	// Version Монотонная версия; всегда присутствует в GET одной заметки и ответе сохранения.
-	Version *int64 `json:"version,omitempty"`
-}
-
-// NoteInviteAcceptance defines model for NoteInviteAcceptance.
-type NoteInviteAcceptance struct {
-	NoteId openapi_types.UUID       `json:"note_id"`
-	Role   NoteInviteAcceptanceRole `json:"role"`
-}
-
-// NoteInviteAcceptanceRole defines model for NoteInviteAcceptance.Role.
-type NoteInviteAcceptanceRole string
-
-// NoteInviteLink defines model for NoteInviteLink.
-type NoteInviteLink struct {
-	ExpiresAt time.Time          `json:"expires_at"`
-	Role      NoteInviteLinkRole `json:"role"`
-	Url       string             `json:"url"`
-}
-
-// NoteInviteLinkRole defines model for NoteInviteLink.Role.
-type NoteInviteLinkRole string
-
-// NoteOperation defines model for NoteOperation.
-type NoteOperation struct {
-	// AfterBlockId Для insert/move; null или отсутствие означает начало
-	AfterBlockId *openapi_types.UUID `json:"after_block_id,omitempty"`
-	BlockId      openapi_types.UUID  `json:"block_id"`
-
-	// Content Произвольный JSON блока
-	//
-	// Example: {"text":"Привет","type":"text"}
-	Content *BlockContent `json:"content,omitempty"`
-
-	// ExpectedBlockVersion Версия из исходного снимка для существующего блока
-	ExpectedBlockVersion *int64            `json:"expected_block_version,omitempty"`
-	Type                 NoteOperationType `json:"type"`
-}
-
-// NoteOperationType defines model for NoteOperation.Type.
-type NoteOperationType string
-
-// NoteOperationConflict defines model for NoteOperationConflict.
-type NoteOperationConflict struct {
-	Code                string               `json:"code"`
-	ConflictingBlockIds []openapi_types.UUID `json:"conflicting_block_ids"`
-	CurrentVersion      int64                `json:"current_version"`
-}
-
-// NoteOperationResult defines model for NoteOperationResult.
-type NoteOperationResult struct {
-	AppliedBlockIds []openapi_types.UUID `json:"applied_block_ids"`
-	OrderVersion    int64                `json:"order_version"`
-	Version         int64                `json:"version"`
-}
-
-// Notification defines model for Notification.
-type Notification struct {
-	Actor         NotificationActor  `json:"actor"`
-	CreatedAt     time.Time          `json:"created_at"`
-	Id            openapi_types.UUID `json:"id"`
-	NoteAvailable bool               `json:"note_available"`
-	NoteId        openapi_types.UUID `json:"note_id"`
-	NoteTitle     string             `json:"note_title"`
-	ReadAt        *time.Time         `json:"read_at"`
-	Type          NotificationType   `json:"type"`
-}
-
-// NotificationType defines model for Notification.Type.
-type NotificationType string
-
-// NotificationActor defines model for NotificationActor.
-type NotificationActor struct {
-	Login string `json:"login"`
-}
-
-// NotificationPage defines model for NotificationPage.
-type NotificationPage struct {
-	Items       []Notification `json:"items"`
-	NextCursor  *string        `json:"next_cursor"`
-	UnreadCount int64          `json:"unread_count"`
-}
-
-// Tag defines model for Tag.
-type Tag struct {
-	// Color #RRGGBBAA, последние два символа это прозрачность
-	//
-	// Example: #FF880080
-	Color     string             `json:"color"`
-	CreatedAt time.Time          `json:"created_at"`
-	Id        openapi_types.UUID `json:"id"`
-
-	// Name Example: учёба
-	Name      string    `json:"name"`
-	UpdatedAt time.Time `json:"updated_at"`
-}
-
-// UpdateNoteRequest defines model for UpdateNoteRequest.
-type UpdateNoteRequest struct {
-	Blocks []BlockInput `json:"blocks"`
-
-	// ExpectedUpdatedAt updated_at той версии заметки, которую редактировал клиент (из GET, ответа PUT или события note_updated).
-	// Если заметку с тех пор кто-то изменил, ответ 409 и ничего не сохраняется.
-	// Дополнительная проверка с точностью PostgreSQL. Обязательная основная проверка — expected_version.
-	ExpectedUpdatedAt *time.Time `json:"expected_updated_at,omitempty"`
-
-	// ExpectedVersion version из последнего GET или WebSocket. При несовпадении возвращается 409 без записи.
-	ExpectedVersion int64   `json:"expected_version"`
-	Header          *string `json:"header,omitempty"`
-	Icon            *string `json:"icon,omitempty"`
-
-	// TagIds Нет поля — теги не меняются, пустой массив — снять все теги
-	TagIds *[]openapi_types.UUID `json:"tag_ids,omitempty"`
-
-	// Title Example: Новая заметка
-	Title string `json:"title"`
-}
-
-// APITokenID defines model for APITokenID.
-type APITokenID = openapi_types.UUID
-
-// AttachmentID defines model for AttachmentID.
-type AttachmentID = openapi_types.UUID
-
-// BlockID defines model for BlockID.
-type BlockID = openapi_types.UUID
-
-// NoteID defines model for NoteID.
-type NoteID = openapi_types.UUID
-
-// TagID defines model for TagID.
-type TagID = openapi_types.UUID
-
-// ListNotesParams defines parameters for ListNotes.
-type ListNotesParams struct {
-	Limit  *int `form:"limit,omitempty" json:"limit,omitempty"`
-	Offset *int `form:"offset,omitempty" json:"offset,omitempty"`
-}
-
-// ListNotificationsParams defines parameters for ListNotifications.
-type ListNotificationsParams struct {
-	Limit  *int64  `form:"limit,omitempty" json:"limit,omitempty"`
-	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
-}
-
-// CreateNoteJSONRequestBody defines body for CreateNote for application/json ContentType.
-type CreateNoteJSONRequestBody = CreateNoteRequest
-
-// UpdateNoteJSONRequestBody defines body for UpdateNote for application/json ContentType.
-type UpdateNoteJSONRequestBody = UpdateNoteRequest
-
-// AddCollaboratorJSONRequestBody defines body for AddCollaborator for application/json ContentType.
-type AddCollaboratorJSONRequestBody = AddCollaboratorRequest
-
-// ApplyNoteOperationsJSONRequestBody defines body for ApplyNoteOperations for application/json ContentType.
-type ApplyNoteOperationsJSONRequestBody = ApplyOperationsRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -453,6 +55,12 @@ type ServerInterface interface {
 	// AddFavorite Добавить заметку в избранное
 	// (POST /notes/{id}/favorite)
 	AddFavorite(w http.ResponseWriter, r *http.Request, id NoteID)
+	// DeleteHeader Убрать шапку заметки
+	// (DELETE /notes/{id}/header)
+	DeleteHeader(w http.ResponseWriter, r *http.Request, id NoteID)
+	// UpdateHeader Загрузить шапку заметки
+	// (PUT /notes/{id}/header)
+	UpdateHeader(w http.ResponseWriter, r *http.Request, id NoteID)
 	// RevokeInviteLink Отключить приглашение без изменения выданных прав
 	// (DELETE /notes/{id}/invite-link)
 	RevokeInviteLink(w http.ResponseWriter, r *http.Request, id NoteID)
@@ -799,6 +407,58 @@ func (siw *ServerInterfaceWrapper) AddFavorite(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// DeleteHeader operation middleware
+func (siw *ServerInterfaceWrapper) DeleteHeader(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id NoteID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", mux.Vars(r)["id"], &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteHeader(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateHeader operation middleware
+func (siw *ServerInterfaceWrapper) UpdateHeader(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id NoteID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", mux.Vars(r)["id"], &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateHeader(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RevokeInviteLink operation middleware
 func (siw *ServerInterfaceWrapper) RevokeInviteLink(w http.ResponseWriter, r *http.Request) {
 
@@ -1099,6 +759,10 @@ func HandlerWithOptions(si ServerInterface, options GorillaServerOptions) http.H
 	r.HandleFunc(options.BaseURL+"/notes/{id}", wrapper.GetNote).Methods(http.MethodGet)
 
 	r.HandleFunc(options.BaseURL+"/notes/{id}", wrapper.UpdateNote).Methods(http.MethodPut)
+
+	r.HandleFunc(options.BaseURL+"/notes/{id}/header", wrapper.DeleteHeader).Methods(http.MethodDelete)
+
+	r.HandleFunc(options.BaseURL+"/notes/{id}/header", wrapper.UpdateHeader).Methods(http.MethodPut)
 
 	r.HandleFunc(options.BaseURL+"/notes/{id}/favorite", wrapper.RemoveFavorite).Methods(http.MethodDelete)
 
@@ -1683,6 +1347,131 @@ func (response AddFavorite404Response) VisitAddFavoriteResponse(w http.ResponseW
 	return nil
 }
 
+type DeleteHeaderRequestObject struct {
+	Id NoteID `json:"id"`
+}
+
+type DeleteHeaderResponseObject interface {
+	VisitDeleteHeaderResponse(w http.ResponseWriter) error
+}
+
+type DeleteHeader200JSONResponse Note
+
+func (response DeleteHeader200JSONResponse) VisitDeleteHeaderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteHeader400Response struct {
+}
+
+func (response DeleteHeader400Response) VisitDeleteHeaderResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type DeleteHeader401Response struct {
+}
+
+func (response DeleteHeader401Response) VisitDeleteHeaderResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type DeleteHeader403Response struct {
+}
+
+func (response DeleteHeader403Response) VisitDeleteHeaderResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type DeleteHeader404Response struct {
+}
+
+func (response DeleteHeader404Response) VisitDeleteHeaderResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type UpdateHeaderRequestObject struct {
+	Id   NoteID `json:"id"`
+	Body *multipart.Reader
+}
+
+type UpdateHeaderResponseObject interface {
+	VisitUpdateHeaderResponse(w http.ResponseWriter) error
+}
+
+type UpdateHeader200JSONResponse Note
+
+func (response UpdateHeader200JSONResponse) VisitUpdateHeaderResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateHeader400Response struct {
+}
+
+func (response UpdateHeader400Response) VisitUpdateHeaderResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type UpdateHeader401Response struct {
+}
+
+func (response UpdateHeader401Response) VisitUpdateHeaderResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type UpdateHeader403Response struct {
+}
+
+func (response UpdateHeader403Response) VisitUpdateHeaderResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type UpdateHeader404Response struct {
+}
+
+func (response UpdateHeader404Response) VisitUpdateHeaderResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type UpdateHeader413Response struct {
+}
+
+func (response UpdateHeader413Response) VisitUpdateHeaderResponse(w http.ResponseWriter) error {
+	w.WriteHeader(413)
+	return nil
+}
+
+type UpdateHeader415Response struct {
+}
+
+func (response UpdateHeader415Response) VisitUpdateHeaderResponse(w http.ResponseWriter) error {
+	w.WriteHeader(415)
+	return nil
+}
+
 type RevokeInviteLinkRequestObject struct {
 	Id NoteID `json:"id"`
 }
@@ -2032,6 +1821,12 @@ type StrictServerInterface interface {
 	// AddFavorite Добавить заметку в избранное
 	// (POST /notes/{id}/favorite)
 	AddFavorite(ctx context.Context, request AddFavoriteRequestObject) (AddFavoriteResponseObject, error)
+	// DeleteHeader Убрать шапку заметки
+	// (DELETE /notes/{id}/header)
+	DeleteHeader(ctx context.Context, request DeleteHeaderRequestObject) (DeleteHeaderResponseObject, error)
+	// UpdateHeader Загрузить шапку заметки
+	// (PUT /notes/{id}/header)
+	UpdateHeader(ctx context.Context, request UpdateHeaderRequestObject) (UpdateHeaderResponseObject, error)
 	// RevokeInviteLink Отключить приглашение без изменения выданных прав
 	// (DELETE /notes/{id}/invite-link)
 	RevokeInviteLink(ctx context.Context, request RevokeInviteLinkRequestObject) (RevokeInviteLinkResponseObject, error)
@@ -2414,6 +2209,65 @@ func (sh *strictHandler) AddFavorite(w http.ResponseWriter, r *http.Request, id 
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(AddFavoriteResponseObject); ok {
 		if err := validResponse.VisitAddFavoriteResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteHeader operation middleware
+func (sh *strictHandler) DeleteHeader(w http.ResponseWriter, r *http.Request, id NoteID) {
+	var request DeleteHeaderRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteHeader(ctx, request.(DeleteHeaderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteHeader")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteHeaderResponseObject); ok {
+		if err := validResponse.VisitDeleteHeaderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateHeader operation middleware
+func (sh *strictHandler) UpdateHeader(w http.ResponseWriter, r *http.Request, id NoteID) {
+	var request UpdateHeaderRequestObject
+
+	request.Id = id
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateHeader(ctx, request.(UpdateHeaderRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateHeader")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateHeaderResponseObject); ok {
+		if err := validResponse.VisitUpdateHeaderResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

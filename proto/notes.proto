@@ -26,6 +26,10 @@ service Notes {
 
   rpc DeleteNote(NoteRequest) returns (google.protobuf.Empty);
 
+  rpc UpdateHeader(UpdateHeaderRequest) returns (Note);
+
+  rpc DeleteHeader(NoteRequest) returns (Note);
+
   rpc AddFavorite(NoteRequest) returns (google.protobuf.Empty);
 
   rpc RemoveFavorite(NoteRequest) returns (google.protobuf.Empty);
@@ -92,23 +96,32 @@ message GetNotesRequest {
 }
 
 message CreateNoteRequest {
+  reserved 4;
+  reserved "header";
   string user_id = 1;
   string title = 2;
   optional string parent_note_id = 3;
-  optional string header = 4;
   optional string icon = 5;
 }
 
 message UpdateNoteRequest {
   string user_id = 1;
   string note_id = 2;
+  reserved 4;
+  reserved "header";
   string title = 3;
-  optional string header = 4;
   optional string icon = 5;
   repeated BlockInput blocks = 6;
   TagIDs tag_ids = 7;
   google.protobuf.Timestamp expected_updated_at = 8;
   int64 expected_version = 9;
+}
+
+message UpdateHeaderRequest {
+  string user_id = 1;
+  string note_id = 2;
+  bytes data = 3;
+  string content_type = 4;
 }
 
 message BlockInput {

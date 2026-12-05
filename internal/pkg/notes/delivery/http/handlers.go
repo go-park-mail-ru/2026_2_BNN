@@ -93,7 +93,6 @@ func (h *Handler) CreateNote(ctx context.Context, req api.CreateNoteRequestObjec
 	note, err := h.uc.CreateNote(ctx, userID, notes.CreateNoteRequest{
 		Title:        title,
 		ParentNoteID: parentNoteID,
-		Header:       req.Body.Header,
 		Icon:         req.Body.Icon,
 	})
 	if errors.Is(err, models.ErrNoteNotFound) {
@@ -140,7 +139,6 @@ func (h *Handler) UpdateNote(ctx context.Context, req api.UpdateNoteRequestObjec
 	note, err := h.uc.UpdateNote(ctx, userID, uuid.UUID(req.Id), notes.UpdateNoteRequest{
 		ExpectedVersion:   req.Body.ExpectedVersion,
 		Title:             req.Body.Title,
-		Header:            req.Body.Header,
 		Icon:              req.Body.Icon,
 		Blocks:            blocks,
 		TagIDs:            tagIDs,

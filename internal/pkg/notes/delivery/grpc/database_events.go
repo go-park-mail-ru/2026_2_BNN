@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"bnn/internal/pkg/notes/delivery/grpc/gen"
+
 	"github.com/jackc/pgx/v5"
 	uuid "github.com/satori/go.uuid"
 )

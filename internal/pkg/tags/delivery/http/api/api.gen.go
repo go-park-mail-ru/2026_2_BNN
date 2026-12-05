@@ -9,53 +9,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"time"
 
 	"github.com/gorilla/mux"
 	"github.com/oapi-codegen/runtime"
-	openapi_types "github.com/oapi-codegen/runtime/types"
 )
-
-// Tag defines model for Tag.
-type Tag struct {
-	// Color #RRGGBBAA, последние два символа это прозрачность
-	//
-	// Example: #FF880080
-	Color     string             `json:"color"`
-	CreatedAt time.Time          `json:"created_at"`
-	Id        openapi_types.UUID `json:"id"`
-
-	// Name Example: учёба
-	Name      string    `json:"name"`
-	UpdatedAt time.Time `json:"updated_at"`
-}
-
-// TagRequest defines model for TagRequest.
-type TagRequest struct {
-	// Color Example: #FF880080
-	Color string `json:"color"`
-
-	// Name Example: учёба
-	Name string `json:"name"`
-}
-
-// AttachmentID defines model for AttachmentID.
-type AttachmentID = openapi_types.UUID
-
-// BlockID defines model for BlockID.
-type BlockID = openapi_types.UUID
-
-// NoteID defines model for NoteID.
-type NoteID = openapi_types.UUID
-
-// TagID defines model for TagID.
-type TagID = openapi_types.UUID
-
-// CreateTagJSONRequestBody defines body for CreateTag for application/json ContentType.
-type CreateTagJSONRequestBody = TagRequest
-
-// UpdateTagJSONRequestBody defines body for UpdateTag for application/json ContentType.
-type UpdateTagJSONRequestBody = TagRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {

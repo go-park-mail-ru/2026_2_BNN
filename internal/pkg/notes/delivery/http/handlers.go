@@ -311,6 +311,9 @@ func (h *Handler) RemoveFavorite(ctx context.Context, req api.RemoveFavoriteRequ
 	noteID := uuid.UUID(req.Id)
 
 	err := h.uc.RemoveFavorite(ctx, userID, noteID)
+	if errors.Is(err, models.ErrNoteNotFound) {
+		return api.RemoveFavorite404Response{}, nil
+	}
 	if err != nil {
 		return nil, err
 	}

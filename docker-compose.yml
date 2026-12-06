@@ -6,8 +6,15 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is not set}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set}
       POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is not set}
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
     volumes:
       - postgres-data:/var/lib/postgresql/data
+      - ./postgres/config:/etc/postgresql:ro
     ports:
       - "127.0.0.1:5432:5432"
     healthcheck:
@@ -29,6 +36,24 @@ services:
       - "-path=/migrations"
       - "-database=postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable"
       - "up"
+    restart: "no"
+
+  db-roles:
+    image: postgres:17-alpine
+    container_name: bnn-db-roles
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?AUTH_DB_PASSWORD is not set}
+      NOTES_DB_PASSWORD: ${NOTES_DB_PASSWORD:?NOTES_DB_PASSWORD is not set}
+    volumes:
+      - ./postgres:/scripts:ro
+    command: ["sh", "-c", "psql -f /scripts/extensions.sql && psql -f /scripts/roles.sql"]
     restart: "no"
 
   s3:
@@ -53,7 +78,7 @@ services:
         SERVICE: auth
     container_name: bnn-auth
     depends_on:
-      migrate:
+      db-roles:
         condition: service_completed_successfully
       s3:
         condition: service_started
@@ -63,7 +88,7 @@ services:
       GRPC_TLS_CA: /certs/ca.crt
       GRPC_TLS_CERT: /certs/service.crt
       GRPC_TLS_KEY: /certs/service.key
-      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
+      DATABASE_URL: postgres://bnn_auth:${AUTH_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable&application_name=bnn-auth
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is not set}
       S3_ENDPOINT: s3:9000
       S3_ACCESS_KEY: ${MINIO_ROOT_USER}
@@ -82,7 +107,7 @@ services:
         SERVICE: notes
     container_name: bnn-notes
     depends_on:
-      migrate:
+      db-roles:
         condition: service_completed_successfully
       s3:
         condition: service_started
@@ -92,7 +117,7 @@ services:
       GRPC_TLS_CA: /certs/ca.crt
       GRPC_TLS_CERT: /certs/service.crt
       GRPC_TLS_KEY: /certs/service.key
-      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
+      DATABASE_URL: postgres://bnn_notes:${NOTES_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable&application_name=bnn-notes
       AUTH_GRPC_ADDR: auth:9001
       S3_ENDPOINT: s3:9000
       S3_ACCESS_KEY: ${MINIO_ROOT_USER}
@@ -151,6 +176,25 @@ services:
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
       - /:/rootfs:ro
+    restart: unless-stopped
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.55.1
+    container_name: bnn-cadvisor
+    command:
+      - --docker_only=true
+      - --housekeeping_interval=5s
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.service
+    privileged: true
+    devices:
+      - /dev/kmsg
+    volumes:
+      - /:/rootfs:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /run/containerd/containerd.sock:/run/containerd/containerd.sock:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
     restart: unless-stopped
 
   grafana:

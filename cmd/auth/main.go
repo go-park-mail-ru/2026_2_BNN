@@ -33,6 +33,9 @@ const (
 	defaultAppBaseURL = "http://localhost:5458"
 )
 
+// Размер пула БД. Сервис делает короткие запросы: проверка сессии, вход, токены.
+const dbMaxConns = 5
+
 func main() {
 	if err := godotenv.Load(".env"); err != nil {
 		slog.Warn("No .env file found, using system environment variables", "error", err)
@@ -42,7 +45,7 @@ func main() {
 	log := logger.New()
 	slog.SetDefault(log)
 
-	db, err := database.NewPool(ctx, env.Must("DATABASE_URL"), log)
+	db, err := database.NewPool(ctx, env.Must("DATABASE_URL"), dbMaxConns, log)
 	if err != nil {
 		slog.ErrorContext(ctx, "Failed to connect to database", "error", err)
 		os.Exit(1)
@@ -75,6 +78,7 @@ func main() {
 	uc := authUsecase.NewUsecase(authRepo.NewRepo(db), avatarStorage, githubRepo, env.Must("JWT_SECRET"))
 
 	grpcMetrics := metrics.NewGRPC(prometheus.DefaultRegisterer)
+	metrics.RegisterPool(prometheus.DefaultRegisterer, db)
 	server := grpcutil.NewServer(grpcMetrics)
 	authGen.RegisterAuthServer(server, authGrpc.NewHandler(uc))
 

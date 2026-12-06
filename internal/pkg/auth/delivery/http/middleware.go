@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"bnn/internal/pkg/utils/ctxutil"
+	"bnn/internal/pkg/utils/httpjson"
 )
 
 const csrfHeaderName = "X-CSRF-Token"
@@ -40,6 +41,10 @@ func (h *Handler) Middleware(next http.Handler) http.Handler {
 		}
 
 		userID, err := h.uc.Authenticate(r.Context(), cookie.Value)
+		if httpjson.IsUnavailable(err) {
+			httpjson.ResponseError(w, r, err)
+			return
+		}
 		if err != nil {
 			w.WriteHeader(http.StatusUnauthorized)
 			return

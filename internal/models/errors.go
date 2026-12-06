@@ -23,4 +23,5 @@ var (
 	ErrNoteConflict         = errors.New("note was changed by someone else")
 	ErrAPITokenNotFound     = errors.New("api token not found")
 	ErrAPITokenLimit        = errors.New("too many api tokens")
+	ErrDBTimeout            = errors.New("database timeout")
 )

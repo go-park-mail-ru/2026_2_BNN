@@ -2924,12 +2924,395 @@
       ]
     },
     {
-      "collapsed": true,
+      "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
         "y": 109
+      },
+      "id": 200,
+      "panels": [],
+      "title": "Контейнеры (cAdvisor)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Доля одного ядра: 1 = 100% ядра",
+      "id": 201,
+      "title": "CPU по контейнерам",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 110
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "range": true,
+          "refId": "A",
+          "expr": "sum by (name) (rate(container_cpu_usage_seconds_total{name=~\"$container\"}[$__rate_interval]))",
+          "legendFormat": "{{name}}"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Рабочий набор (working set) контейнера",
+      "id": 202,
+      "title": "Память по контейнерам",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 110
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "range": true,
+          "refId": "A",
+          "expr": "sum by (name) (container_memory_working_set_bytes{name=~\"$container\"})",
+          "legendFormat": "{{name}}"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Байт в секунду, все интерфейсы контейнера",
+      "id": 203,
+      "title": "Сеть: входящий трафик",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 118
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "range": true,
+          "refId": "A",
+          "expr": "sum by (name) (rate(container_network_receive_bytes_total{name=~\"$container\"}[$__rate_interval]))",
+          "legendFormat": "{{name}}"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Байт в секунду, все интерфейсы контейнера",
+      "id": 204,
+      "title": "Сеть: исходящий трафик",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 118
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "range": true,
+          "refId": "A",
+          "expr": "sum by (name) (rate(container_network_transmit_bytes_total{name=~\"$container\"}[$__rate_interval]))",
+          "legendFormat": "{{name}}"
+        }
+      ]
+    },
+    {
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 126
+      },
+      "id": 210,
+      "panels": [],
+      "title": "Пул соединений БД (auth, notes)",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Занятые и свободные соединения pgxpool, линия — максимум пула",
+      "id": 211,
+      "title": "Соединения пула",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 127
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "range": true,
+          "refId": "A",
+          "expr": "db_pool_acquired_conns",
+          "legendFormat": "{{job}} занято"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "range": true,
+          "refId": "B",
+          "expr": "db_pool_idle_conns",
+          "legendFormat": "{{job}} свободно"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "range": true,
+          "refId": "C",
+          "expr": "db_pool_max_conns",
+          "legendFormat": "{{job}} максимум"
+        }
+      ]
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Сколько раз в секунду запрос ждал соединение и сколько ожиданий отменено по дедлайну",
+      "id": 212,
+      "title": "Ожидание свободного соединения",
+      "type": "timeseries",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 127
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "range": true,
+          "refId": "A",
+          "expr": "rate(db_pool_empty_acquire_total[$__rate_interval])",
+          "legendFormat": "{{job}} ждали"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "range": true,
+          "refId": "B",
+          "expr": "rate(db_pool_canceled_acquire_total[$__rate_interval])",
+          "legendFormat": "{{job}} отменено"
+        }
+      ]
+    },
+    {
+      "collapsed": true,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 135
       },
       "id": 44,
       "panels": [
@@ -3145,7 +3528,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 110
+            "y": 136
           },
           "id": 45,
           "options": {
@@ -3503,7 +3886,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 110
+            "y": 136
           },
           "id": 46,
           "options": {
@@ -3721,7 +4104,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 120
+            "y": 146
           },
           "id": 47,
           "options": {
@@ -3847,7 +4230,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 120
+            "y": 146
           },
           "id": 48,
           "options": {
@@ -3973,7 +4356,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 130
+            "y": 156
           },
           "id": 49,
           "options": {
@@ -4097,7 +4480,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 130
+            "y": 156
           },
           "id": 50,
           "options": {
@@ -4211,7 +4594,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 140
+            "y": 166
           },
           "id": 51,
           "options": {
@@ -4341,7 +4724,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 140
+            "y": 166
           },
           "id": 52,
           "options": {
@@ -4442,7 +4825,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 150
+            "y": 176
           },
           "id": 53,
           "options": {
@@ -4568,7 +4951,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 150
+            "y": 176
           },
           "id": 54,
           "options": {
@@ -4682,7 +5065,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 110
+        "y": 136
       },
       "id": 55,
       "panels": [
@@ -4768,7 +5151,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 131
+            "y": 157
           },
           "id": 56,
           "options": {
@@ -4883,7 +5266,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 141
+            "y": 167
           },
           "id": 57,
           "options": {
@@ -5023,7 +5406,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 111
+            "y": 137
           },
           "id": 58,
           "options": {
@@ -5137,7 +5520,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 111
+            "y": 137
           },
           "id": 59,
           "options": {
@@ -5311,7 +5694,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 151
+            "y": 177
           },
           "id": 60,
           "options": {
@@ -5426,7 +5809,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 151
+            "y": 177
           },
           "id": 61,
           "options": {
@@ -5567,7 +5950,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 171
+            "y": 197
           },
           "id": 62,
           "options": {
@@ -5711,7 +6094,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 171
+            "y": 197
           },
           "id": 63,
           "options": {
@@ -5838,7 +6221,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 181
+            "y": 207
           },
           "id": 64,
           "options": {
@@ -5958,7 +6341,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 181
+            "y": 207
           },
           "id": 65,
           "options": {
@@ -6087,7 +6470,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 121
+            "y": 147
           },
           "id": 66,
           "options": {
@@ -6202,7 +6585,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 121
+            "y": 147
           },
           "id": 67,
           "options": {
@@ -6342,7 +6725,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 141
+            "y": 167
           },
           "id": 68,
           "options": {
@@ -6468,7 +6851,7 @@
             "h": 10,
             "w": 8,
             "x": 0,
-            "y": 161
+            "y": 187
           },
           "id": 69,
           "options": {
@@ -6594,7 +6977,7 @@
             "h": 10,
             "w": 8,
             "x": 8,
-            "y": 161
+            "y": 187
           },
           "id": 70,
           "options": {
@@ -6745,7 +7128,7 @@
             "h": 10,
             "w": 8,
             "x": 16,
-            "y": 161
+            "y": 187
           },
           "id": 71,
           "options": {
@@ -6889,7 +7272,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 131
+            "y": 157
           },
           "id": 72,
           "options": {
@@ -6939,7 +7322,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 111
+        "y": 137
       },
       "id": 73,
       "panels": [
@@ -7035,7 +7418,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 112
+            "y": 138
           },
           "id": 74,
           "options": {
@@ -7179,7 +7562,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 122
+            "y": 148
           },
           "id": 75,
           "options": {
@@ -7391,7 +7774,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 122
+            "y": 148
           },
           "id": 76,
           "options": {
@@ -7493,7 +7876,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 112
+            "y": 138
           },
           "id": 77,
           "options": {
@@ -7624,7 +8007,7 @@
             "h": 10,
             "w": 8,
             "x": 0,
-            "y": 132
+            "y": 158
           },
           "id": 78,
           "options": {
@@ -7770,7 +8153,7 @@
             "h": 10,
             "w": 8,
             "x": 8,
-            "y": 132
+            "y": 158
           },
           "id": 79,
           "options": {
@@ -7916,7 +8299,7 @@
             "h": 10,
             "w": 8,
             "x": 16,
-            "y": 132
+            "y": 158
           },
           "id": 80,
           "options": {
@@ -7978,7 +8361,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 112
+        "y": 138
       },
       "id": 81,
       "panels": [
@@ -8044,7 +8427,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 113
+            "y": 139
           },
           "id": 82,
           "options": {
@@ -8161,7 +8544,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 123
+            "y": 149
           },
           "id": 83,
           "options": {
@@ -8359,7 +8742,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 133
+            "y": 159
           },
           "id": 84,
           "options": {
@@ -8488,7 +8871,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 123
+            "y": 149
           },
           "id": 85,
           "options": {
@@ -8590,7 +8973,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 113
+            "y": 139
           },
           "id": 86,
           "options": {
@@ -8722,7 +9105,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 133
+            "y": 159
           },
           "id": 87,
           "options": {
@@ -8784,7 +9167,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 113
+        "y": 139
       },
       "id": 88,
       "panels": [
@@ -8870,7 +9253,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 114
+            "y": 140
           },
           "id": 89,
           "options": {
@@ -9044,7 +9427,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 124
+            "y": 150
           },
           "id": 90,
           "options": {
@@ -9146,7 +9529,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 114
+            "y": 140
           },
           "id": 91,
           "options": {
@@ -9264,7 +9647,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 124
+            "y": 150
           },
           "id": 92,
           "options": {
@@ -9365,7 +9748,7 @@
             "h": 10,
             "w": 8,
             "x": 0,
-            "y": 144
+            "y": 170
           },
           "id": 93,
           "options": {
@@ -9494,7 +9877,7 @@
             "h": 10,
             "w": 8,
             "x": 8,
-            "y": 144
+            "y": 170
           },
           "id": 94,
           "options": {
@@ -9595,7 +9978,7 @@
             "h": 10,
             "w": 8,
             "x": 16,
-            "y": 144
+            "y": 170
           },
           "id": 95,
           "options": {
@@ -9776,7 +10159,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 134
+            "y": 160
           },
           "id": 96,
           "options": {
@@ -9914,7 +10297,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 134
+            "y": 160
           },
           "id": 97,
           "options": {
@@ -9978,7 +10361,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 114
+        "y": 140
       },
       "id": 98,
       "panels": [
@@ -10119,7 +10502,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 115
+            "y": 141
           },
           "id": 99,
           "options": {
@@ -10277,7 +10660,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 115
+            "y": 141
           },
           "id": 100,
           "options": {
@@ -10379,7 +10762,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 125
+            "y": 151
           },
           "id": 101,
           "options": {
@@ -10481,7 +10864,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 125
+            "y": 151
           },
           "id": 102,
           "options": {
@@ -10531,7 +10914,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 115
+        "y": 141
       },
       "id": 103,
       "panels": [
@@ -10624,7 +11007,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 116
+            "y": 142
           },
           "id": 104,
           "options": {
@@ -10763,7 +11146,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 116
+            "y": 142
           },
           "id": 105,
           "options": {
@@ -10906,7 +11289,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 126
+            "y": 152
           },
           "id": 106,
           "options": {
@@ -11036,7 +11419,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 126
+            "y": 152
           },
           "id": 107,
           "options": {
@@ -11179,7 +11562,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 136
+            "y": 162
           },
           "id": 108,
           "options": {
@@ -11296,7 +11679,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 136
+            "y": 162
           },
           "id": 109,
           "options": {
@@ -11424,7 +11807,7 @@
             "h": 10,
             "w": 8,
             "x": 0,
-            "y": 146
+            "y": 172
           },
           "id": 110,
           "options": {
@@ -11551,7 +11934,7 @@
             "h": 10,
             "w": 8,
             "x": 8,
-            "y": 146
+            "y": 172
           },
           "id": 111,
           "options": {
@@ -11693,7 +12076,7 @@
             "h": 10,
             "w": 8,
             "x": 16,
-            "y": 146
+            "y": 172
           },
           "id": 112,
           "options": {
@@ -11794,7 +12177,7 @@
             "h": 10,
             "w": 8,
             "x": 0,
-            "y": 156
+            "y": 182
           },
           "id": 113,
           "options": {
@@ -11896,7 +12279,7 @@
             "h": 10,
             "w": 8,
             "x": 16,
-            "y": 156
+            "y": 182
           },
           "id": 114,
           "options": {
@@ -12011,7 +12394,7 @@
             "h": 10,
             "w": 8,
             "x": 8,
-            "y": 156
+            "y": 182
           },
           "id": 115,
           "options": {
@@ -12060,7 +12443,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 116
+        "y": 142
       },
       "id": 116,
       "panels": [
@@ -12138,7 +12521,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 117
+            "y": 143
           },
           "id": 117,
           "options": {
@@ -12267,7 +12650,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 117
+            "y": 143
           },
           "id": 118,
           "options": {
@@ -12394,7 +12777,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 127
+            "y": 153
           },
           "id": 119,
           "options": {
@@ -12508,7 +12891,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 127
+            "y": 153
           },
           "id": 120,
           "options": {
@@ -12609,7 +12992,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 137
+            "y": 163
           },
           "id": 121,
           "options": {
@@ -12723,7 +13106,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 137
+            "y": 163
           },
           "id": 122,
           "options": {
@@ -12850,7 +13233,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 147
+            "y": 173
           },
           "id": 123,
           "options": {
@@ -12964,7 +13347,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 147
+            "y": 173
           },
           "id": 124,
           "options": {
@@ -13078,7 +13461,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 157
+            "y": 183
           },
           "id": 125,
           "options": {
@@ -13192,7 +13575,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 157
+            "y": 183
           },
           "id": 126,
           "options": {
@@ -13294,7 +13677,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 167
+            "y": 193
           },
           "id": 127,
           "options": {
@@ -13425,7 +13808,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 167
+            "y": 193
           },
           "id": 128,
           "options": {
@@ -13560,7 +13943,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 177
+            "y": 203
           },
           "id": 129,
           "options": {
@@ -13645,7 +14028,7 @@
             "h": 10,
             "w": 6,
             "x": 12,
-            "y": 177
+            "y": 203
           },
           "id": 130,
           "options": {
@@ -13722,7 +14105,7 @@
             "h": 10,
             "w": 6,
             "x": 18,
-            "y": 177
+            "y": 203
           },
           "id": 131,
           "options": {
@@ -13778,7 +14161,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 117
+        "y": 143
       },
       "id": 132,
       "panels": [
@@ -13844,7 +14227,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 118
+            "y": 144
           },
           "id": 133,
           "options": {
@@ -14002,7 +14385,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 118
+            "y": 144
           },
           "id": 134,
           "options": {
@@ -14145,7 +14528,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 128
+            "y": 154
           },
           "id": 135,
           "options": {
@@ -14248,7 +14631,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 128
+            "y": 154
           },
           "id": 136,
           "options": {
@@ -14391,7 +14774,7 @@
             "h": 10,
             "w": 8,
             "x": 0,
-            "y": 138
+            "y": 164
           },
           "id": 137,
           "options": {
@@ -14520,7 +14903,7 @@
             "h": 10,
             "w": 8,
             "x": 8,
-            "y": 138
+            "y": 164
           },
           "id": 138,
           "options": {
@@ -14637,7 +15020,7 @@
             "h": 10,
             "w": 8,
             "x": 16,
-            "y": 138
+            "y": 164
           },
           "id": 139,
           "options": {
@@ -14766,7 +15149,7 @@
             "h": 10,
             "w": 8,
             "x": 0,
-            "y": 148
+            "y": 174
           },
           "id": 140,
           "options": {
@@ -14886,7 +15269,7 @@
             "h": 10,
             "w": 8,
             "x": 8,
-            "y": 148
+            "y": 174
           },
           "id": 141,
           "options": {
@@ -15008,7 +15391,7 @@
             "h": 10,
             "w": 8,
             "x": 16,
-            "y": 148
+            "y": 174
           },
           "id": 142,
           "options": {
@@ -15073,7 +15456,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 118
+        "y": 144
       },
       "id": 143,
       "panels": [
@@ -15151,7 +15534,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 119
+            "y": 145
           },
           "id": 144,
           "options": {
@@ -15309,7 +15692,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 129
+            "y": 155
           },
           "id": 145,
           "options": {
@@ -15437,7 +15820,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 139
+            "y": 165
           },
           "id": 146,
           "options": {
@@ -15595,7 +15978,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 149
+            "y": 175
           },
           "id": 147,
           "options": {
@@ -15737,7 +16120,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 129
+            "y": 155
           },
           "id": 148,
           "options": {
@@ -15942,7 +16325,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 139
+            "y": 165
           },
           "id": 149,
           "options": {
@@ -16162,7 +16545,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 149
+            "y": 175
           },
           "id": 150,
           "options": {
@@ -16292,7 +16675,7 @@
             "h": 10,
             "w": 8,
             "x": 8,
-            "y": 159
+            "y": 185
           },
           "id": 151,
           "options": {
@@ -16422,7 +16805,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 119
+            "y": 145
           },
           "id": 152,
           "options": {
@@ -16523,7 +16906,7 @@
             "h": 10,
             "w": 8,
             "x": 16,
-            "y": 159
+            "y": 185
           },
           "id": 153,
           "options": {
@@ -16665,7 +17048,7 @@
             "h": 10,
             "w": 8,
             "x": 0,
-            "y": 159
+            "y": 185
           },
           "id": 154,
           "options": {
@@ -16782,7 +17165,7 @@
             "h": 10,
             "w": 8,
             "x": 0,
-            "y": 169
+            "y": 195
           },
           "id": 155,
           "options": {
@@ -16941,7 +17324,7 @@
             "h": 10,
             "w": 8,
             "x": 8,
-            "y": 169
+            "y": 195
           },
           "id": 156,
           "options": {
@@ -17107,7 +17490,7 @@
             "h": 10,
             "w": 8,
             "x": 16,
-            "y": 169
+            "y": 195
           },
           "id": 157,
           "options": {
@@ -17169,7 +17552,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 119
+        "y": 145
       },
       "id": 158,
       "panels": [
@@ -17238,7 +17621,7 @@
             "h": 10,
             "w": 12,
             "x": 0,
-            "y": 120
+            "y": 146
           },
           "id": 159,
           "options": {
@@ -17339,7 +17722,7 @@
             "h": 10,
             "w": 12,
             "x": 12,
-            "y": 120
+            "y": 146
           },
           "id": 160,
           "options": {
@@ -17487,7 +17870,7 @@
             "h": 10,
             "w": 10,
             "x": 0,
-            "y": 130
+            "y": 156
           },
           "id": 161,
           "options": {
@@ -17660,7 +18043,7 @@
             "h": 10,
             "w": 10,
             "x": 10,
-            "y": 130
+            "y": 156
           },
           "id": 162,
           "options": {
@@ -17749,7 +18132,7 @@
             "h": 10,
             "w": 4,
             "x": 20,
-            "y": 130
+            "y": 156
           },
           "id": 163,
           "options": {
@@ -17814,5 +18197,37 @@
       "title": "Железо подробно: сам node_exporter",
       "type": "row"
     }
-  ]
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "container",
+        "label": "Контейнер",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(container_memory_working_set_bytes{name!=\"\"}, name)",
+          "refId": "container"
+        },
+        "definition": "label_values(container_memory_working_set_bytes{name!=\"\"}, name)",
+        "refresh": 2,
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".+",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1
+      }
+    ]
+  }
 }

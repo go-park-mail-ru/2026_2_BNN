@@ -48,6 +48,9 @@ const (
 	metricsAddr        = ":9101"
 )
 
+// Общее время на запрос к API, включая ожидание соединения из пула в сервисах.
+const requestTimeout = 5 * time.Second
+
 func main() {
 	if err := godotenv.Load(".env"); err != nil {
 		slog.Warn("No .env file found, using system environment variables", "error", err)
@@ -108,6 +111,7 @@ func main() {
 	router.Use(middleware.Recovery)
 
 	apiRouter := router.PathPrefix("/api").Subrouter()
+	apiRouter.Use(middleware.RequestTimeout(requestTimeout))
 	apiRouter.Use(authHandler.Middleware)
 	apiRouter.Use(middleware.MaxBytesMiddleware(MaxRequestSize20MB))
 

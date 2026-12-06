@@ -5,6 +5,7 @@ import (
 	"log/slog"
 
 	"bnn/internal/models"
+	"bnn/internal/pkg/database"
 
 	"github.com/samber/lo"
 	"google.golang.org/grpc/codes"
@@ -39,11 +40,17 @@ var knownErrors = []knownError{
 	{models.ErrNoteConflict, codes.Aborted},
 	{models.ErrAPITokenNotFound, codes.NotFound},
 	{models.ErrAPITokenLimit, codes.ResourceExhausted},
+	{models.ErrDBTimeout, codes.Unavailable},
 }
 
 func ToStatus(err error) error {
 	if err == nil {
 		return nil
+	}
+
+	if database.IsTimeout(err) {
+		slog.Warn("Database timeout", "error", err)
+		err = models.ErrDBTimeout
 	}
 
 	known, ok := lo.Find(knownErrors, func(k knownError) bool {

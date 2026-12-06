@@ -41,6 +41,9 @@ const (
 	defaultAuthAddr = "localhost:9001"
 )
 
+// Размер пула БД. Транзакции заметок, тегов и вложений. Отдельно от пула одно соединение LISTEN.
+const dbMaxConns = 10
+
 func main() {
 	if err := godotenv.Load(".env"); err != nil {
 		slog.Warn("No .env file found, using system environment variables", "error", err)
@@ -51,7 +54,7 @@ func main() {
 	log := logger.New()
 	slog.SetDefault(log)
 
-	db, err := database.NewPool(ctx, env.Must("DATABASE_URL"), log)
+	db, err := database.NewPool(ctx, env.Must("DATABASE_URL"), dbMaxConns, log)
 	if err != nil {
 		slog.ErrorContext(ctx, "Failed to connect to database", "error", err)
 		os.Exit(1)
@@ -85,6 +88,7 @@ func main() {
 	}
 
 	grpcMetrics := metrics.NewGRPC(prometheus.DefaultRegisterer)
+	metrics.RegisterPool(prometheus.DefaultRegisterer, db)
 	server := grpcutil.NewServer(grpcMetrics)
 
 	notesUC := notesUsecase.NewUsecase(notesRepo.NewRepo(db), authService)

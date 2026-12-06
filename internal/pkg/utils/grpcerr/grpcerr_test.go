@@ -7,6 +7,7 @@ import (
 
 	"bnn/internal/models"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/assert"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -32,6 +33,8 @@ func TestToStatus(t *testing.T) {
 		{name: "nil", err: nil, expected: codes.OK},
 		{name: "wrapped", err: fmt.Errorf("%w: title too long", models.ErrValidation), expected: codes.InvalidArgument},
 		{name: "unknown", err: errors.New("db is down"), expected: codes.Internal},
+		{name: "statement timeout", err: fmt.Errorf("read note: %w", &pgconn.PgError{Code: "57014"}), expected: codes.Unavailable},
+		{name: "lock timeout", err: &pgconn.PgError{Code: "55P03"}, expected: codes.Unavailable},
 	}
 
 	for _, tt := range tests {

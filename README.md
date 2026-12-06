@@ -12,6 +12,7 @@ cmd/main/          точка входа, роутинг
 internal/models/   структуры данных
 internal/pkg/      auth, notes, ctxutil, httpjson, middleware
 migrations/        миграции БД
+postgres/          конфиги PostgreSQL, роли, проверки, см. postgres/README.md
 postman/           коллекция запросов
 nginx.conf         конфиг nginx
 Makefile           тесты, покрытие, генерация моков

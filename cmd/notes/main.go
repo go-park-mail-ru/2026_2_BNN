@@ -60,7 +60,7 @@ func main() {
 	defer db.Close()
 
 	authAddr := lo.CoalesceOrEmpty(os.Getenv("AUTH_GRPC_ADDR"), defaultAuthAddr)
-	authConn, err := grpcutil.NewClient(authAddr)
+	authConn, err := grpcutil.NewMTLSClient(authAddr, "auth")
 	if err != nil {
 		slog.ErrorContext(ctx, "Failed to connect to auth service", "error", err)
 		os.Exit(1)
@@ -92,7 +92,11 @@ func main() {
 	}
 
 	grpcMetrics := metrics.NewGRPC(prometheus.DefaultRegisterer)
-	server := grpcutil.NewServer(grpcMetrics)
+	server, err := grpcutil.NewMTLSServer(grpcMetrics)
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to configure gRPC mTLS", "error", err)
+		os.Exit(1)
+	}
 
 	notesUC, err := notesUsecase.NewUsecaseWithInvites(
 		notesRepo.NewRepo(db), authService,

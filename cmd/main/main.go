@@ -57,14 +57,20 @@ func main() {
 	baseLogger := logger.New()
 	slog.SetDefault(baseLogger)
 
-	authConn, err := grpcutil.NewClient(lo.CoalesceOrEmpty(os.Getenv("AUTH_GRPC_ADDR"), defaultAuthAddr))
+	authConn, err := grpcutil.NewMTLSClient(
+		lo.CoalesceOrEmpty(os.Getenv("AUTH_GRPC_ADDR"), defaultAuthAddr),
+		"auth",
+	)
 	if err != nil {
 		slog.ErrorContext(ctx, "Failed to create auth client", "error", err)
 		os.Exit(1)
 	}
 	defer authConn.Close()
 
-	notesConn, err := grpcutil.NewClient(lo.CoalesceOrEmpty(os.Getenv("NOTES_GRPC_ADDR"), defaultNotesAddr))
+	notesConn, err := grpcutil.NewMTLSClient(
+		lo.CoalesceOrEmpty(os.Getenv("NOTES_GRPC_ADDR"), defaultNotesAddr),
+		"notes",
+	)
 	if err != nil {
 		slog.ErrorContext(ctx, "Failed to create notes client", "error", err)
 		os.Exit(1)

@@ -74,7 +74,11 @@ func main() {
 	uc := authUsecase.NewUsecase(authRepo.NewRepo(db), avatarStorage, githubRepo, env.Must("JWT_SECRET"))
 
 	grpcMetrics := metrics.NewGRPC(prometheus.DefaultRegisterer)
-	server := grpcutil.NewServer(grpcMetrics)
+	server, err := grpcutil.NewMTLSServer(grpcMetrics)
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to configure gRPC mTLS", "error", err)
+		os.Exit(1)
+	}
 	authGen.RegisterAuthServer(server, authGrpc.NewHandler(uc))
 
 	metricsServer := metrics.NewServer(metricsAddr)

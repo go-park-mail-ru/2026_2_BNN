@@ -58,11 +58,12 @@ services:
       s3:
         condition: service_started
     volumes:
-      - ./certs:/certs:ro
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/auth:/certs/identity:ro
     environment:
       GRPC_TLS_CA: /certs/ca.crt
-      GRPC_TLS_CERT: /certs/service.crt
-      GRPC_TLS_KEY: /certs/service.key
+      GRPC_TLS_CERT: /certs/identity/tls.crt
+      GRPC_TLS_KEY: /certs/identity/tls.key
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is not set}
       S3_ENDPOINT: s3:9000
@@ -87,11 +88,12 @@ services:
       s3:
         condition: service_started
     volumes:
-      - ./certs:/certs:ro
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/notes:/certs/identity:ro
     environment:
       GRPC_TLS_CA: /certs/ca.crt
-      GRPC_TLS_CERT: /certs/service.crt
-      GRPC_TLS_KEY: /certs/service.key
+      GRPC_TLS_CERT: /certs/identity/tls.crt
+      GRPC_TLS_KEY: /certs/identity/tls.key
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
       AUTH_GRPC_ADDR: auth:9001
       S3_ENDPOINT: s3:9000
@@ -118,11 +120,12 @@ services:
     ports:
       - "127.0.0.1:5458:5458"
     volumes:
-      - ./certs:/certs:ro
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/backend:/certs/identity:ro
     environment:
       GRPC_TLS_CA: /certs/ca.crt
-      GRPC_TLS_CERT: /certs/service.crt
-      GRPC_TLS_KEY: /certs/service.key
+      GRPC_TLS_CERT: /certs/identity/tls.crt
+      GRPC_TLS_KEY: /certs/identity/tls.key
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:?FRONTEND_ORIGIN is not set}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       AUTH_GRPC_ADDR: auth:9001

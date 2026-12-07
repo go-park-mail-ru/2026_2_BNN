@@ -22,8 +22,11 @@ import (
 
 const maxMessageSize = 20 << 20
 
-func NewServer(grpcMetrics metrics.GRPC) *grpc.Server {
-	return grpc.NewServer(
+func NewServer(
+	grpcMetrics metrics.GRPC,
+	extraOptions ...grpc.ServerOption,
+) *grpc.Server {
+	options := []grpc.ServerOption{
 		grpc.MaxRecvMsgSize(maxMessageSize),
 		grpc.MaxSendMsgSize(maxMessageSize),
 		grpc.ChainUnaryInterceptor(
@@ -31,7 +34,11 @@ func NewServer(grpcMetrics metrics.GRPC) *grpc.Server {
 			metricsInterceptor(grpcMetrics),
 			recoveryInterceptor,
 		),
-	)
+	}
+
+	options = append(options, extraOptions...)
+
+	return grpc.NewServer(options...)
 }
 
 func NewClient(addr string) (*grpc.ClientConn, error) {

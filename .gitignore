@@ -41,6 +41,7 @@ cookies_owner.txt
 postman/
 
 certs/
+pki/
 
 output/
 tmp/

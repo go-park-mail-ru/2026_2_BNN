@@ -41,3 +41,8 @@ cookies_owner.txt
 postman/
 
 certs/
+
+output/
+tmp/
+
+rk-preparation.md

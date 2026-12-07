@@ -132,6 +132,21 @@ func (mr *MockUsecaseMockRecorder) CreateNote(ctx, userID, req any) *gomock.Call
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateNote", reflect.TypeOf((*MockUsecase)(nil).CreateNote), ctx, userID, req)
 }
 
+// DeleteHeader mocks base method.
+func (m *MockUsecase) DeleteHeader(ctx context.Context, userID, noteID uuid.UUID) (models.Note, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteHeader", ctx, userID, noteID)
+	ret0, _ := ret[0].(models.Note)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DeleteHeader indicates an expected call of DeleteHeader.
+func (mr *MockUsecaseMockRecorder) DeleteHeader(ctx, userID, noteID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteHeader", reflect.TypeOf((*MockUsecase)(nil).DeleteHeader), ctx, userID, noteID)
+}
+
 // DeleteNote mocks base method.
 func (m *MockUsecase) DeleteNote(ctx context.Context, userID, noteID uuid.UUID) error {
 	m.ctrl.T.Helper()
@@ -350,6 +365,21 @@ func (m *MockUsecase) SetChecklistItem(ctx context.Context, userID, noteID, bloc
 func (mr *MockUsecaseMockRecorder) SetChecklistItem(ctx, userID, noteID, blockID, checked any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetChecklistItem", reflect.TypeOf((*MockUsecase)(nil).SetChecklistItem), ctx, userID, noteID, blockID, checked)
+}
+
+// UpdateHeader mocks base method.
+func (m *MockUsecase) UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, data []byte, contentType string) (models.Note, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateHeader", ctx, userID, noteID, data, contentType)
+	ret0, _ := ret[0].(models.Note)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateHeader indicates an expected call of UpdateHeader.
+func (mr *MockUsecaseMockRecorder) UpdateHeader(ctx, userID, noteID, data, contentType any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateHeader", reflect.TypeOf((*MockUsecase)(nil).UpdateHeader), ctx, userID, noteID, data, contentType)
 }
 
 // UpdateNote mocks base method.
@@ -757,6 +787,21 @@ func (mr *MockRepoMockRecorder) UpdateBlock(ctx, noteID, block, userID any) *gom
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateBlock", reflect.TypeOf((*MockRepo)(nil).UpdateBlock), ctx, noteID, block, userID)
 }
 
+// UpdateHeader mocks base method.
+func (m *MockRepo) UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, header string) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateHeader", ctx, userID, noteID, header)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateHeader indicates an expected call of UpdateHeader.
+func (mr *MockRepoMockRecorder) UpdateHeader(ctx, userID, noteID, header any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateHeader", reflect.TypeOf((*MockRepo)(nil).UpdateHeader), ctx, userID, noteID, header)
+}
+
 // UpdateNote mocks base method.
 func (m *MockRepo) UpdateNote(ctx context.Context, note models.Note, blocks []models.Block, deletedBlockIDs []uuid.UUID, expectedUpdatedAt *time.Time, expectedVersion int64, userID uuid.UUID) error {
 	m.ctrl.T.Helper()
@@ -769,4 +814,71 @@ func (m *MockRepo) UpdateNote(ctx context.Context, note models.Note, blocks []mo
 func (mr *MockRepoMockRecorder) UpdateNote(ctx, note, blocks, deletedBlockIDs, expectedUpdatedAt, expectedVersion, userID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateNote", reflect.TypeOf((*MockRepo)(nil).UpdateNote), ctx, note, blocks, deletedBlockIDs, expectedUpdatedAt, expectedVersion, userID)
+}
+
+// MockFileStorage is a mock of FileStorage interface.
+type MockFileStorage struct {
+	ctrl     *gomock.Controller
+	recorder *MockFileStorageMockRecorder
+	isgomock struct{}
+}
+
+// MockFileStorageMockRecorder is the mock recorder for MockFileStorage.
+type MockFileStorageMockRecorder struct {
+	mock *MockFileStorage
+}
+
+// NewMockFileStorage creates a new mock instance.
+func NewMockFileStorage(ctrl *gomock.Controller) *MockFileStorage {
+	mock := &MockFileStorage{ctrl: ctrl}
+	mock.recorder = &MockFileStorageMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockFileStorage) EXPECT() *MockFileStorageMockRecorder {
+	return m.recorder
+}
+
+// DeleteFile mocks base method.
+func (m *MockFileStorage) DeleteFile(ctx context.Context, key string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteFile", ctx, key)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteFile indicates an expected call of DeleteFile.
+func (mr *MockFileStorageMockRecorder) DeleteFile(ctx, key any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteFile", reflect.TypeOf((*MockFileStorage)(nil).DeleteFile), ctx, key)
+}
+
+// PublicPath mocks base method.
+func (m *MockFileStorage) PublicPath(key string) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PublicPath", key)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PublicPath indicates an expected call of PublicPath.
+func (mr *MockFileStorageMockRecorder) PublicPath(key any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PublicPath", reflect.TypeOf((*MockFileStorage)(nil).PublicPath), key)
+}
+
+// PutFile mocks base method.
+func (m *MockFileStorage) PutFile(ctx context.Context, key string, data []byte, contentType string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PutFile", ctx, key, data, contentType)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PutFile indicates an expected call of PutFile.
+func (mr *MockFileStorageMockRecorder) PutFile(ctx, key, data, contentType any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PutFile", reflect.TypeOf((*MockFileStorage)(nil).PutFile), ctx, key, data, contentType)
 }

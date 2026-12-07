@@ -159,7 +159,7 @@ func TestRevocationWinsBeforeBlockedWrite(t *testing.T) {
 	require.NoError(t, err)
 	tx, err := pool.Begin(ctx)
 	require.NoError(t, err)
-	defer tx.Rollback(context.Background())
+	defer func() { _ = tx.Rollback(context.Background()) }()
 	_, err = tx.Exec(ctx, "SELECT id FROM notes WHERE id=$1 FOR UPDATE", id)
 	require.NoError(t, err)
 	_, err = tx.Exec(ctx, "DELETE FROM note_collaborators WHERE note_id=$1 AND user_id=$2", id, editor)

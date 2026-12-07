@@ -1,0 +1,90 @@
+package usecase
+
+import (
+	"context"
+	"errors"
+	"path"
+
+	"bnn/internal/models"
+	"bnn/internal/pkg/notes"
+
+	uuid "github.com/satori/go.uuid"
+)
+
+var allowedHeaderTypes = map[string]string{
+	"image/jpeg": ".jpg",
+	"image/png":  ".png",
+	"image/webp": ".webp",
+}
+
+var errHeadersUnconfigured = errors.New("note headers storage is not configured")
+
+func (u *Usecase) SetHeaderStorage(storage notes.FileStorage) {
+	u.headers = storage
+}
+
+func (u *Usecase) UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, data []byte, contentType string) (models.Note, error) {
+	if u.headers == nil {
+		return models.Note{}, errHeadersUnconfigured
+	}
+	ext, ok := allowedHeaderTypes[contentType]
+	if !ok {
+		return models.Note{}, models.ErrUnsupportedFileType
+	}
+	if err := u.checkCanEdit(ctx, userID, noteID); err != nil {
+		return models.Note{}, err
+	}
+
+	key := uuid.NewV4().String() + ext
+	header, err := u.headers.PublicPath(key)
+	if err != nil {
+		return models.Note{}, err
+	}
+	if err := u.headers.PutFile(ctx, key, data, contentType); err != nil {
+		return models.Note{}, err
+	}
+
+	oldHeader, err := u.repo.UpdateHeader(ctx, userID, noteID, header)
+	if err != nil {
+		_ = u.headers.DeleteFile(ctx, key)
+		return models.Note{}, err
+	}
+	u.deleteHeaderFile(ctx, oldHeader)
+
+	return u.GetNote(ctx, userID, noteID)
+}
+
+func (u *Usecase) DeleteHeader(ctx context.Context, userID, noteID uuid.UUID) (models.Note, error) {
+	if u.headers == nil {
+		return models.Note{}, errHeadersUnconfigured
+	}
+	if err := u.checkCanEdit(ctx, userID, noteID); err != nil {
+		return models.Note{}, err
+	}
+
+	oldHeader, err := u.repo.UpdateHeader(ctx, userID, noteID, "")
+	if err != nil {
+		return models.Note{}, err
+	}
+	u.deleteHeaderFile(ctx, oldHeader)
+
+	return u.GetNote(ctx, userID, noteID)
+}
+
+func (u *Usecase) checkCanEdit(ctx context.Context, userID, noteID uuid.UUID) error {
+	role, err := u.CheckAccess(ctx, userID, noteID)
+	if err != nil {
+		return err
+	}
+	if role != RoleOwner && role != RoleEditor {
+		return models.ErrForbidden
+	}
+	return nil
+}
+
+func (u *Usecase) deleteHeaderFile(ctx context.Context, header string) {
+	if header == "" {
+		return
+	}
+	_ = u.headers.DeleteFile(ctx, path.Base(header))
+}

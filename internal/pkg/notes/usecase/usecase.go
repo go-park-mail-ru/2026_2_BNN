@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -17,9 +16,8 @@ import (
 )
 
 const (
-	maxTitleLength  = 255
-	maxHeaderLength = 500
-	maxIconLength   = 16
+	maxTitleLength = 255
+	maxIconLength  = 16
 
 	zeroWidthJoiner   = '\u200d'
 	variationSelector = '\ufe0f'
@@ -42,6 +40,7 @@ const (
 
 type Usecase struct {
 	invites    *inviteConfig
+	headers    notes.FileStorage
 	repo       notes.Repo
 	authClient AuthClient
 }
@@ -65,7 +64,7 @@ func (u *Usecase) GetNotes(ctx context.Context, userID uuid.UUID, limit, offset 
 }
 
 func (u *Usecase) CreateNote(ctx context.Context, userID uuid.UUID, req notes.CreateNoteRequest) (models.Note, error) {
-	if err := validateTitle(req.Title, req.Header, req.Icon); err != nil {
+	if err := validateTitle(req.Title, req.Icon); err != nil {
 		return models.Note{}, err
 	}
 	if req.ParentNoteID != nil {
@@ -90,9 +89,6 @@ func (u *Usecase) CreateNote(ctx context.Context, userID uuid.UUID, req notes.Cr
 		CreatedAt:    now,
 		UpdatedAt:    now,
 	}
-	if req.Header != nil {
-		note.Header = *req.Header
-	}
 	if req.Icon != nil {
 		note.Icon = *req.Icon
 	}
@@ -104,7 +100,7 @@ func (u *Usecase) CreateNote(ctx context.Context, userID uuid.UUID, req notes.Cr
 }
 
 func (u *Usecase) UpdateNote(ctx context.Context, userID, noteID uuid.UUID, req notes.UpdateNoteRequest) (models.Note, error) {
-	if err := validateTitle(req.Title, req.Header, req.Icon); err != nil {
+	if err := validateTitle(req.Title, req.Icon); err != nil {
 		return models.Note{}, err
 	}
 	role, err := u.CheckAccess(ctx, userID, noteID)
@@ -133,9 +129,6 @@ func (u *Usecase) UpdateNote(ctx context.Context, userID, noteID uuid.UUID, req 
 
 	note.Title = req.Title
 	note.UpdatedAt = time.Now().UTC().Truncate(time.Microsecond)
-	if req.Header != nil {
-		note.Header = *req.Header
-	}
 	if req.Icon != nil {
 		note.Icon = *req.Icon
 	}
@@ -241,29 +234,14 @@ func (u *Usecase) GetFavorites(ctx context.Context, userID uuid.UUID) ([]models.
 	return u.repo.ReadFavorites(ctx, userID)
 }
 
-func validateTitle(title string, header, icon *string) error {
+func validateTitle(title string, icon *string) error {
 	if utf8.RuneCountInString(title) > maxTitleLength {
 		return fmt.Errorf("%w: title too long", models.ErrValidation)
-	}
-	if header != nil {
-		if err := validateHeader(*header); err != nil {
-			return err
-		}
 	}
 	if icon != nil {
 		if err := validateIcon(*icon); err != nil {
 			return err
 		}
-	}
-	return nil
-}
-
-func validateHeader(header string) error {
-	if utf8.RuneCountInString(header) > maxHeaderLength {
-		return fmt.Errorf("%w: header too long", models.ErrValidation)
-	}
-	if strings.ContainsFunc(header, unicode.IsControl) {
-		return fmt.Errorf("%w: header has control characters", models.ErrValidation)
 	}
 	return nil
 }

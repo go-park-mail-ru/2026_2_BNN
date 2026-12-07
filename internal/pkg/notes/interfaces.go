@@ -24,6 +24,8 @@ type Usecase interface {
 	GetNotes(ctx context.Context, userID uuid.UUID, limit, offset int64) ([]models.Note, error)
 	CreateNote(ctx context.Context, userID uuid.UUID, req CreateNoteRequest) (models.Note, error)
 	UpdateNote(ctx context.Context, userID, noteID uuid.UUID, req UpdateNoteRequest) (models.Note, error)
+	UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, data []byte, contentType string) (models.Note, error)
+	DeleteHeader(ctx context.Context, userID, noteID uuid.UUID) (models.Note, error)
 	DeleteNote(ctx context.Context, userID, noteID uuid.UUID) error
 	AddFavorite(ctx context.Context, userID, noteID uuid.UUID) error
 	RemoveFavorite(ctx context.Context, userID, noteID uuid.UUID) error
@@ -63,6 +65,7 @@ type Repo interface {
 	ReadFavorites(ctx context.Context, userID uuid.UUID) ([]models.Note, error)
 
 	GetNoteUpdatedAt(ctx context.Context, noteID uuid.UUID) (time.Time, error)
+	UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, header string) (string, error)
 
 	AddCollaborator(ctx context.Context, noteID, userID uuid.UUID, role string) error
 	RemoveCollaborator(ctx context.Context, noteID, userID uuid.UUID) error
@@ -72,17 +75,21 @@ type Repo interface {
 	UpdateBlock(ctx context.Context, noteID uuid.UUID, block models.Block, userID uuid.UUID) error
 }
 
+type FileStorage interface {
+	PutFile(ctx context.Context, key string, data []byte, contentType string) error
+	DeleteFile(ctx context.Context, key string) error
+	PublicPath(key string) (string, error)
+}
+
 type CreateNoteRequest struct {
 	Title        string
 	ParentNoteID *uuid.UUID
-	Header       *string
 	Icon         *string
 }
 
 type UpdateNoteRequest struct {
 	ExpectedVersion int64
 	Title           string
-	Header          *string
 	Icon            *string
 	Blocks          []BlockInput
 	TagIDs          []uuid.UUID

@@ -1,10 +1,14 @@
 package ws
 
+//go:generate go tool easyjson -all protocol.go
+
 import (
-	"bnn/internal/models"
 	"encoding/json"
-	uuid "github.com/satori/go.uuid"
 	"time"
+
+	"bnn/internal/models"
+
+	uuid "github.com/satori/go.uuid"
 )
 
 const (

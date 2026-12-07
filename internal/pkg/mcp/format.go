@@ -1,5 +1,7 @@
 package mcp
 
+//go:generate go tool easyjson -all format.go
+
 import (
 	"encoding/json"
 	"strconv"

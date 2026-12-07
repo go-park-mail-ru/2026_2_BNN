@@ -549,6 +549,68 @@ paths:
         '404':
           description: Заметки нет или она чужая
 
+  /notes/{id}/header:
+    parameters:
+      - $ref: '#/components/parameters/NoteID'
+    put:
+      tags: [notes]
+      operationId: UpdateHeader
+      summary: Загрузить шапку заметки
+      description: Файл до 5 МБ, форматы jpeg, png, webp. Старая шапка удаляется. Доступно владельцу и редактору.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [header]
+              properties:
+                header:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Шапка обновлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: Нет файла в поле header или id не UUID
+        '401':
+          description: Нет куки или она истекла
+        '403':
+          description: Forbidden
+        '404':
+          description: Заметки нет или она чужая
+        '413':
+          description: Файл больше 5 МБ
+        '415':
+          description: Формат не jpeg, png или webp
+    delete:
+      tags: [notes]
+      operationId: DeleteHeader
+      summary: Убрать шапку заметки
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Шапка удалена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: id не UUID
+        '401':
+          description: Нет куки или она истекла
+        '403':
+          description: Forbidden
+        '404':
+          description: Заметки нет или она чужая
+
   /notes/{id}/favorite:
     parameters:
       - $ref: '#/components/parameters/NoteID'
@@ -1362,10 +1424,11 @@ components:
           example: Моя заметка
         header:
           type: string
-          description: Нет в ответе, если пустой
+          description: Путь к картинке шапки, например /headers/<uuid>.webp. Нет в ответе, если пустой
+          example: /headers/8e1d4c2a-6b3f-4f0e-9a1d-2c7e5b8f1a30.webp
         icon:
           type: string
-          description: Нет в ответе, если пустой
+          description: Эмодзи. Нет в ответе, если пустой
         blocks:
           type: array
           description: Только в ответах на одну заметку, в списке нет
@@ -1423,8 +1486,6 @@ components:
           type: string
           format: uuid
           description: Если заметка вложенная
-        header:
-          type: string
         icon:
           type: string
 
@@ -1441,8 +1502,6 @@ components:
           type: string
           maxLength: 255
           example: Новая заметка
-        header:
-          type: string
         icon:
           type: string
         blocks:

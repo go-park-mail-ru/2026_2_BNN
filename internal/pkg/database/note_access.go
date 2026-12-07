@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"bnn/internal/models"
+
 	"github.com/jackc/pgx/v5"
 	uuid "github.com/satori/go.uuid"
 )

@@ -117,12 +117,18 @@ services:
         condition: service_started
       notes:
         condition: service_started
+      gotenberg:
+        condition: service_healthy
     ports:
       - "127.0.0.1:5458:5458"
     volumes:
       - ./certs/ca.crt:/certs/ca.crt:ro
       - ./certs/backend:/certs/identity:ro
+    networks:
+      - default
+      - pdf
     environment:
+      GOTENBERG_URL: http://gotenberg:3000
       GRPC_TLS_CA: /certs/ca.crt
       GRPC_TLS_CERT: /certs/identity/tls.crt
       GRPC_TLS_KEY: /certs/identity/tls.key
@@ -196,8 +202,42 @@ services:
       - /etc/letsencrypt:/etc/letsencrypt:ro
     restart: unless-stopped
 
+  gotenberg:
+    image: gotenberg/gotenberg@sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    command:
+      - gotenberg
+      - --api-timeout=25s
+      - --api-body-limit=32MB
+      - --api-disable-download-from=true
+      - --chromium-disable-javascript=true
+      - --chromium-max-concurrency=1
+      - --chromium-max-queue-size=2
+      - --chromium-allow-file-access-from-files=true
+      - --chromium-allow-list=^file:///tmp/
+      - --libreoffice-disable-routes=true
+      - --pdfengines-disable-routes=true
+    networks:
+      - pdf
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - --fail
+        - --silent
+        - http://localhost:3000/health
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+
 volumes:
   postgres-data:
   s3-data:
   prometheus-data:
   grafana-data:
+
+networks:
+  default: {}
+  pdf:
+    internal: true

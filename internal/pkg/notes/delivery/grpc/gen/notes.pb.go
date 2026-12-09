@@ -506,6 +506,7 @@ type CreateNoteRequest struct {
 	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
 	ParentNoteId  *string                `protobuf:"bytes,3,opt,name=parent_note_id,json=parentNoteId,proto3,oneof" json:"parent_note_id,omitempty"`
 	Icon          *string                `protobuf:"bytes,5,opt,name=icon,proto3,oneof" json:"icon,omitempty"`
+	InitialBlocks [][]byte               `protobuf:"bytes,6,rep,name=initial_blocks,json=initialBlocks,proto3" json:"initial_blocks,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -566,6 +567,13 @@ func (x *CreateNoteRequest) GetIcon() string {
 		return *x.Icon
 	}
 	return ""
+}
+
+func (x *CreateNoteRequest) GetInitialBlocks() [][]byte {
+	if x != nil {
+		return x.InitialBlocks
+	}
+	return nil
 }
 
 type UpdateNoteRequest struct {
@@ -2338,12 +2346,13 @@ const file_proto_notes_proto_rawDesc = "" +
 	"\x0fGetNotesRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x03R\x05limit\x12\x16\n" +
-	"\x06offset\x18\x03 \x01(\x03R\x06offset\"\xb0\x01\n" +
+	"\x06offset\x18\x03 \x01(\x03R\x06offset\"\xd7\x01\n" +
 	"\x11CreateNoteRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12)\n" +
 	"\x0eparent_note_id\x18\x03 \x01(\tH\x00R\fparentNoteId\x88\x01\x01\x12\x17\n" +
-	"\x04icon\x18\x05 \x01(\tH\x01R\x04icon\x88\x01\x01B\x11\n" +
+	"\x04icon\x18\x05 \x01(\tH\x01R\x04icon\x88\x01\x01\x12%\n" +
+	"\x0einitial_blocks\x18\x06 \x03(\fR\rinitialBlocksB\x11\n" +
 	"\x0f_parent_note_idB\a\n" +
 	"\x05_iconJ\x04\b\x04\x10\x05R\x06header\"\xd5\x02\n" +
 	"\x11UpdateNoteRequest\x12\x17\n" +

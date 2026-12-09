@@ -14,6 +14,9 @@ import (
 	uuid "github.com/satori/go.uuid"
 )
 
+//go:embed queries/insert_initial_block.sql
+var insertInitialBlockQuery string
+
 //go:embed queries/read_note.sql
 var readNoteQuery string
 
@@ -149,24 +152,50 @@ func (r *Repo) ReadBlocks(ctx context.Context, noteID uuid.UUID) ([]models.Block
 }
 
 func (r *Repo) CreateNote(ctx context.Context, note models.Note, blocks []models.Block) error {
-	if note.ParentNoteID == nil {
-		return r.insertNote(ctx, note, blocks)
+	if note.ParentNoteID == nil && len(blocks) == 0 {
+		return r.insertNote(ctx, note, nil)
 	}
+
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if err := database.LockNoteForEdit(ctx, tx, *note.ParentNoteID, note.CreatedBy); err != nil {
-		return err
+
+	if note.ParentNoteID != nil {
+		if err := database.LockNoteForEdit(ctx, tx, *note.ParentNoteID, note.CreatedBy); err != nil {
+			return err
+		}
 	}
+
 	if err := NewRepo(tx).insertNote(ctx, note, blocks); err != nil {
 		return err
 	}
-	if err := database.RecordNoteEdit(ctx, tx, *note.ParentNoteID, note.CreatedBy); err != nil {
+
+	versions := make([]int64, len(blocks))
+	for i, block := range blocks {
+		err := tx.QueryRow(ctx, insertInitialBlockQuery,
+			block.ID, note.ID, block.Content, block.CreatedAt, block.UpdatedAt,
+		).Scan(&versions[i])
+		if err != nil {
+			return fmt.Errorf("insert initial block %s: %w", block.ID, err)
+		}
+	}
+
+	if note.ParentNoteID != nil {
+		if err := database.RecordNoteEdit(ctx, tx, *note.ParentNoteID, note.CreatedBy); err != nil {
+			return err
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
-	return tx.Commit(ctx)
+
+	for i, version := range versions {
+		blocks[i].Version = version
+	}
+	return nil
 }
 
 func (r *Repo) insertNote(ctx context.Context, note models.Note, blocks []models.Block) error {

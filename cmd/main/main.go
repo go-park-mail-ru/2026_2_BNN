@@ -135,6 +135,11 @@ func main() {
 	apiRouter.Use(authHandler.Middleware)
 	apiRouter.Use(middleware.MaxBytesMiddleware(MaxRequestSize20MB))
 
+	apiRouter.HandleFunc(
+		"/notes/import/markdown",
+		notesHandler.ImportMarkdown,
+	).Methods(http.MethodPost)
+
 	apiRouter.Handle(
 		"/notes/{id}/export/pdf",
 		pdfHandler,

@@ -107,6 +107,10 @@ func TestClient(t *testing.T) {
 	assert.Equal(t, []models.Note{note}, list)
 
 	createReq := notes.CreateNoteRequest{Title: "Учёба", ParentNoteID: &parentID}
+	createReq.InitialBlocks = [][]byte{
+		[]byte(`{"type":"text","text":"Первый блок"}`),
+		[]byte(`{"type":"checklist","text":"Проверить","checked":false}`),
+	}
 	uc.EXPECT().CreateNote(gomock.Any(), userID, createReq).Return(note, nil)
 	got, err = client.CreateNote(ctx, userID, createReq)
 	require.NoError(t, err)

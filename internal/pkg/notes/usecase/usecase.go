@@ -1,6 +1,7 @@
 package usecase
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -16,8 +17,9 @@ import (
 )
 
 const (
-	maxTitleLength = 255
-	maxIconLength  = 16
+	maxInitialBlocks = 2000
+	maxTitleLength   = 255
+	maxIconLength    = 16
 
 	zeroWidthJoiner   = '\u200d'
 	variationSelector = '\ufe0f'
@@ -78,6 +80,37 @@ func (u *Usecase) CreateNote(ctx context.Context, userID uuid.UUID, req notes.Cr
 	}
 
 	now := time.Now().UTC().Truncate(time.Microsecond)
+
+	if len(req.InitialBlocks) > maxInitialBlocks {
+		return models.Note{}, fmt.Errorf("%w: too many initial blocks", models.ErrValidation)
+	}
+
+	var blocks []models.Block
+	if len(req.InitialBlocks) > 0 {
+		blocks = make([]models.Block, 0, len(req.InitialBlocks))
+	}
+
+	totalBytes := 0
+	for _, raw := range req.InitialBlocks {
+		content := bytes.TrimSpace(raw)
+		totalBytes += len(raw)
+
+		if len(raw) > notes.MaxOperationContentBytes ||
+			totalBytes > notes.MaxOperationsContentBytes {
+			return models.Note{}, fmt.Errorf("%w: initial blocks are too large", models.ErrValidation)
+		}
+		if len(content) == 0 || content[0] != '{' || !json.Valid(content) {
+			return models.Note{}, fmt.Errorf("%w: initial block must be a JSON object", models.ErrValidation)
+		}
+
+		blocks = append(blocks, models.Block{
+			ID:        uuid.NewV4(),
+			Content:   content,
+			CreatedAt: now,
+			UpdatedAt: now,
+		})
+	}
+
 	note := models.Note{
 		ID:           uuid.NewV4(),
 		ParentNoteID: req.ParentNoteID,
@@ -93,9 +126,10 @@ func (u *Usecase) CreateNote(ctx context.Context, userID uuid.UUID, req notes.Cr
 		note.Icon = *req.Icon
 	}
 
-	if err := u.repo.CreateNote(ctx, note, nil); err != nil {
+	if err := u.repo.CreateNote(ctx, note, blocks); err != nil {
 		return models.Note{}, err
 	}
+	note.Blocks = blocks
 	return note, nil
 }
 

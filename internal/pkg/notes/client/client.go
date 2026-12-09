@@ -116,10 +116,11 @@ func (c *Client) GetNotes(ctx context.Context, userID uuid.UUID, limit, offset i
 
 func (c *Client) CreateNote(ctx context.Context, userID uuid.UUID, req notes.CreateNoteRequest) (models.Note, error) {
 	resp, err := c.client.CreateNote(ctx, &gen.CreateNoteRequest{
-		UserId:       userID.String(),
-		Title:        req.Title,
-		ParentNoteId: grpcconv.OptionalUUIDToString(req.ParentNoteID),
-		Icon:         req.Icon,
+		UserId:        userID.String(),
+		Title:         req.Title,
+		ParentNoteId:  grpcconv.OptionalUUIDToString(req.ParentNoteID),
+		Icon:          req.Icon,
+		InitialBlocks: req.InitialBlocks,
 	})
 	if err != nil {
 		return models.Note{}, grpcerr.FromStatus(err)

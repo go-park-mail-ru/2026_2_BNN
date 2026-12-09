@@ -102,6 +102,7 @@ message CreateNoteRequest {
   string title = 2;
   optional string parent_note_id = 3;
   optional string icon = 5;
+  repeated bytes initial_blocks = 6;
 }
 
 message UpdateNoteRequest {

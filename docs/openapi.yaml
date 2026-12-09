@@ -25,6 +25,8 @@ tags:
     description: Теги заметок
   - name: exports
     description: Экспорт заметок
+  - name: imports
+    description: Импорт заметок
 
 paths:
   /auth/signup:
@@ -1082,6 +1084,70 @@ paths:
           description: Нет куки или она истекла
         '404':
           description: Тега нет или он чужой
+
+  /notes/import/markdown:
+    post:
+      tags: [imports]
+      operationId: ImportMarkdown
+      summary: Импортировать заметку из Markdown
+      description: Создаёт заметку верхнего уровня из одного файла .md в UTF-8 размером до 1 МиБ.
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: Значение cookie bnn_csrf.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Заметка создана
+          headers:
+            Location:
+              description: Путь для получения созданной заметки.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, warnings]
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  warnings:
+                    type: array
+                    description: Коды предупреждений об упрощённой разметке.
+                    items:
+                      type: string
+        '400':
+          description: Некорректная multipart-форма или в поле file передан не один файл
+        '401':
+          description: Требуется авторизация
+        '403':
+          description: Отсутствует или не совпадает CSRF-токен
+        '413':
+          description: Файл или тело запроса превышает ограничение размера
+        '415':
+          description: Ожидается файл с расширением .md
+        '422':
+          description: Файл пуст, содержит некорректный UTF-8 или заметка не прошла проверку
+        '500':
+          description: Внутренняя ошибка сервера
+
   /notes/{id}/export/pdf:
     get:
       tags: [exports]

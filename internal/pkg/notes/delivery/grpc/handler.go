@@ -77,9 +77,10 @@ func (h *Handler) CreateNote(ctx context.Context, in *gen.CreateNoteRequest) (*g
 	}
 
 	note, err := h.uc.CreateNote(ctx, userID, notes.CreateNoteRequest{
-		Title:        in.GetTitle(),
-		ParentNoteID: parentNoteID,
-		Icon:         in.Icon,
+		Title:         in.GetTitle(),
+		ParentNoteID:  parentNoteID,
+		Icon:          in.Icon,
+		InitialBlocks: in.GetInitialBlocks(),
 	})
 	if err != nil {
 		return nil, grpcerr.ToStatus(err)

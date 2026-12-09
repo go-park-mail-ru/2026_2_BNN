@@ -82,9 +82,10 @@ type FileStorage interface {
 }
 
 type CreateNoteRequest struct {
-	Title        string
-	ParentNoteID *uuid.UUID
-	Icon         *string
+	Title         string
+	ParentNoteID  *uuid.UUID
+	Icon          *string
+	InitialBlocks [][]byte
 }
 
 type UpdateNoteRequest struct {

@@ -367,6 +367,21 @@ func (mr *MockUsecaseMockRecorder) SetChecklistItem(ctx, userID, noteID, blockID
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetChecklistItem", reflect.TypeOf((*MockUsecase)(nil).SetChecklistItem), ctx, userID, noteID, blockID, checked)
 }
 
+// SetHeaderPreset mocks base method.
+func (m *MockUsecase) SetHeaderPreset(ctx context.Context, userID, noteID uuid.UUID, presetID, color string) (models.Note, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetHeaderPreset", ctx, userID, noteID, presetID, color)
+	ret0, _ := ret[0].(models.Note)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SetHeaderPreset indicates an expected call of SetHeaderPreset.
+func (mr *MockUsecaseMockRecorder) SetHeaderPreset(ctx, userID, noteID, presetID, color any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetHeaderPreset", reflect.TypeOf((*MockUsecase)(nil).SetHeaderPreset), ctx, userID, noteID, presetID, color)
+}
+
 // UpdateHeader mocks base method.
 func (m *MockUsecase) UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, data []byte, contentType string) (models.Note, error) {
 	m.ctrl.T.Helper()
@@ -788,18 +803,18 @@ func (mr *MockRepoMockRecorder) UpdateBlock(ctx, noteID, block, userID any) *gom
 }
 
 // UpdateHeader mocks base method.
-func (m *MockRepo) UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, header string) (string, error) {
+func (m *MockRepo) UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, header, preset, color string) (string, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UpdateHeader", ctx, userID, noteID, header)
+	ret := m.ctrl.Call(m, "UpdateHeader", ctx, userID, noteID, header, preset, color)
 	ret0, _ := ret[0].(string)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // UpdateHeader indicates an expected call of UpdateHeader.
-func (mr *MockRepoMockRecorder) UpdateHeader(ctx, userID, noteID, header any) *gomock.Call {
+func (mr *MockRepoMockRecorder) UpdateHeader(ctx, userID, noteID, header, preset, color any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateHeader", reflect.TypeOf((*MockRepo)(nil).UpdateHeader), ctx, userID, noteID, header)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateHeader", reflect.TypeOf((*MockRepo)(nil).UpdateHeader), ctx, userID, noteID, header, preset, color)
 }
 
 // UpdateNote mocks base method.

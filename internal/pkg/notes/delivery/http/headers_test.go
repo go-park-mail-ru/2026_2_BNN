@@ -100,6 +100,47 @@ func TestDeleteHeader(t *testing.T) {
 	}
 }
 
+func TestSetHeaderPreset(t *testing.T) {
+	userID := uuid.NewV4()
+	noteID := uuid.NewV4()
+	note := models.Note{ID: noteID, CreatedBy: userID, CoverPreset: "lagoon", CoverColor: "#73B0FFFF"}
+	req := api.SetHeaderPresetRequestObject{
+		Id:   openapi_types.UUID(noteID),
+		Body: &api.SetHeaderPresetJSONRequestBody{PresetId: "lagoon", Color: "#73B0FFFF"},
+	}
+
+	tests := []struct {
+		name     string
+		ucErr    error
+		expected api.SetHeaderPresetResponseObject
+	}{
+		{name: "ok", expected: api.SetHeaderPreset200JSONResponse(toAPINote(note))},
+		{name: "unknown preset", ucErr: models.ErrValidation, expected: api.SetHeaderPreset400Response{}},
+		{name: "forbidden", ucErr: models.ErrForbidden, expected: api.SetHeaderPreset403Response{}},
+		{name: "not found", ucErr: models.ErrNoteNotFound, expected: api.SetHeaderPreset404Response{}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			uc := mocks.NewMockUsecase(gomock.NewController(t))
+			uc.EXPECT().SetHeaderPreset(gomock.Any(), userID, noteID, "lagoon", "#73B0FFFF").Return(note, tt.ucErr)
+
+			resp, err := NewHandler(uc).SetHeaderPreset(ctxutil.WithUserID(context.Background(), userID), req)
+
+			require.NoError(t, err)
+			assert.Equal(t, tt.expected, resp)
+		})
+	}
+
+	cover := toAPINote(note).Cover
+	require.NotNil(t, cover)
+	assert.Equal(t, api.NoteCoverKind("preset"), cover.Kind)
+	assert.Equal(t, "lagoon", *cover.PresetId)
+	assert.Equal(t, "#73B0FFFF", *cover.Color)
+	assert.Nil(t, cover.Url)
+	assert.Nil(t, toAPINote(models.Note{}).Cover)
+}
+
 func TestHeadersNoUserAndInternalError(t *testing.T) {
 	uc := mocks.NewMockUsecase(gomock.NewController(t))
 	h := NewHandler(uc)
@@ -108,12 +149,24 @@ func TestHeadersNoUserAndInternalError(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, api.UpdateHeader401Response{}, updateResp)
 
+	presetResp, err := h.SetHeaderPreset(context.Background(), api.SetHeaderPresetRequestObject{})
+	require.NoError(t, err)
+	assert.Equal(t, api.SetHeaderPreset401Response{}, presetResp)
+
 	deleteResp, err := h.DeleteHeader(context.Background(), api.DeleteHeaderRequestObject{})
 	require.NoError(t, err)
 	assert.Equal(t, api.DeleteHeader401Response{}, deleteResp)
 
 	dbErr := errors.New("db is down")
 	ctx := ctxutil.WithUserID(context.Background(), uuid.NewV4())
+
+	presetResp, err = h.SetHeaderPreset(ctx, api.SetHeaderPresetRequestObject{})
+	require.NoError(t, err)
+	assert.Equal(t, api.SetHeaderPreset400Response{}, presetResp)
+
+	uc.EXPECT().SetHeaderPreset(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(models.Note{}, dbErr)
+	_, err = h.SetHeaderPreset(ctx, api.SetHeaderPresetRequestObject{Body: &api.SetHeaderPresetJSONRequestBody{PresetId: "lagoon", Color: "#73B0FFFF"}})
+	assert.ErrorIs(t, err, dbErr)
 	uc.EXPECT().UpdateHeader(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(models.Note{}, dbErr)
 	uc.EXPECT().DeleteHeader(gomock.Any(), gomock.Any(), gomock.Any()).Return(models.Note{}, dbErr)
 

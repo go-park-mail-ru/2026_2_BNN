@@ -593,10 +593,39 @@ paths:
           description: Файл больше 5 МБ
         '415':
           description: Формат не jpeg, png или webp
+    patch:
+      tags: [notes]
+      operationId: SetHeaderPreset
+      summary: Поставить готовый рисунок шапки или поменять цвет
+      description: Заменяет загруженную картинку, старый файл удаляется. Доступно владельцу и редактору.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeaderPresetRequest'
+      responses:
+        '200':
+          description: Шапка обновлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: Неизвестный рисунок или цвет, или id не UUID
+        '401':
+          description: Нет куки или она истекла
+        '403':
+          description: Forbidden
+        '404':
+          description: Заметки нет или она чужая
     delete:
       tags: [notes]
       operationId: DeleteHeader
       summary: Убрать шапку заметки
+      description: Убирает и картинку, и готовый рисунок.
       security:
         - cookieAuth: []
       responses:
@@ -1500,7 +1529,7 @@ components:
 
     Note:
       type: object
-      required: [id, created_by, title, created_at, updated_at]
+      required: [id, created_by, title, created_at, updated_at, cover]
       properties:
         order_version:
           type: integer
@@ -1536,6 +1565,11 @@ components:
           type: string
           description: Путь к картинке шапки, например /headers/<uuid>.webp. Нет в ответе, если пустой
           example: /headers/8e1d4c2a-6b3f-4f0e-9a1d-2c7e5b8f1a30.webp
+        cover:
+          nullable: true
+          description: Шапка заметки. null, если шапки нет
+          allOf:
+            - $ref: '#/components/schemas/NoteCover'
         icon:
           type: string
           description: Эмодзи. Нет в ответе, если пустой
@@ -1584,6 +1618,36 @@ components:
         type: text
         text: Привет
 
+    NoteCover:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [preset, image]
+        preset_id:
+          type: string
+          description: Только для preset
+          example: lagoon
+        color:
+          type: string
+          description: 'Только для preset, формат #RRGGBBAA'
+          example: '#73B0FFFF'
+        url:
+          type: string
+          description: Только для image
+          example: /headers/8e1d4c2a-6b3f-4f0e-9a1d-2c7e5b8f1a30.webp
+    HeaderPresetRequest:
+      type: object
+      required: [preset_id, color]
+      properties:
+        preset_id:
+          type: string
+          enum: [lagoon, dunes, arches, pebbles, ribbon, terraces, tide, halo, folds, islands, vault, petals]
+        color:
+          type: string
+          example: '#73B0FFFF'
+          description: '#73B0FFFF, #5CC9A7FF, #8BCF6AFF, #F5C451FF, #FF9F5AFF, #F47C7CFF, #F28FC5FF, #A98BF0FF, #9AA8BAFF'
     CreateNoteRequest:
       type: object
       properties:

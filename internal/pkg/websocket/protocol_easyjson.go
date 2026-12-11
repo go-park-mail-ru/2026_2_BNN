@@ -3,6 +3,7 @@
 package ws
 
 import (
+	notes "bnn/internal/pkg/notes"
 	json "encoding/json"
 	easyjson "github.com/mailru/easyjson"
 	jlexer "github.com/mailru/easyjson/jlexer"
@@ -209,6 +210,16 @@ func easyjsonE4425964DecodeBnnInternalPkgWebsocket1(in *jlexer.Lexer, out *noteS
 			} else {
 				out.Header = string(in.String())
 			}
+		case "cover":
+			if in.IsNull() {
+				in.Skip()
+				out.Cover = nil
+			} else {
+				if out.Cover == nil {
+					out.Cover = new(notes.Cover)
+				}
+				easyjsonE4425964DecodeBnnInternalPkgNotes(in, out.Cover)
+			}
 		case "icon":
 			if in.IsNull() {
 				in.Skip()
@@ -371,6 +382,15 @@ func easyjsonE4425964EncodeBnnInternalPkgWebsocket1(out *jwriter.Writer, in note
 		out.String(string(in.Header))
 	}
 	{
+		const prefix string = ",\"cover\":"
+		out.RawString(prefix)
+		if in.Cover == nil {
+			out.RawString("null")
+		} else {
+			easyjsonE4425964EncodeBnnInternalPkgNotes(out, *in.Cover)
+		}
+	}
+	{
 		const prefix string = ",\"icon\":"
 		out.RawString(prefix)
 		out.String(string(in.Icon))
@@ -458,6 +478,80 @@ func (v *noteSnapshotPayload) UnmarshalJSON(data []byte) error {
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *noteSnapshotPayload) UnmarshalEasyJSON(l *jlexer.Lexer) {
 	easyjsonE4425964DecodeBnnInternalPkgWebsocket1(l, v)
+}
+func easyjsonE4425964DecodeBnnInternalPkgNotes(in *jlexer.Lexer, out *notes.Cover) {
+	isTopLevel := in.IsStart()
+	if in.IsNull() {
+		if isTopLevel {
+			in.Consumed()
+		}
+		in.Skip()
+		return
+	}
+	in.Delim('{')
+	for !in.IsDelim('}') {
+		key := in.UnsafeFieldName(false)
+		in.WantColon()
+		switch key {
+		case "kind":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Kind = string(in.String())
+			}
+		case "preset_id":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.PresetID = string(in.String())
+			}
+		case "color":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Color = string(in.String())
+			}
+		case "url":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.URL = string(in.String())
+			}
+		default:
+			in.SkipRecursive()
+		}
+		in.WantComma()
+	}
+	in.Delim('}')
+	if isTopLevel {
+		in.Consumed()
+	}
+}
+func easyjsonE4425964EncodeBnnInternalPkgNotes(out *jwriter.Writer, in notes.Cover) {
+	out.RawByte('{')
+	first := true
+	_ = first
+	{
+		const prefix string = ",\"kind\":"
+		out.RawString(prefix[1:])
+		out.String(string(in.Kind))
+	}
+	if in.PresetID != "" {
+		const prefix string = ",\"preset_id\":"
+		out.RawString(prefix)
+		out.String(string(in.PresetID))
+	}
+	if in.Color != "" {
+		const prefix string = ",\"color\":"
+		out.RawString(prefix)
+		out.String(string(in.Color))
+	}
+	if in.URL != "" {
+		const prefix string = ",\"url\":"
+		out.RawString(prefix)
+		out.String(string(in.URL))
+	}
+	out.RawByte('}')
 }
 func easyjsonE4425964DecodeBnnInternalPkgWebsocket2(in *jlexer.Lexer, out *noteBlockPayload) {
 	isTopLevel := in.IsStart()

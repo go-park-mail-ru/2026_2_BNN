@@ -58,6 +58,9 @@ type ServerInterface interface {
 	// DeleteHeader Убрать шапку заметки
 	// (DELETE /notes/{id}/header)
 	DeleteHeader(w http.ResponseWriter, r *http.Request, id NoteID)
+	// SetHeaderPreset Поставить готовый рисунок шапки или поменять цвет
+	// (PATCH /notes/{id}/header)
+	SetHeaderPreset(w http.ResponseWriter, r *http.Request, id NoteID)
 	// UpdateHeader Загрузить шапку заметки
 	// (PUT /notes/{id}/header)
 	UpdateHeader(w http.ResponseWriter, r *http.Request, id NoteID)
@@ -433,6 +436,32 @@ func (siw *ServerInterfaceWrapper) DeleteHeader(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// SetHeaderPreset operation middleware
+func (siw *ServerInterfaceWrapper) SetHeaderPreset(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id NoteID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", mux.Vars(r)["id"], &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetHeaderPreset(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // UpdateHeader operation middleware
 func (siw *ServerInterfaceWrapper) UpdateHeader(w http.ResponseWriter, r *http.Request) {
 
@@ -761,6 +790,8 @@ func HandlerWithOptions(si ServerInterface, options GorillaServerOptions) http.H
 	r.HandleFunc(options.BaseURL+"/notes/{id}", wrapper.UpdateNote).Methods(http.MethodPut)
 
 	r.HandleFunc(options.BaseURL+"/notes/{id}/header", wrapper.DeleteHeader).Methods(http.MethodDelete)
+
+	r.HandleFunc(options.BaseURL+"/notes/{id}/header", wrapper.SetHeaderPreset).Methods(http.MethodPatch)
 
 	r.HandleFunc(options.BaseURL+"/notes/{id}/header", wrapper.UpdateHeader).Methods(http.MethodPut)
 
@@ -1401,6 +1432,61 @@ func (response DeleteHeader404Response) VisitDeleteHeaderResponse(w http.Respons
 	return nil
 }
 
+type SetHeaderPresetRequestObject struct {
+	Id   NoteID `json:"id"`
+	Body *SetHeaderPresetJSONRequestBody
+}
+
+type SetHeaderPresetResponseObject interface {
+	VisitSetHeaderPresetResponse(w http.ResponseWriter) error
+}
+
+type SetHeaderPreset200JSONResponse Note
+
+func (response SetHeaderPreset200JSONResponse) VisitSetHeaderPresetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetHeaderPreset400Response struct {
+}
+
+func (response SetHeaderPreset400Response) VisitSetHeaderPresetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type SetHeaderPreset401Response struct {
+}
+
+func (response SetHeaderPreset401Response) VisitSetHeaderPresetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type SetHeaderPreset403Response struct {
+}
+
+func (response SetHeaderPreset403Response) VisitSetHeaderPresetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type SetHeaderPreset404Response struct {
+}
+
+func (response SetHeaderPreset404Response) VisitSetHeaderPresetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
 type UpdateHeaderRequestObject struct {
 	Id   NoteID `json:"id"`
 	Body *multipart.Reader
@@ -1824,6 +1910,9 @@ type StrictServerInterface interface {
 	// DeleteHeader Убрать шапку заметки
 	// (DELETE /notes/{id}/header)
 	DeleteHeader(ctx context.Context, request DeleteHeaderRequestObject) (DeleteHeaderResponseObject, error)
+	// SetHeaderPreset Поставить готовый рисунок шапки или поменять цвет
+	// (PATCH /notes/{id}/header)
+	SetHeaderPreset(ctx context.Context, request SetHeaderPresetRequestObject) (SetHeaderPresetResponseObject, error)
 	// UpdateHeader Загрузить шапку заметки
 	// (PUT /notes/{id}/header)
 	UpdateHeader(ctx context.Context, request UpdateHeaderRequestObject) (UpdateHeaderResponseObject, error)
@@ -2235,6 +2324,39 @@ func (sh *strictHandler) DeleteHeader(w http.ResponseWriter, r *http.Request, id
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(DeleteHeaderResponseObject); ok {
 		if err := validResponse.VisitDeleteHeaderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetHeaderPreset operation middleware
+func (sh *strictHandler) SetHeaderPreset(w http.ResponseWriter, r *http.Request, id NoteID) {
+	var request SetHeaderPresetRequestObject
+
+	request.Id = id
+
+	var body SetHeaderPresetJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetHeaderPreset(ctx, request.(SetHeaderPresetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetHeaderPreset")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetHeaderPresetResponseObject); ok {
+		if err := validResponse.VisitSetHeaderPresetResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

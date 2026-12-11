@@ -233,11 +233,25 @@ func toAPINote(n models.Note) api.Note {
 		CreatedBy:    openapi_types.UUID(n.CreatedBy),
 		Title:        n.Title,
 		Header:       header,
+		Cover:        toAPICover(n),
 		Icon:         icon,
 		Blocks:       blocks,
 		Tags:         tags,
 		CreatedAt:    n.CreatedAt,
 		UpdatedAt:    n.UpdatedAt,
+	}
+}
+
+func toAPICover(n models.Note) *api.NoteCover {
+	cover := notes.NoteCover(n)
+	if cover == nil {
+		return nil
+	}
+	return &api.NoteCover{
+		Kind:     api.NoteCoverKind(cover.Kind),
+		PresetId: lo.EmptyableToPtr(cover.PresetID),
+		Color:    lo.EmptyableToPtr(cover.Color),
+		Url:      lo.EmptyableToPtr(cover.URL),
 	}
 }
 

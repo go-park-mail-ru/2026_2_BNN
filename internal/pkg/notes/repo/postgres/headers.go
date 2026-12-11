@@ -13,7 +13,7 @@ import (
 //go:embed queries/update_header.sql
 var updateHeaderQuery string
 
-func (r *Repo) UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, header string) (string, error) {
+func (r *Repo) UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, header, preset, color string) (string, error) {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return "", fmt.Errorf("begin update header: %w", err)
@@ -25,7 +25,7 @@ func (r *Repo) UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, heade
 	}
 
 	var oldHeader string
-	if err := tx.QueryRow(ctx, updateHeaderQuery, noteID, header).Scan(&oldHeader); err != nil {
+	if err := tx.QueryRow(ctx, updateHeaderQuery, noteID, header, preset, color).Scan(&oldHeader); err != nil {
 		return "", fmt.Errorf("update header: %w", err)
 	}
 

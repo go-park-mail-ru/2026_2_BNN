@@ -4,6 +4,8 @@ SELECT
     n.created_by,
     n.title,
     n.header,
+    n.cover_preset,
+    n.cover_color,
     n.icon,
     n.created_at,
     n.updated_at

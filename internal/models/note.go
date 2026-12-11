@@ -18,6 +18,8 @@ type Note struct {
 	CreatedBy    uuid.UUID
 	Title        string
 	Header       string
+	CoverPreset  string
+	CoverColor   string
 	Icon         string
 	CreatedAt    time.Time
 	UpdatedAt    time.Time

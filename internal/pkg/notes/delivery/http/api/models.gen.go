@@ -45,6 +45,72 @@ func (e CollaboratorRole) Valid() bool {
 	}
 }
 
+// Defines values for HeaderPresetRequestPresetId.
+const (
+	Arches   HeaderPresetRequestPresetId = "arches"
+	Dunes    HeaderPresetRequestPresetId = "dunes"
+	Folds    HeaderPresetRequestPresetId = "folds"
+	Halo     HeaderPresetRequestPresetId = "halo"
+	Islands  HeaderPresetRequestPresetId = "islands"
+	Lagoon   HeaderPresetRequestPresetId = "lagoon"
+	Pebbles  HeaderPresetRequestPresetId = "pebbles"
+	Petals   HeaderPresetRequestPresetId = "petals"
+	Ribbon   HeaderPresetRequestPresetId = "ribbon"
+	Terraces HeaderPresetRequestPresetId = "terraces"
+	Tide     HeaderPresetRequestPresetId = "tide"
+	Vault    HeaderPresetRequestPresetId = "vault"
+)
+
+// Valid indicates whether the value is a known member of the HeaderPresetRequestPresetId enum.
+func (e HeaderPresetRequestPresetId) Valid() bool {
+	switch e {
+	case Arches:
+		return true
+	case Dunes:
+		return true
+	case Folds:
+		return true
+	case Halo:
+		return true
+	case Islands:
+		return true
+	case Lagoon:
+		return true
+	case Pebbles:
+		return true
+	case Petals:
+		return true
+	case Ribbon:
+		return true
+	case Terraces:
+		return true
+	case Tide:
+		return true
+	case Vault:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NoteCoverKind.
+const (
+	Image  NoteCoverKind = "image"
+	Preset NoteCoverKind = "preset"
+)
+
+// Valid indicates whether the value is a known member of the NoteCoverKind enum.
+func (e NoteCoverKind) Valid() bool {
+	switch e {
+	case Image:
+		return true
+	case Preset:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for NoteInviteAcceptanceRole.
 const (
 	NoteInviteAcceptanceRoleEditor NoteInviteAcceptanceRole = "editor"
@@ -211,6 +277,18 @@ type CreateNoteRequest struct {
 	Title *string `json:"title,omitempty"`
 }
 
+// HeaderPresetRequest defines model for HeaderPresetRequest.
+type HeaderPresetRequest struct {
+	// Color #73B0FFFF, #5CC9A7FF, #8BCF6AFF, #F5C451FF, #FF9F5AFF, #F47C7CFF, #F28FC5FF, #A98BF0FF, #9AA8BAFF
+	//
+	// Example: #73B0FFFF
+	Color    string                      `json:"color"`
+	PresetId HeaderPresetRequestPresetId `json:"preset_id"`
+}
+
+// HeaderPresetRequestPresetId defines model for HeaderPresetRequest.PresetId.
+type HeaderPresetRequestPresetId string
+
 // InviteLinkResponse defines model for InviteLinkResponse.
 type InviteLinkResponse struct {
 	Invite *NoteInviteLink `json:"invite"`
@@ -222,7 +300,10 @@ type Note struct {
 	Attachments *[]Attachment `json:"attachments,omitempty"`
 
 	// Blocks Только в ответах на одну заметку, в списке нет
-	Blocks    *[]Block           `json:"blocks,omitempty"`
+	Blocks *[]Block `json:"blocks,omitempty"`
+
+	// Cover Шапка заметки. null, если шапки нет
+	Cover     *NoteCover         `json:"cover"`
 	CreatedAt time.Time          `json:"created_at"`
 	CreatedBy openapi_types.UUID `json:"created_by"`
 
@@ -254,6 +335,28 @@ type Note struct {
 	// Version Монотонная версия; всегда присутствует в GET одной заметки и ответе сохранения.
 	Version *int64 `json:"version,omitempty"`
 }
+
+// NoteCover defines model for NoteCover.
+type NoteCover struct {
+	// Color Только для preset, формат #RRGGBBAA
+	//
+	// Example: #73B0FFFF
+	Color *string       `json:"color,omitempty"`
+	Kind  NoteCoverKind `json:"kind"`
+
+	// PresetId Только для preset
+	//
+	// Example: lagoon
+	PresetId *string `json:"preset_id,omitempty"`
+
+	// Url Только для image
+	//
+	// Example: /headers/8e1d4c2a-6b3f-4f0e-9a1d-2c7e5b8f1a30.webp
+	Url *string `json:"url,omitempty"`
+}
+
+// NoteCoverKind defines model for NoteCover.Kind.
+type NoteCoverKind string
 
 // NoteInviteAcceptance defines model for NoteInviteAcceptance.
 type NoteInviteAcceptance struct {
@@ -408,6 +511,9 @@ type UpdateNoteJSONRequestBody = UpdateNoteRequest
 
 // AddCollaboratorJSONRequestBody defines body for AddCollaborator for application/json ContentType.
 type AddCollaboratorJSONRequestBody = AddCollaboratorRequest
+
+// SetHeaderPresetJSONRequestBody defines body for SetHeaderPreset for application/json ContentType.
+type SetHeaderPresetJSONRequestBody = HeaderPresetRequest
 
 // UpdateHeaderMultipartRequestBody defines body for UpdateHeader for multipart/form-data ContentType.
 type UpdateHeaderMultipartRequestBody UpdateHeaderMultipartBody

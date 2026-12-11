@@ -83,12 +83,12 @@ func TestReadFavorites(t *testing.T) {
 	userID := uuid.NewV4()
 	noteID := uuid.NewV4()
 	now := time.Now().UTC()
-	columns := []string{"id", "parent_note_id", "created_by", "title", "header", "icon", "created_at", "updated_at"}
+	columns := []string{"id", "parent_note_id", "created_by", "title", "header", "cover_preset", "cover_color", "icon", "created_at", "updated_at"}
 
 	t.Run("ok", func(t *testing.T) {
 		var noParent *uuid.UUID
 		rows := pgxmock.NewRows(columns).
-			AddRow(noteID, noParent, userID, "Заметка", "", "📌", now, now)
+			AddRow(noteID, noParent, userID, "Заметка", "", "lagoon", "#73B0FFFF", "📌", now, now)
 		mockDB.ExpectQuery(`FROM favorite`).WithArgs(userID).WillReturnRows(rows)
 
 		list, err := repo.ReadFavorites(context.Background(), userID)

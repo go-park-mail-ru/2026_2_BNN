@@ -28,6 +28,8 @@ service Notes {
 
   rpc UpdateHeader(UpdateHeaderRequest) returns (Note);
 
+  rpc SetHeaderPreset(SetHeaderPresetRequest) returns (Note);
+
   rpc DeleteHeader(NoteRequest) returns (Note);
 
   rpc AddFavorite(NoteRequest) returns (google.protobuf.Empty);
@@ -61,6 +63,8 @@ message Note {
   string role = 12;
   repeated NoteAttachment attachments = 13;
   int64 order_version = 14;
+  string cover_preset = 15;
+  string cover_color = 16;
 }
 
 message NoteAttachment {
@@ -116,6 +120,13 @@ message UpdateNoteRequest {
   TagIDs tag_ids = 7;
   google.protobuf.Timestamp expected_updated_at = 8;
   int64 expected_version = 9;
+}
+
+message SetHeaderPresetRequest {
+  string user_id = 1;
+  string note_id = 2;
+  string preset_id = 3;
+  string color = 4;
 }
 
 message UpdateHeaderRequest {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path"
+	"strings"
 
 	"bnn/internal/models"
 	"bnn/internal/pkg/notes"
@@ -15,6 +16,33 @@ var allowedHeaderTypes = map[string]string{
 	"image/jpeg": ".jpg",
 	"image/png":  ".png",
 	"image/webp": ".webp",
+}
+
+var headerPresets = map[string]bool{
+	"lagoon":   true,
+	"dunes":    true,
+	"arches":   true,
+	"pebbles":  true,
+	"ribbon":   true,
+	"terraces": true,
+	"tide":     true,
+	"halo":     true,
+	"folds":    true,
+	"islands":  true,
+	"vault":    true,
+	"petals":   true,
+}
+
+var headerColors = map[string]bool{
+	"#73B0FFFF": true,
+	"#5CC9A7FF": true,
+	"#8BCF6AFF": true,
+	"#F5C451FF": true,
+	"#FF9F5AFF": true,
+	"#F47C7CFF": true,
+	"#F28FC5FF": true,
+	"#A98BF0FF": true,
+	"#9AA8BAFF": true,
 }
 
 var errHeadersUnconfigured = errors.New("note headers storage is not configured")
@@ -44,9 +72,30 @@ func (u *Usecase) UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, da
 		return models.Note{}, err
 	}
 
-	oldHeader, err := u.repo.UpdateHeader(ctx, userID, noteID, header)
+	oldHeader, err := u.repo.UpdateHeader(ctx, userID, noteID, header, "", "")
 	if err != nil {
 		_ = u.headers.DeleteFile(ctx, key)
+		return models.Note{}, err
+	}
+	u.deleteHeaderFile(ctx, oldHeader)
+
+	return u.GetNote(ctx, userID, noteID)
+}
+
+func (u *Usecase) SetHeaderPreset(ctx context.Context, userID, noteID uuid.UUID, presetID, color string) (models.Note, error) {
+	if u.headers == nil {
+		return models.Note{}, errHeadersUnconfigured
+	}
+	color = strings.ToUpper(color)
+	if !headerPresets[presetID] || !headerColors[color] {
+		return models.Note{}, models.ErrValidation
+	}
+	if err := u.checkCanEdit(ctx, userID, noteID); err != nil {
+		return models.Note{}, err
+	}
+
+	oldHeader, err := u.repo.UpdateHeader(ctx, userID, noteID, "", presetID, color)
+	if err != nil {
 		return models.Note{}, err
 	}
 	u.deleteHeaderFile(ctx, oldHeader)
@@ -62,7 +111,7 @@ func (u *Usecase) DeleteHeader(ctx context.Context, userID, noteID uuid.UUID) (m
 		return models.Note{}, err
 	}
 
-	oldHeader, err := u.repo.UpdateHeader(ctx, userID, noteID, "")
+	oldHeader, err := u.repo.UpdateHeader(ctx, userID, noteID, "", "", "")
 	if err != nil {
 		return models.Note{}, err
 	}

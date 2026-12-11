@@ -120,6 +120,7 @@ func TestGetNote(t *testing.T) {
 		CreatedBy:    openapi_types.UUID(userID),
 		Title:        "Заметка",
 		Header:       &header,
+		Cover:        &api.NoteCover{Kind: "image", Url: &header},
 		Icon:         &icon,
 		Blocks:       &[]api.Block{{Id: openapi_types.UUID(blockID), Content: map[string]interface{}{"text": "Привет"}, CreatedAt: now, UpdatedAt: now}},
 		Tags:         &[]api.Tag{{Id: openapi_types.UUID(tagID), Name: "учёба", Color: "#FF880080", CreatedAt: now, UpdatedAt: now}},

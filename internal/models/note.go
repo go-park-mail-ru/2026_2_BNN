@@ -21,6 +21,9 @@ type Note struct {
 	CoverPreset  string
 	CoverColor   string
 	Icon         string
+	IconPreset   string
+	IconColor    string
+	IconImage    string
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
 }

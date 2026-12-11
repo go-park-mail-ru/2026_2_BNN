@@ -7,6 +7,9 @@ SELECT
     n.cover_preset,
     n.cover_color,
     n.icon,
+    n.icon_preset,
+    n.icon_color,
+    n.icon_image,
     n.created_at,
     n.updated_at
 FROM favorite AS f

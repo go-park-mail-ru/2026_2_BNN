@@ -147,6 +147,21 @@ func (mr *MockUsecaseMockRecorder) DeleteHeader(ctx, userID, noteID any) *gomock
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteHeader", reflect.TypeOf((*MockUsecase)(nil).DeleteHeader), ctx, userID, noteID)
 }
 
+// DeleteIcon mocks base method.
+func (m *MockUsecase) DeleteIcon(ctx context.Context, userID, noteID uuid.UUID) (models.Note, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteIcon", ctx, userID, noteID)
+	ret0, _ := ret[0].(models.Note)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DeleteIcon indicates an expected call of DeleteIcon.
+func (mr *MockUsecaseMockRecorder) DeleteIcon(ctx, userID, noteID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteIcon", reflect.TypeOf((*MockUsecase)(nil).DeleteIcon), ctx, userID, noteID)
+}
+
 // DeleteNote mocks base method.
 func (m *MockUsecase) DeleteNote(ctx context.Context, userID, noteID uuid.UUID) error {
 	m.ctrl.T.Helper()
@@ -382,6 +397,21 @@ func (mr *MockUsecaseMockRecorder) SetHeaderPreset(ctx, userID, noteID, presetID
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetHeaderPreset", reflect.TypeOf((*MockUsecase)(nil).SetHeaderPreset), ctx, userID, noteID, presetID, color)
 }
 
+// SetIconPreset mocks base method.
+func (m *MockUsecase) SetIconPreset(ctx context.Context, userID, noteID uuid.UUID, presetID, color string) (models.Note, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetIconPreset", ctx, userID, noteID, presetID, color)
+	ret0, _ := ret[0].(models.Note)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SetIconPreset indicates an expected call of SetIconPreset.
+func (mr *MockUsecaseMockRecorder) SetIconPreset(ctx, userID, noteID, presetID, color any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetIconPreset", reflect.TypeOf((*MockUsecase)(nil).SetIconPreset), ctx, userID, noteID, presetID, color)
+}
+
 // UpdateHeader mocks base method.
 func (m *MockUsecase) UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, data []byte, contentType string) (models.Note, error) {
 	m.ctrl.T.Helper()
@@ -395,6 +425,21 @@ func (m *MockUsecase) UpdateHeader(ctx context.Context, userID, noteID uuid.UUID
 func (mr *MockUsecaseMockRecorder) UpdateHeader(ctx, userID, noteID, data, contentType any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateHeader", reflect.TypeOf((*MockUsecase)(nil).UpdateHeader), ctx, userID, noteID, data, contentType)
+}
+
+// UpdateIcon mocks base method.
+func (m *MockUsecase) UpdateIcon(ctx context.Context, userID, noteID uuid.UUID, data []byte, contentType string) (models.Note, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateIcon", ctx, userID, noteID, data, contentType)
+	ret0, _ := ret[0].(models.Note)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateIcon indicates an expected call of UpdateIcon.
+func (mr *MockUsecaseMockRecorder) UpdateIcon(ctx, userID, noteID, data, contentType any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateIcon", reflect.TypeOf((*MockUsecase)(nil).UpdateIcon), ctx, userID, noteID, data, contentType)
 }
 
 // UpdateNote mocks base method.
@@ -815,6 +860,21 @@ func (m *MockRepo) UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, h
 func (mr *MockRepoMockRecorder) UpdateHeader(ctx, userID, noteID, header, preset, color any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateHeader", reflect.TypeOf((*MockRepo)(nil).UpdateHeader), ctx, userID, noteID, header, preset, color)
+}
+
+// UpdateIcon mocks base method.
+func (m *MockRepo) UpdateIcon(ctx context.Context, userID, noteID uuid.UUID, preset, color, image string) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateIcon", ctx, userID, noteID, preset, color, image)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateIcon indicates an expected call of UpdateIcon.
+func (mr *MockRepoMockRecorder) UpdateIcon(ctx, userID, noteID, preset, color, image any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateIcon", reflect.TypeOf((*MockRepo)(nil).UpdateIcon), ctx, userID, noteID, preset, color, image)
 }
 
 // UpdateNote mocks base method.

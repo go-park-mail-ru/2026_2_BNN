@@ -231,7 +231,74 @@ func (v *UpdateNoteRequest) UnmarshalJSON(data []byte) error {
 func (v *UpdateNoteRequest) UnmarshalEasyJSON(l *jlexer.Lexer) {
 	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi1(in *jlexer.Lexer, out *UpdateHeaderMultipartBody) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi1(in *jlexer.Lexer, out *UpdateIconMultipartBody) {
+	isTopLevel := in.IsStart()
+	if in.IsNull() {
+		if isTopLevel {
+			in.Consumed()
+		}
+		in.Skip()
+		return
+	}
+	in.Delim('{')
+	for !in.IsDelim('}') {
+		key := in.UnsafeFieldName(false)
+		in.WantColon()
+		switch key {
+		case "icon":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				if data := in.Raw(); in.Ok() {
+					in.AddError((out.Icon).UnmarshalJSON(data))
+				}
+			}
+		default:
+			in.SkipRecursive()
+		}
+		in.WantComma()
+	}
+	in.Delim('}')
+	if isTopLevel {
+		in.Consumed()
+	}
+}
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi1(out *jwriter.Writer, in UpdateIconMultipartBody) {
+	out.RawByte('{')
+	first := true
+	_ = first
+	{
+		const prefix string = ",\"icon\":"
+		out.RawString(prefix[1:])
+		out.Raw((in.Icon).MarshalJSON())
+	}
+	out.RawByte('}')
+}
+
+// MarshalJSON supports json.Marshaler interface
+func (v UpdateIconMultipartBody) MarshalJSON() ([]byte, error) {
+	w := jwriter.Writer{}
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi1(&w, v)
+	return w.Buffer.BuildBytes(), w.Error
+}
+
+// MarshalEasyJSON supports easyjson.Marshaler interface
+func (v UpdateIconMultipartBody) MarshalEasyJSON(w *jwriter.Writer) {
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi1(w, v)
+}
+
+// UnmarshalJSON supports json.Unmarshaler interface
+func (v *UpdateIconMultipartBody) UnmarshalJSON(data []byte) error {
+	r := jlexer.Lexer{Data: data}
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi1(&r, v)
+	return r.Error()
+}
+
+// UnmarshalEasyJSON supports easyjson.Unmarshaler interface
+func (v *UpdateIconMultipartBody) UnmarshalEasyJSON(l *jlexer.Lexer) {
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi1(l, v)
+}
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi2(in *jlexer.Lexer, out *UpdateHeaderMultipartBody) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -263,7 +330,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi1(in *jlexer.Lexer,
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi1(out *jwriter.Writer, in UpdateHeaderMultipartBody) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi2(out *jwriter.Writer, in UpdateHeaderMultipartBody) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -278,27 +345,27 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi1(out *jwriter.Writ
 // MarshalJSON supports json.Marshaler interface
 func (v UpdateHeaderMultipartBody) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi1(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi2(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v UpdateHeaderMultipartBody) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi1(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi2(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *UpdateHeaderMultipartBody) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi1(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi2(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *UpdateHeaderMultipartBody) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi1(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi2(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi2(in *jlexer.Lexer, out *Tag) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi3(in *jlexer.Lexer, out *Tag) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -358,7 +425,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi2(in *jlexer.Lexer,
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi2(out *jwriter.Writer, in Tag) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi3(out *jwriter.Writer, in Tag) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -393,27 +460,27 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi2(out *jwriter.Writ
 // MarshalJSON supports json.Marshaler interface
 func (v Tag) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi2(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi3(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v Tag) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi2(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi3(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *Tag) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi2(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi3(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *Tag) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi2(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi3(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi3(in *jlexer.Lexer, out *NotificationPage) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi4(in *jlexer.Lexer, out *NotificationPage) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -484,7 +551,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi3(in *jlexer.Lexer,
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi3(out *jwriter.Writer, in NotificationPage) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi4(out *jwriter.Writer, in NotificationPage) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -524,27 +591,27 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi3(out *jwriter.Writ
 // MarshalJSON supports json.Marshaler interface
 func (v NotificationPage) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi3(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi4(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v NotificationPage) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi3(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi4(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *NotificationPage) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi3(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi4(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *NotificationPage) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi3(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi4(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi4(in *jlexer.Lexer, out *NotificationActor) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi5(in *jlexer.Lexer, out *NotificationActor) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -574,7 +641,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi4(in *jlexer.Lexer,
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi4(out *jwriter.Writer, in NotificationActor) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi5(out *jwriter.Writer, in NotificationActor) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -589,27 +656,27 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi4(out *jwriter.Writ
 // MarshalJSON supports json.Marshaler interface
 func (v NotificationActor) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi4(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi5(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v NotificationActor) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi4(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi5(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *NotificationActor) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi4(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi5(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *NotificationActor) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi4(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi5(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi5(in *jlexer.Lexer, out *Notification) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi6(in *jlexer.Lexer, out *Notification) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -697,7 +764,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi5(in *jlexer.Lexer,
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi5(out *jwriter.Writer, in Notification) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi6(out *jwriter.Writer, in Notification) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -751,27 +818,27 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi5(out *jwriter.Writ
 // MarshalJSON supports json.Marshaler interface
 func (v Notification) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi5(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi6(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v Notification) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi5(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi6(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *Notification) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi5(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi6(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *Notification) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi5(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi6(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi6(in *jlexer.Lexer, out *NoteOperationResult) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi7(in *jlexer.Lexer, out *NoteOperationResult) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -836,7 +903,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi6(in *jlexer.Lexer,
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi6(out *jwriter.Writer, in NoteOperationResult) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi7(out *jwriter.Writer, in NoteOperationResult) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -872,27 +939,27 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi6(out *jwriter.Writ
 // MarshalJSON supports json.Marshaler interface
 func (v NoteOperationResult) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi6(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi7(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v NoteOperationResult) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi6(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi7(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *NoteOperationResult) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi6(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi7(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *NoteOperationResult) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi6(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi7(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi7(in *jlexer.Lexer, out *NoteOperationConflict) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi8(in *jlexer.Lexer, out *NoteOperationConflict) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -957,7 +1024,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi7(in *jlexer.Lexer,
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi7(out *jwriter.Writer, in NoteOperationConflict) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi8(out *jwriter.Writer, in NoteOperationConflict) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -993,27 +1060,27 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi7(out *jwriter.Writ
 // MarshalJSON supports json.Marshaler interface
 func (v NoteOperationConflict) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi7(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi8(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v NoteOperationConflict) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi7(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi8(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *NoteOperationConflict) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi7(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi8(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *NoteOperationConflict) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi7(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi8(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi8(in *jlexer.Lexer, out *NoteOperation) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi9(in *jlexer.Lexer, out *NoteOperation) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -1115,7 +1182,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi8(in *jlexer.Lexer,
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi8(out *jwriter.Writer, in NoteOperation) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi9(out *jwriter.Writer, in NoteOperation) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -1178,27 +1245,27 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi8(out *jwriter.Writ
 // MarshalJSON supports json.Marshaler interface
 func (v NoteOperation) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi8(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi9(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v NoteOperation) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi8(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi9(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *NoteOperation) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi8(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi9(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *NoteOperation) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi8(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi9(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi9(in *jlexer.Lexer, out *NoteInviteLink) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi10(in *jlexer.Lexer, out *NoteInviteLink) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -1242,7 +1309,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi9(in *jlexer.Lexer,
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi9(out *jwriter.Writer, in NoteInviteLink) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi10(out *jwriter.Writer, in NoteInviteLink) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -1267,27 +1334,27 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi9(out *jwriter.Writ
 // MarshalJSON supports json.Marshaler interface
 func (v NoteInviteLink) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi9(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi10(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v NoteInviteLink) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi9(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi10(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *NoteInviteLink) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi9(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi10(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *NoteInviteLink) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi9(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi10(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi10(in *jlexer.Lexer, out *NoteInviteAcceptance) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi11(in *jlexer.Lexer, out *NoteInviteAcceptance) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -1325,7 +1392,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi10(in *jlexer.Lexer
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi10(out *jwriter.Writer, in NoteInviteAcceptance) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi11(out *jwriter.Writer, in NoteInviteAcceptance) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -1345,27 +1412,160 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi10(out *jwriter.Wri
 // MarshalJSON supports json.Marshaler interface
 func (v NoteInviteAcceptance) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi10(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi11(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v NoteInviteAcceptance) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi10(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi11(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *NoteInviteAcceptance) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi10(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi11(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *NoteInviteAcceptance) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi10(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi11(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi11(in *jlexer.Lexer, out *NoteCover) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi12(in *jlexer.Lexer, out *NoteIcon) {
+	isTopLevel := in.IsStart()
+	if in.IsNull() {
+		if isTopLevel {
+			in.Consumed()
+		}
+		in.Skip()
+		return
+	}
+	in.Delim('{')
+	for !in.IsDelim('}') {
+		key := in.UnsafeFieldName(false)
+		in.WantColon()
+		switch key {
+		case "background":
+			if in.IsNull() {
+				in.Skip()
+				out.Background = nil
+			} else {
+				if out.Background == nil {
+					out.Background = new(string)
+				}
+				if in.IsNull() {
+					in.Skip()
+				} else {
+					*out.Background = string(in.String())
+				}
+			}
+		case "id":
+			if in.IsNull() {
+				in.Skip()
+				out.Id = nil
+			} else {
+				if out.Id == nil {
+					out.Id = new(string)
+				}
+				if in.IsNull() {
+					in.Skip()
+				} else {
+					*out.Id = string(in.String())
+				}
+			}
+		case "kind":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Kind = NoteIconKind(in.String())
+			}
+		case "url":
+			if in.IsNull() {
+				in.Skip()
+				out.Url = nil
+			} else {
+				if out.Url == nil {
+					out.Url = new(string)
+				}
+				if in.IsNull() {
+					in.Skip()
+				} else {
+					*out.Url = string(in.String())
+				}
+			}
+		default:
+			in.SkipRecursive()
+		}
+		in.WantComma()
+	}
+	in.Delim('}')
+	if isTopLevel {
+		in.Consumed()
+	}
+}
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi12(out *jwriter.Writer, in NoteIcon) {
+	out.RawByte('{')
+	first := true
+	_ = first
+	if in.Background != nil {
+		const prefix string = ",\"background\":"
+		first = false
+		out.RawString(prefix[1:])
+		out.String(string(*in.Background))
+	}
+	if in.Id != nil {
+		const prefix string = ",\"id\":"
+		if first {
+			first = false
+			out.RawString(prefix[1:])
+		} else {
+			out.RawString(prefix)
+		}
+		out.String(string(*in.Id))
+	}
+	{
+		const prefix string = ",\"kind\":"
+		if first {
+			first = false
+			out.RawString(prefix[1:])
+		} else {
+			out.RawString(prefix)
+		}
+		out.String(string(in.Kind))
+	}
+	if in.Url != nil {
+		const prefix string = ",\"url\":"
+		out.RawString(prefix)
+		out.String(string(*in.Url))
+	}
+	out.RawByte('}')
+}
+
+// MarshalJSON supports json.Marshaler interface
+func (v NoteIcon) MarshalJSON() ([]byte, error) {
+	w := jwriter.Writer{}
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi12(&w, v)
+	return w.Buffer.BuildBytes(), w.Error
+}
+
+// MarshalEasyJSON supports easyjson.Marshaler interface
+func (v NoteIcon) MarshalEasyJSON(w *jwriter.Writer) {
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi12(w, v)
+}
+
+// UnmarshalJSON supports json.Unmarshaler interface
+func (v *NoteIcon) UnmarshalJSON(data []byte) error {
+	r := jlexer.Lexer{Data: data}
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi12(&r, v)
+	return r.Error()
+}
+
+// UnmarshalEasyJSON supports easyjson.Unmarshaler interface
+func (v *NoteIcon) UnmarshalEasyJSON(l *jlexer.Lexer) {
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi12(l, v)
+}
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi13(in *jlexer.Lexer, out *NoteCover) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -1437,7 +1637,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi11(in *jlexer.Lexer
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi11(out *jwriter.Writer, in NoteCover) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi13(out *jwriter.Writer, in NoteCover) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -1473,27 +1673,27 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi11(out *jwriter.Wri
 // MarshalJSON supports json.Marshaler interface
 func (v NoteCover) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi11(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi13(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v NoteCover) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi11(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi13(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *NoteCover) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi11(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi13(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *NoteCover) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi11(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi13(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi12(in *jlexer.Lexer, out *Note) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi14(in *jlexer.Lexer, out *Note) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -1643,6 +1843,20 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi12(in *jlexer.Lexer
 					in.AddError((out.Id).UnmarshalText(data))
 				}
 			}
+		case "note_icon":
+			if in.IsNull() {
+				in.Skip()
+				out.NoteIcon = nil
+			} else {
+				if out.NoteIcon == nil {
+					out.NoteIcon = new(NoteIcon)
+				}
+				if in.IsNull() {
+					in.Skip()
+				} else {
+					(*out.NoteIcon).UnmarshalEasyJSON(in)
+				}
+			}
 		case "order_version":
 			if in.IsNull() {
 				in.Skip()
@@ -1760,7 +1974,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi12(in *jlexer.Lexer
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi12(out *jwriter.Writer, in Note) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi14(out *jwriter.Writer, in Note) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -1841,6 +2055,15 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi12(out *jwriter.Wri
 		out.RawString(prefix)
 		out.RawText((in.Id).MarshalText())
 	}
+	{
+		const prefix string = ",\"note_icon\":"
+		out.RawString(prefix)
+		if in.NoteIcon == nil {
+			out.RawString("null")
+		} else {
+			(*in.NoteIcon).MarshalEasyJSON(out)
+		}
+	}
 	if in.OrderVersion != nil {
 		const prefix string = ",\"order_version\":"
 		out.RawString(prefix)
@@ -1893,27 +2116,27 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi12(out *jwriter.Wri
 // MarshalJSON supports json.Marshaler interface
 func (v Note) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi12(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi14(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v Note) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi12(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi14(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *Note) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi12(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi14(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *Note) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi12(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi14(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi13(in *jlexer.Lexer, out *ListNotificationsParams) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi15(in *jlexer.Lexer, out *ListNotificationsParams) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -1965,7 +2188,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi13(in *jlexer.Lexer
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi13(out *jwriter.Writer, in ListNotificationsParams) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi15(out *jwriter.Writer, in ListNotificationsParams) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -1991,27 +2214,27 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi13(out *jwriter.Wri
 // MarshalJSON supports json.Marshaler interface
 func (v ListNotificationsParams) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi13(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi15(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v ListNotificationsParams) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi13(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi15(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *ListNotificationsParams) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi13(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi15(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *ListNotificationsParams) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi13(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi15(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi14(in *jlexer.Lexer, out *ListNotesParams) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi16(in *jlexer.Lexer, out *ListNotesParams) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -2063,7 +2286,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi14(in *jlexer.Lexer
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi14(out *jwriter.Writer, in ListNotesParams) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi16(out *jwriter.Writer, in ListNotesParams) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -2089,27 +2312,27 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi14(out *jwriter.Wri
 // MarshalJSON supports json.Marshaler interface
 func (v ListNotesParams) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi14(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi16(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v ListNotesParams) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi14(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi16(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *ListNotesParams) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi14(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi16(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *ListNotesParams) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi14(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi16(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi15(in *jlexer.Lexer, out *InviteLinkResponse) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi17(in *jlexer.Lexer, out *InviteLinkResponse) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -2147,7 +2370,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi15(in *jlexer.Lexer
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi15(out *jwriter.Writer, in InviteLinkResponse) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi17(out *jwriter.Writer, in InviteLinkResponse) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -2166,27 +2389,103 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi15(out *jwriter.Wri
 // MarshalJSON supports json.Marshaler interface
 func (v InviteLinkResponse) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi15(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi17(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v InviteLinkResponse) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi15(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi17(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *InviteLinkResponse) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi15(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi17(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *InviteLinkResponse) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi15(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi17(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi16(in *jlexer.Lexer, out *HeaderPresetRequest) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi18(in *jlexer.Lexer, out *IconPresetRequest) {
+	isTopLevel := in.IsStart()
+	if in.IsNull() {
+		if isTopLevel {
+			in.Consumed()
+		}
+		in.Skip()
+		return
+	}
+	in.Delim('{')
+	for !in.IsDelim('}') {
+		key := in.UnsafeFieldName(false)
+		in.WantColon()
+		switch key {
+		case "background":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Background = string(in.String())
+			}
+		case "id":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Id = string(in.String())
+			}
+		default:
+			in.SkipRecursive()
+		}
+		in.WantComma()
+	}
+	in.Delim('}')
+	if isTopLevel {
+		in.Consumed()
+	}
+}
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi18(out *jwriter.Writer, in IconPresetRequest) {
+	out.RawByte('{')
+	first := true
+	_ = first
+	{
+		const prefix string = ",\"background\":"
+		out.RawString(prefix[1:])
+		out.String(string(in.Background))
+	}
+	{
+		const prefix string = ",\"id\":"
+		out.RawString(prefix)
+		out.String(string(in.Id))
+	}
+	out.RawByte('}')
+}
+
+// MarshalJSON supports json.Marshaler interface
+func (v IconPresetRequest) MarshalJSON() ([]byte, error) {
+	w := jwriter.Writer{}
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi18(&w, v)
+	return w.Buffer.BuildBytes(), w.Error
+}
+
+// MarshalEasyJSON supports easyjson.Marshaler interface
+func (v IconPresetRequest) MarshalEasyJSON(w *jwriter.Writer) {
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi18(w, v)
+}
+
+// UnmarshalJSON supports json.Unmarshaler interface
+func (v *IconPresetRequest) UnmarshalJSON(data []byte) error {
+	r := jlexer.Lexer{Data: data}
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi18(&r, v)
+	return r.Error()
+}
+
+// UnmarshalEasyJSON supports easyjson.Unmarshaler interface
+func (v *IconPresetRequest) UnmarshalEasyJSON(l *jlexer.Lexer) {
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi18(l, v)
+}
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi19(in *jlexer.Lexer, out *HeaderPresetRequest) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -2222,7 +2521,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi16(in *jlexer.Lexer
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi16(out *jwriter.Writer, in HeaderPresetRequest) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi19(out *jwriter.Writer, in HeaderPresetRequest) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -2242,27 +2541,27 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi16(out *jwriter.Wri
 // MarshalJSON supports json.Marshaler interface
 func (v HeaderPresetRequest) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi16(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi19(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v HeaderPresetRequest) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi16(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi19(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *HeaderPresetRequest) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi16(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi19(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *HeaderPresetRequest) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi16(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi19(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi17(in *jlexer.Lexer, out *CreateNoteRequest) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi20(in *jlexer.Lexer, out *CreateNoteRequest) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -2330,7 +2629,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi17(in *jlexer.Lexer
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi17(out *jwriter.Writer, in CreateNoteRequest) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi20(out *jwriter.Writer, in CreateNoteRequest) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -2366,27 +2665,27 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi17(out *jwriter.Wri
 // MarshalJSON supports json.Marshaler interface
 func (v CreateNoteRequest) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi17(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi20(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v CreateNoteRequest) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi17(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi20(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *CreateNoteRequest) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi17(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi20(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *CreateNoteRequest) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi17(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi20(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi18(in *jlexer.Lexer, out *CollaboratorsResponse) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi21(in *jlexer.Lexer, out *CollaboratorsResponse) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -2437,7 +2736,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi18(in *jlexer.Lexer
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi18(out *jwriter.Writer, in CollaboratorsResponse) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi21(out *jwriter.Writer, in CollaboratorsResponse) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -2463,27 +2762,27 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi18(out *jwriter.Wri
 // MarshalJSON supports json.Marshaler interface
 func (v CollaboratorsResponse) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi18(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi21(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v CollaboratorsResponse) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi18(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi21(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *CollaboratorsResponse) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi18(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi21(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *CollaboratorsResponse) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi18(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi21(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi19(in *jlexer.Lexer, out *Collaborator) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi22(in *jlexer.Lexer, out *Collaborator) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -2541,7 +2840,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi19(in *jlexer.Lexer
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi19(out *jwriter.Writer, in Collaborator) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi22(out *jwriter.Writer, in Collaborator) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -2575,27 +2874,27 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi19(out *jwriter.Wri
 // MarshalJSON supports json.Marshaler interface
 func (v Collaborator) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi19(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi22(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v Collaborator) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi19(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi22(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *Collaborator) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi19(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi22(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *Collaborator) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi19(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi22(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi20(in *jlexer.Lexer, out *BlockInput) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi23(in *jlexer.Lexer, out *BlockInput) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -2657,7 +2956,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi20(in *jlexer.Lexer
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi20(out *jwriter.Writer, in BlockInput) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi23(out *jwriter.Writer, in BlockInput) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -2699,27 +2998,27 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi20(out *jwriter.Wri
 // MarshalJSON supports json.Marshaler interface
 func (v BlockInput) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi20(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi23(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v BlockInput) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi20(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi23(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *BlockInput) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi20(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi23(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *BlockInput) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi20(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi23(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi21(in *jlexer.Lexer, out *Block) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi24(in *jlexer.Lexer, out *Block) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -2795,7 +3094,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi21(in *jlexer.Lexer
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi21(out *jwriter.Writer, in Block) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi24(out *jwriter.Writer, in Block) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -2852,27 +3151,27 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi21(out *jwriter.Wri
 // MarshalJSON supports json.Marshaler interface
 func (v Block) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi21(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi24(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v Block) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi21(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi24(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *Block) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi21(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi24(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *Block) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi21(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi24(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi22(in *jlexer.Lexer, out *Attachment) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi25(in *jlexer.Lexer, out *Attachment) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -2918,7 +3217,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi22(in *jlexer.Lexer
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi22(out *jwriter.Writer, in Attachment) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi25(out *jwriter.Writer, in Attachment) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -2943,27 +3242,27 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi22(out *jwriter.Wri
 // MarshalJSON supports json.Marshaler interface
 func (v Attachment) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi22(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi25(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v Attachment) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi22(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi25(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *Attachment) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi22(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi25(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *Attachment) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi22(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi25(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi23(in *jlexer.Lexer, out *ApplyOperationsRequest) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi26(in *jlexer.Lexer, out *ApplyOperationsRequest) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -3042,7 +3341,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi23(in *jlexer.Lexer
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi23(out *jwriter.Writer, in ApplyOperationsRequest) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi26(out *jwriter.Writer, in ApplyOperationsRequest) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -3083,27 +3382,27 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi23(out *jwriter.Wri
 // MarshalJSON supports json.Marshaler interface
 func (v ApplyOperationsRequest) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi23(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi26(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v ApplyOperationsRequest) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi23(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi26(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *ApplyOperationsRequest) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi23(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi26(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *ApplyOperationsRequest) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi23(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi26(l, v)
 }
-func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi24(in *jlexer.Lexer, out *AddCollaboratorRequest) {
+func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi27(in *jlexer.Lexer, out *AddCollaboratorRequest) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -3139,7 +3438,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi24(in *jlexer.Lexer
 		in.Consumed()
 	}
 }
-func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi24(out *jwriter.Writer, in AddCollaboratorRequest) {
+func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi27(out *jwriter.Writer, in AddCollaboratorRequest) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -3159,23 +3458,23 @@ func easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi24(out *jwriter.Wri
 // MarshalJSON supports json.Marshaler interface
 func (v AddCollaboratorRequest) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi24(&w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi27(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v AddCollaboratorRequest) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi24(w, v)
+	easyjson569288faEncodeBnnInternalPkgNotesDeliveryHttpApi27(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *AddCollaboratorRequest) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi24(&r, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi27(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *AddCollaboratorRequest) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi24(l, v)
+	easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi27(l, v)
 }

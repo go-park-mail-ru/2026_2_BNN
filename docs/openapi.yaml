@@ -644,6 +644,97 @@ paths:
         '404':
           description: Заметки нет или она чужая
 
+  /notes/{id}/icon:
+    parameters:
+      - $ref: '#/components/parameters/NoteID'
+    put:
+      tags: [notes]
+      operationId: UpdateIcon
+      summary: Загрузить картинку иконки заметки
+      description: Файл до 5 МБ, форматы jpeg, png, webp. Заменяет прошлую иконку и эмодзи. Доступно владельцу и редактору.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [icon]
+              properties:
+                icon:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Иконка обновлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: Нет файла в поле icon или id не UUID
+        '401':
+          description: Нет куки или она истекла
+        '403':
+          description: Forbidden
+        '404':
+          description: Заметки нет или она чужая
+        '413':
+          description: Файл больше 5 МБ
+        '415':
+          description: Формат не jpeg, png или webp
+    patch:
+      tags: [notes]
+      operationId: SetIconPreset
+      summary: Поставить стандартную иконку или поменять цвет фона
+      description: Заменяет прошлую иконку и эмодзи, загруженный файл удаляется. Доступно владельцу и редактору.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IconPresetRequest'
+      responses:
+        '200':
+          description: Иконка обновлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: Неверный id иконки или цвет, или id заметки не UUID
+        '401':
+          description: Нет куки или она истекла
+        '403':
+          description: Forbidden
+        '404':
+          description: Заметки нет или она чужая
+    delete:
+      tags: [notes]
+      operationId: DeleteIcon
+      summary: Убрать иконку заметки
+      description: Убирает картинку, стандартную иконку и эмодзи.
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Иконка удалена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: id не UUID
+        '401':
+          description: Нет куки или она истекла
+        '403':
+          description: Forbidden
+        '404':
+          description: Заметки нет или она чужая
+
   /notes/{id}/favorite:
     parameters:
       - $ref: '#/components/parameters/NoteID'
@@ -1529,7 +1620,7 @@ components:
 
     Note:
       type: object
-      required: [id, created_by, title, created_at, updated_at, cover]
+      required: [id, created_by, title, created_at, updated_at, cover, note_icon]
       properties:
         order_version:
           type: integer
@@ -1573,6 +1664,11 @@ components:
         icon:
           type: string
           description: Эмодзи. Нет в ответе, если пустой
+        note_icon:
+          nullable: true
+          description: Стандартная иконка или картинка. null, если их нет
+          allOf:
+            - $ref: '#/components/schemas/NoteIcon'
         blocks:
           type: array
           description: Только в ответах на одну заметку, в списке нет
@@ -1637,6 +1733,37 @@ components:
           type: string
           description: Только для image
           example: /headers/8e1d4c2a-6b3f-4f0e-9a1d-2c7e5b8f1a30.webp
+    NoteIcon:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [preset, image]
+        id:
+          type: string
+          description: Только для preset
+          example: bookmark
+        background:
+          type: string
+          description: 'Только для preset, формат #RRGGBBAA'
+          example: '#A98BF0FF'
+        url:
+          type: string
+          description: Только для image
+          example: /note-icons/8e1d4c2a-6b3f-4f0e-9a1d-2c7e5b8f1a30.webp
+    IconPresetRequest:
+      type: object
+      required: [id, background]
+      properties:
+        id:
+          type: string
+          pattern: '^[a-z0-9-]{1,32}$'
+          example: bookmark
+        background:
+          type: string
+          example: '#A98BF0FF'
+          description: '#73B0FFFF, #5CC9A7FF, #8BCF6AFF, #F5C451FF, #FF9F5AFF, #F47C7CFF, #F28FC5FF, #A98BF0FF, #9AA8BAFF'
     HeaderPresetRequest:
       type: object
       required: [preset_id, color]

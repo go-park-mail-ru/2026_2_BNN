@@ -27,6 +27,9 @@ type Usecase interface {
 	UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, data []byte, contentType string) (models.Note, error)
 	SetHeaderPreset(ctx context.Context, userID, noteID uuid.UUID, presetID, color string) (models.Note, error)
 	DeleteHeader(ctx context.Context, userID, noteID uuid.UUID) (models.Note, error)
+	UpdateIcon(ctx context.Context, userID, noteID uuid.UUID, data []byte, contentType string) (models.Note, error)
+	SetIconPreset(ctx context.Context, userID, noteID uuid.UUID, presetID, color string) (models.Note, error)
+	DeleteIcon(ctx context.Context, userID, noteID uuid.UUID) (models.Note, error)
 	DeleteNote(ctx context.Context, userID, noteID uuid.UUID) error
 	AddFavorite(ctx context.Context, userID, noteID uuid.UUID) error
 	RemoveFavorite(ctx context.Context, userID, noteID uuid.UUID) error
@@ -67,6 +70,7 @@ type Repo interface {
 
 	GetNoteUpdatedAt(ctx context.Context, noteID uuid.UUID) (time.Time, error)
 	UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, header, preset, color string) (string, error)
+	UpdateIcon(ctx context.Context, userID, noteID uuid.UUID, preset, color, image string) (string, error)
 
 	AddCollaborator(ctx context.Context, noteID, userID uuid.UUID, role string) error
 	RemoveCollaborator(ctx context.Context, noteID, userID uuid.UUID) error

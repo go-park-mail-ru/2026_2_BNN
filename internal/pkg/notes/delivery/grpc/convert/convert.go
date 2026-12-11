@@ -28,6 +28,9 @@ func NoteToProto(n models.Note) *gen.Note {
 		CoverPreset:  n.CoverPreset,
 		CoverColor:   n.CoverColor,
 		Icon:         n.Icon,
+		IconPreset:   n.IconPreset,
+		IconColor:    n.IconColor,
+		IconImage:    n.IconImage,
 		CreatedAt:    grpcconv.TimeToProto(n.CreatedAt),
 		UpdatedAt:    grpcconv.TimeToProto(n.UpdatedAt),
 	}
@@ -61,6 +64,9 @@ func NoteFromProto(n *gen.Note) (models.Note, error) {
 		CoverPreset:  n.GetCoverPreset(),
 		CoverColor:   n.GetCoverColor(),
 		Icon:         n.GetIcon(),
+		IconPreset:   n.GetIconPreset(),
+		IconColor:    n.GetIconColor(),
+		IconImage:    n.GetIconImage(),
 		CreatedAt:    grpcconv.TimeFromProto(n.GetCreatedAt()),
 		UpdatedAt:    grpcconv.TimeFromProto(n.GetUpdatedAt()),
 	}

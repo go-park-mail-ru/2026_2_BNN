@@ -102,6 +102,7 @@ type noteSnapshotPayload struct {
 	Header       string                  `json:"header"`
 	Cover        *notes.Cover            `json:"cover"`
 	Icon         string                  `json:"icon"`
+	NoteIcon     *notes.Icon             `json:"note_icon"`
 	Blocks       []noteBlockPayload      `json:"blocks"`
 	Tags         []noteTagPayload        `json:"tags"`
 	Attachments  []noteAttachmentPayload `json:"attachments"`
@@ -136,7 +137,7 @@ func marshalNoteMessage(kind string, note models.Note) ([]byte, error) {
 	}
 	return marshalEvent(kind, note.ID, nil, nil, noteSnapshotPayload{
 		ID: note.ID, Version: note.Version, OrderVersion: note.OrderVersion, Role: note.Role, ParentNoteID: note.ParentNoteID, CreatedBy: note.CreatedBy,
-		Title: note.Title, Header: note.Header, Cover: notes.NoteCover(note), Icon: note.Icon, Blocks: blocks, Tags: tags, Attachments: attachments,
+		Title: note.Title, Header: note.Header, Cover: notes.NoteCover(note), Icon: note.Icon, NoteIcon: notes.NoteIcon(note), Blocks: blocks, Tags: tags, Attachments: attachments,
 		CreatedAt: note.CreatedAt, UpdatedAt: note.UpdatedAt,
 	})
 }

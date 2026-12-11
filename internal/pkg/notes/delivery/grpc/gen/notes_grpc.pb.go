@@ -35,6 +35,9 @@ const (
 	Notes_UpdateHeader_FullMethodName       = "/notes.Notes/UpdateHeader"
 	Notes_SetHeaderPreset_FullMethodName    = "/notes.Notes/SetHeaderPreset"
 	Notes_DeleteHeader_FullMethodName       = "/notes.Notes/DeleteHeader"
+	Notes_UpdateIcon_FullMethodName         = "/notes.Notes/UpdateIcon"
+	Notes_SetIconPreset_FullMethodName      = "/notes.Notes/SetIconPreset"
+	Notes_DeleteIcon_FullMethodName         = "/notes.Notes/DeleteIcon"
 	Notes_AddFavorite_FullMethodName        = "/notes.Notes/AddFavorite"
 	Notes_RemoveFavorite_FullMethodName     = "/notes.Notes/RemoveFavorite"
 	Notes_GetFavorites_FullMethodName       = "/notes.Notes/GetFavorites"
@@ -67,6 +70,9 @@ type NotesClient interface {
 	UpdateHeader(ctx context.Context, in *UpdateHeaderRequest, opts ...grpc.CallOption) (*Note, error)
 	SetHeaderPreset(ctx context.Context, in *SetHeaderPresetRequest, opts ...grpc.CallOption) (*Note, error)
 	DeleteHeader(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*Note, error)
+	UpdateIcon(ctx context.Context, in *UpdateIconRequest, opts ...grpc.CallOption) (*Note, error)
+	SetIconPreset(ctx context.Context, in *SetIconPresetRequest, opts ...grpc.CallOption) (*Note, error)
+	DeleteIcon(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*Note, error)
 	AddFavorite(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	RemoveFavorite(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	GetFavorites(ctx context.Context, in *UserRequest, opts ...grpc.CallOption) (*NotesResponse, error)
@@ -238,6 +244,36 @@ func (c *notesClient) DeleteHeader(ctx context.Context, in *NoteRequest, opts ..
 	return out, nil
 }
 
+func (c *notesClient) UpdateIcon(ctx context.Context, in *UpdateIconRequest, opts ...grpc.CallOption) (*Note, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Note)
+	err := c.cc.Invoke(ctx, Notes_UpdateIcon_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) SetIconPreset(ctx context.Context, in *SetIconPresetRequest, opts ...grpc.CallOption) (*Note, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Note)
+	err := c.cc.Invoke(ctx, Notes_SetIconPreset_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) DeleteIcon(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*Note, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Note)
+	err := c.cc.Invoke(ctx, Notes_DeleteIcon_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *notesClient) AddFavorite(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
@@ -376,6 +412,9 @@ type NotesServer interface {
 	UpdateHeader(context.Context, *UpdateHeaderRequest) (*Note, error)
 	SetHeaderPreset(context.Context, *SetHeaderPresetRequest) (*Note, error)
 	DeleteHeader(context.Context, *NoteRequest) (*Note, error)
+	UpdateIcon(context.Context, *UpdateIconRequest) (*Note, error)
+	SetIconPreset(context.Context, *SetIconPresetRequest) (*Note, error)
+	DeleteIcon(context.Context, *NoteRequest) (*Note, error)
 	AddFavorite(context.Context, *NoteRequest) (*emptypb.Empty, error)
 	RemoveFavorite(context.Context, *NoteRequest) (*emptypb.Empty, error)
 	GetFavorites(context.Context, *UserRequest) (*NotesResponse, error)
@@ -441,6 +480,15 @@ func (UnimplementedNotesServer) SetHeaderPreset(context.Context, *SetHeaderPrese
 }
 func (UnimplementedNotesServer) DeleteHeader(context.Context, *NoteRequest) (*Note, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteHeader not implemented")
+}
+func (UnimplementedNotesServer) UpdateIcon(context.Context, *UpdateIconRequest) (*Note, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateIcon not implemented")
+}
+func (UnimplementedNotesServer) SetIconPreset(context.Context, *SetIconPresetRequest) (*Note, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetIconPreset not implemented")
+}
+func (UnimplementedNotesServer) DeleteIcon(context.Context, *NoteRequest) (*Note, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteIcon not implemented")
 }
 func (UnimplementedNotesServer) AddFavorite(context.Context, *NoteRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method AddFavorite not implemented")
@@ -766,6 +814,60 @@ func _Notes_DeleteHeader_Handler(srv interface{}, ctx context.Context, dec func(
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Notes_UpdateIcon_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateIconRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).UpdateIcon(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_UpdateIcon_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).UpdateIcon(ctx, req.(*UpdateIconRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_SetIconPreset_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetIconPresetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).SetIconPreset(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_SetIconPreset_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).SetIconPreset(ctx, req.(*SetIconPresetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_DeleteIcon_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NoteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).DeleteIcon(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_DeleteIcon_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).DeleteIcon(ctx, req.(*NoteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Notes_AddFavorite_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(NoteRequest)
 	if err := dec(in); err != nil {
@@ -1023,6 +1125,18 @@ var Notes_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteHeader",
 			Handler:    _Notes_DeleteHeader_Handler,
+		},
+		{
+			MethodName: "UpdateIcon",
+			Handler:    _Notes_UpdateIcon_Handler,
+		},
+		{
+			MethodName: "SetIconPreset",
+			Handler:    _Notes_SetIconPreset_Handler,
+		},
+		{
+			MethodName: "DeleteIcon",
+			Handler:    _Notes_DeleteIcon_Handler,
 		},
 		{
 			MethodName: "AddFavorite",

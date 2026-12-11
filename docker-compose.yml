@@ -101,6 +101,7 @@ services:
       S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
       S3_ATTACHMENTS_BUCKET: attachments
       S3_HEADERS_BUCKET: headers
+      S3_NOTE_ICONS_BUCKET: note-icons
       NOTE_INVITE_SECRET: ${NOTE_INVITE_SECRET:?NOTE_INVITE_SECRET is not set}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
     restart: unless-stopped

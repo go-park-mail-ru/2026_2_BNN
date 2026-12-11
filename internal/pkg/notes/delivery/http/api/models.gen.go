@@ -95,16 +95,34 @@ func (e HeaderPresetRequestPresetId) Valid() bool {
 
 // Defines values for NoteCoverKind.
 const (
-	Image  NoteCoverKind = "image"
-	Preset NoteCoverKind = "preset"
+	NoteCoverKindImage  NoteCoverKind = "image"
+	NoteCoverKindPreset NoteCoverKind = "preset"
 )
 
 // Valid indicates whether the value is a known member of the NoteCoverKind enum.
 func (e NoteCoverKind) Valid() bool {
 	switch e {
-	case Image:
+	case NoteCoverKindImage:
 		return true
-	case Preset:
+	case NoteCoverKindPreset:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NoteIconKind.
+const (
+	NoteIconKindImage  NoteIconKind = "image"
+	NoteIconKindPreset NoteIconKind = "preset"
+)
+
+// Valid indicates whether the value is a known member of the NoteIconKind enum.
+func (e NoteIconKind) Valid() bool {
+	switch e {
+	case NoteIconKindImage:
+		return true
+	case NoteIconKindPreset:
 		return true
 	default:
 		return false
@@ -289,6 +307,17 @@ type HeaderPresetRequest struct {
 // HeaderPresetRequestPresetId defines model for HeaderPresetRequest.PresetId.
 type HeaderPresetRequestPresetId string
 
+// IconPresetRequest defines model for IconPresetRequest.
+type IconPresetRequest struct {
+	// Background #73B0FFFF, #5CC9A7FF, #8BCF6AFF, #F5C451FF, #FF9F5AFF, #F47C7CFF, #F28FC5FF, #A98BF0FF, #9AA8BAFF
+	//
+	// Example: #A98BF0FF
+	Background string `json:"background"`
+
+	// Id Example: bookmark
+	Id string `json:"id"`
+}
+
 // InviteLinkResponse defines model for InviteLinkResponse.
 type InviteLinkResponse struct {
 	Invite *NoteInviteLink `json:"invite"`
@@ -315,6 +344,9 @@ type Note struct {
 	// Icon Эмодзи. Нет в ответе, если пустой
 	Icon *string            `json:"icon,omitempty"`
 	Id   openapi_types.UUID `json:"id"`
+
+	// NoteIcon Стандартная иконка или картинка. null, если их нет
+	NoteIcon *NoteIcon `json:"note_icon"`
 
 	// OrderVersion Версия порядка блоков; присутствует в полном снимке
 	OrderVersion *int64 `json:"order_version,omitempty"`
@@ -357,6 +389,28 @@ type NoteCover struct {
 
 // NoteCoverKind defines model for NoteCover.Kind.
 type NoteCoverKind string
+
+// NoteIcon defines model for NoteIcon.
+type NoteIcon struct {
+	// Background Только для preset, формат #RRGGBBAA
+	//
+	// Example: #A98BF0FF
+	Background *string `json:"background,omitempty"`
+
+	// Id Только для preset
+	//
+	// Example: bookmark
+	Id   *string      `json:"id,omitempty"`
+	Kind NoteIconKind `json:"kind"`
+
+	// Url Только для image
+	//
+	// Example: /note-icons/8e1d4c2a-6b3f-4f0e-9a1d-2c7e5b8f1a30.webp
+	Url *string `json:"url,omitempty"`
+}
+
+// NoteIconKind defines model for NoteIcon.Kind.
+type NoteIconKind string
 
 // NoteInviteAcceptance defines model for NoteInviteAcceptance.
 type NoteInviteAcceptance struct {
@@ -497,6 +551,11 @@ type UpdateHeaderMultipartBody struct {
 	Header openapi_types.File `json:"header"`
 }
 
+// UpdateIconMultipartBody defines parameters for UpdateIcon.
+type UpdateIconMultipartBody struct {
+	Icon openapi_types.File `json:"icon"`
+}
+
 // ListNotificationsParams defines parameters for ListNotifications.
 type ListNotificationsParams struct {
 	Limit  *int64  `form:"limit,omitempty" json:"limit,omitempty"`
@@ -517,6 +576,12 @@ type SetHeaderPresetJSONRequestBody = HeaderPresetRequest
 
 // UpdateHeaderMultipartRequestBody defines body for UpdateHeader for multipart/form-data ContentType.
 type UpdateHeaderMultipartRequestBody UpdateHeaderMultipartBody
+
+// SetIconPresetJSONRequestBody defines body for SetIconPreset for application/json ContentType.
+type SetIconPresetJSONRequestBody = IconPresetRequest
+
+// UpdateIconMultipartRequestBody defines body for UpdateIcon for multipart/form-data ContentType.
+type UpdateIconMultipartRequestBody UpdateIconMultipartBody
 
 // ApplyNoteOperationsJSONRequestBody defines body for ApplyNoteOperations for application/json ContentType.
 type ApplyNoteOperationsJSONRequestBody = ApplyOperationsRequest

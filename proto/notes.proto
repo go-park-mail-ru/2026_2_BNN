@@ -32,6 +32,12 @@ service Notes {
 
   rpc DeleteHeader(NoteRequest) returns (Note);
 
+  rpc UpdateIcon(UpdateIconRequest) returns (Note);
+
+  rpc SetIconPreset(SetIconPresetRequest) returns (Note);
+
+  rpc DeleteIcon(NoteRequest) returns (Note);
+
   rpc AddFavorite(NoteRequest) returns (google.protobuf.Empty);
 
   rpc RemoveFavorite(NoteRequest) returns (google.protobuf.Empty);
@@ -65,6 +71,9 @@ message Note {
   int64 order_version = 14;
   string cover_preset = 15;
   string cover_color = 16;
+  string icon_preset = 17;
+  string icon_color = 18;
+  string icon_image = 19;
 }
 
 message NoteAttachment {
@@ -123,6 +132,20 @@ message UpdateNoteRequest {
 }
 
 message SetHeaderPresetRequest {
+  string user_id = 1;
+  string note_id = 2;
+  string preset_id = 3;
+  string color = 4;
+}
+
+message UpdateIconRequest {
+  string user_id = 1;
+  string note_id = 2;
+  bytes data = 3;
+  string content_type = 4;
+}
+
+message SetIconPresetRequest {
   string user_id = 1;
   string note_id = 2;
   string preset_id = 3;

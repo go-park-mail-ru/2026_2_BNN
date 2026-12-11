@@ -91,6 +91,12 @@ func main() {
 		os.Exit(1)
 	}
 
+	iconStorage, err := s3.NewPublicBucket(ctx, minioClient, env.Must("S3_NOTE_ICONS_BUCKET"))
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to create note icons storage", "error", err)
+		os.Exit(1)
+	}
+
 	grpcMetrics := metrics.NewGRPC(prometheus.DefaultRegisterer)
 	server, err := grpcutil.NewMTLSServer(grpcMetrics)
 	if err != nil {
@@ -107,6 +113,7 @@ func main() {
 		os.Exit(1)
 	}
 	notesUC.SetHeaderStorage(headerStorage)
+	notesUC.SetIconStorage(iconStorage)
 	notesHandler := notesGrpc.NewHandler(notesUC)
 	notesGen.RegisterNotesServer(server, notesHandler)
 	go notesHandler.ListenNoteChanges(ctx, env.Must("DATABASE_URL"))

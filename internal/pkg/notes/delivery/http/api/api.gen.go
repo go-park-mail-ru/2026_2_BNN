@@ -64,6 +64,15 @@ type ServerInterface interface {
 	// UpdateHeader Загрузить шапку заметки
 	// (PUT /notes/{id}/header)
 	UpdateHeader(w http.ResponseWriter, r *http.Request, id NoteID)
+	// DeleteIcon Убрать иконку заметки
+	// (DELETE /notes/{id}/icon)
+	DeleteIcon(w http.ResponseWriter, r *http.Request, id NoteID)
+	// SetIconPreset Поставить стандартную иконку или поменять цвет фона
+	// (PATCH /notes/{id}/icon)
+	SetIconPreset(w http.ResponseWriter, r *http.Request, id NoteID)
+	// UpdateIcon Загрузить картинку иконки заметки
+	// (PUT /notes/{id}/icon)
+	UpdateIcon(w http.ResponseWriter, r *http.Request, id NoteID)
 	// RevokeInviteLink Отключить приглашение без изменения выданных прав
 	// (DELETE /notes/{id}/invite-link)
 	RevokeInviteLink(w http.ResponseWriter, r *http.Request, id NoteID)
@@ -488,6 +497,84 @@ func (siw *ServerInterfaceWrapper) UpdateHeader(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// DeleteIcon operation middleware
+func (siw *ServerInterfaceWrapper) DeleteIcon(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id NoteID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", mux.Vars(r)["id"], &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteIcon(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetIconPreset operation middleware
+func (siw *ServerInterfaceWrapper) SetIconPreset(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id NoteID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", mux.Vars(r)["id"], &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetIconPreset(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateIcon operation middleware
+func (siw *ServerInterfaceWrapper) UpdateIcon(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id NoteID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", mux.Vars(r)["id"], &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateIcon(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // RevokeInviteLink operation middleware
 func (siw *ServerInterfaceWrapper) RevokeInviteLink(w http.ResponseWriter, r *http.Request) {
 
@@ -794,6 +881,12 @@ func HandlerWithOptions(si ServerInterface, options GorillaServerOptions) http.H
 	r.HandleFunc(options.BaseURL+"/notes/{id}/header", wrapper.SetHeaderPreset).Methods(http.MethodPatch)
 
 	r.HandleFunc(options.BaseURL+"/notes/{id}/header", wrapper.UpdateHeader).Methods(http.MethodPut)
+
+	r.HandleFunc(options.BaseURL+"/notes/{id}/icon", wrapper.DeleteIcon).Methods(http.MethodDelete)
+
+	r.HandleFunc(options.BaseURL+"/notes/{id}/icon", wrapper.SetIconPreset).Methods(http.MethodPatch)
+
+	r.HandleFunc(options.BaseURL+"/notes/{id}/icon", wrapper.UpdateIcon).Methods(http.MethodPut)
 
 	r.HandleFunc(options.BaseURL+"/notes/{id}/favorite", wrapper.RemoveFavorite).Methods(http.MethodDelete)
 
@@ -1558,6 +1651,186 @@ func (response UpdateHeader415Response) VisitUpdateHeaderResponse(w http.Respons
 	return nil
 }
 
+type DeleteIconRequestObject struct {
+	Id NoteID `json:"id"`
+}
+
+type DeleteIconResponseObject interface {
+	VisitDeleteIconResponse(w http.ResponseWriter) error
+}
+
+type DeleteIcon200JSONResponse Note
+
+func (response DeleteIcon200JSONResponse) VisitDeleteIconResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteIcon400Response struct {
+}
+
+func (response DeleteIcon400Response) VisitDeleteIconResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type DeleteIcon401Response struct {
+}
+
+func (response DeleteIcon401Response) VisitDeleteIconResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type DeleteIcon403Response struct {
+}
+
+func (response DeleteIcon403Response) VisitDeleteIconResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type DeleteIcon404Response struct {
+}
+
+func (response DeleteIcon404Response) VisitDeleteIconResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type SetIconPresetRequestObject struct {
+	Id   NoteID `json:"id"`
+	Body *SetIconPresetJSONRequestBody
+}
+
+type SetIconPresetResponseObject interface {
+	VisitSetIconPresetResponse(w http.ResponseWriter) error
+}
+
+type SetIconPreset200JSONResponse Note
+
+func (response SetIconPreset200JSONResponse) VisitSetIconPresetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetIconPreset400Response struct {
+}
+
+func (response SetIconPreset400Response) VisitSetIconPresetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type SetIconPreset401Response struct {
+}
+
+func (response SetIconPreset401Response) VisitSetIconPresetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type SetIconPreset403Response struct {
+}
+
+func (response SetIconPreset403Response) VisitSetIconPresetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type SetIconPreset404Response struct {
+}
+
+func (response SetIconPreset404Response) VisitSetIconPresetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type UpdateIconRequestObject struct {
+	Id   NoteID `json:"id"`
+	Body *multipart.Reader
+}
+
+type UpdateIconResponseObject interface {
+	VisitUpdateIconResponse(w http.ResponseWriter) error
+}
+
+type UpdateIcon200JSONResponse Note
+
+func (response UpdateIcon200JSONResponse) VisitUpdateIconResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateIcon400Response struct {
+}
+
+func (response UpdateIcon400Response) VisitUpdateIconResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type UpdateIcon401Response struct {
+}
+
+func (response UpdateIcon401Response) VisitUpdateIconResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type UpdateIcon403Response struct {
+}
+
+func (response UpdateIcon403Response) VisitUpdateIconResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type UpdateIcon404Response struct {
+}
+
+func (response UpdateIcon404Response) VisitUpdateIconResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
+type UpdateIcon413Response struct {
+}
+
+func (response UpdateIcon413Response) VisitUpdateIconResponse(w http.ResponseWriter) error {
+	w.WriteHeader(413)
+	return nil
+}
+
+type UpdateIcon415Response struct {
+}
+
+func (response UpdateIcon415Response) VisitUpdateIconResponse(w http.ResponseWriter) error {
+	w.WriteHeader(415)
+	return nil
+}
+
 type RevokeInviteLinkRequestObject struct {
 	Id NoteID `json:"id"`
 }
@@ -1916,6 +2189,15 @@ type StrictServerInterface interface {
 	// UpdateHeader Загрузить шапку заметки
 	// (PUT /notes/{id}/header)
 	UpdateHeader(ctx context.Context, request UpdateHeaderRequestObject) (UpdateHeaderResponseObject, error)
+	// DeleteIcon Убрать иконку заметки
+	// (DELETE /notes/{id}/icon)
+	DeleteIcon(ctx context.Context, request DeleteIconRequestObject) (DeleteIconResponseObject, error)
+	// SetIconPreset Поставить стандартную иконку или поменять цвет фона
+	// (PATCH /notes/{id}/icon)
+	SetIconPreset(ctx context.Context, request SetIconPresetRequestObject) (SetIconPresetResponseObject, error)
+	// UpdateIcon Загрузить картинку иконки заметки
+	// (PUT /notes/{id}/icon)
+	UpdateIcon(ctx context.Context, request UpdateIconRequestObject) (UpdateIconResponseObject, error)
 	// RevokeInviteLink Отключить приглашение без изменения выданных прав
 	// (DELETE /notes/{id}/invite-link)
 	RevokeInviteLink(ctx context.Context, request RevokeInviteLinkRequestObject) (RevokeInviteLinkResponseObject, error)
@@ -2390,6 +2672,98 @@ func (sh *strictHandler) UpdateHeader(w http.ResponseWriter, r *http.Request, id
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateHeaderResponseObject); ok {
 		if err := validResponse.VisitUpdateHeaderResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteIcon operation middleware
+func (sh *strictHandler) DeleteIcon(w http.ResponseWriter, r *http.Request, id NoteID) {
+	var request DeleteIconRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteIcon(ctx, request.(DeleteIconRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteIcon")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteIconResponseObject); ok {
+		if err := validResponse.VisitDeleteIconResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetIconPreset operation middleware
+func (sh *strictHandler) SetIconPreset(w http.ResponseWriter, r *http.Request, id NoteID) {
+	var request SetIconPresetRequestObject
+
+	request.Id = id
+
+	var body SetIconPresetJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.SetIconPreset(ctx, request.(SetIconPresetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetIconPreset")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetIconPresetResponseObject); ok {
+		if err := validResponse.VisitSetIconPresetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateIcon operation middleware
+func (sh *strictHandler) UpdateIcon(w http.ResponseWriter, r *http.Request, id NoteID) {
+	var request UpdateIconRequestObject
+
+	request.Id = id
+
+	if reader, err := r.MultipartReader(); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode multipart body: %w", err))
+		return
+	} else {
+		request.Body = reader
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateIcon(ctx, request.(UpdateIconRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateIcon")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateIconResponseObject); ok {
+		if err := validResponse.VisitUpdateIconResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

@@ -235,6 +235,7 @@ func toAPINote(n models.Note) api.Note {
 		Header:       header,
 		Cover:        toAPICover(n),
 		Icon:         icon,
+		NoteIcon:     toAPINoteIcon(n),
 		Blocks:       blocks,
 		Tags:         tags,
 		CreatedAt:    n.CreatedAt,
@@ -252,6 +253,19 @@ func toAPICover(n models.Note) *api.NoteCover {
 		PresetId: lo.EmptyableToPtr(cover.PresetID),
 		Color:    lo.EmptyableToPtr(cover.Color),
 		Url:      lo.EmptyableToPtr(cover.URL),
+	}
+}
+
+func toAPINoteIcon(n models.Note) *api.NoteIcon {
+	noteIcon := notes.NoteIcon(n)
+	if noteIcon == nil {
+		return nil
+	}
+	return &api.NoteIcon{
+		Kind:       api.NoteIconKind(noteIcon.Kind),
+		Id:         lo.EmptyableToPtr(noteIcon.ID),
+		Background: lo.EmptyableToPtr(noteIcon.Background),
+		Url:        lo.EmptyableToPtr(noteIcon.URL),
 	}
 }
 

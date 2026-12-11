@@ -12,7 +12,7 @@ import (
 	uuid "github.com/satori/go.uuid"
 )
 
-var allowedHeaderTypes = map[string]string{
+var allowedImageTypes = map[string]string{
 	"image/jpeg": ".jpg",
 	"image/png":  ".png",
 	"image/webp": ".webp",
@@ -33,7 +33,7 @@ var headerPresets = map[string]bool{
 	"petals":   true,
 }
 
-var headerColors = map[string]bool{
+var paletteColors = map[string]bool{
 	"#73B0FFFF": true,
 	"#5CC9A7FF": true,
 	"#8BCF6AFF": true,
@@ -55,7 +55,7 @@ func (u *Usecase) UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, da
 	if u.headers == nil {
 		return models.Note{}, errHeadersUnconfigured
 	}
-	ext, ok := allowedHeaderTypes[contentType]
+	ext, ok := allowedImageTypes[contentType]
 	if !ok {
 		return models.Note{}, models.ErrUnsupportedFileType
 	}
@@ -77,7 +77,7 @@ func (u *Usecase) UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, da
 		_ = u.headers.DeleteFile(ctx, key)
 		return models.Note{}, err
 	}
-	u.deleteHeaderFile(ctx, oldHeader)
+	deleteStoredFile(ctx, u.headers, oldHeader)
 
 	return u.GetNote(ctx, userID, noteID)
 }
@@ -87,7 +87,7 @@ func (u *Usecase) SetHeaderPreset(ctx context.Context, userID, noteID uuid.UUID,
 		return models.Note{}, errHeadersUnconfigured
 	}
 	color = strings.ToUpper(color)
-	if !headerPresets[presetID] || !headerColors[color] {
+	if !headerPresets[presetID] || !paletteColors[color] {
 		return models.Note{}, models.ErrValidation
 	}
 	if err := u.checkCanEdit(ctx, userID, noteID); err != nil {
@@ -98,7 +98,7 @@ func (u *Usecase) SetHeaderPreset(ctx context.Context, userID, noteID uuid.UUID,
 	if err != nil {
 		return models.Note{}, err
 	}
-	u.deleteHeaderFile(ctx, oldHeader)
+	deleteStoredFile(ctx, u.headers, oldHeader)
 
 	return u.GetNote(ctx, userID, noteID)
 }
@@ -115,7 +115,7 @@ func (u *Usecase) DeleteHeader(ctx context.Context, userID, noteID uuid.UUID) (m
 	if err != nil {
 		return models.Note{}, err
 	}
-	u.deleteHeaderFile(ctx, oldHeader)
+	deleteStoredFile(ctx, u.headers, oldHeader)
 
 	return u.GetNote(ctx, userID, noteID)
 }
@@ -131,9 +131,9 @@ func (u *Usecase) checkCanEdit(ctx context.Context, userID, noteID uuid.UUID) er
 	return nil
 }
 
-func (u *Usecase) deleteHeaderFile(ctx context.Context, header string) {
-	if header == "" {
+func deleteStoredFile(ctx context.Context, storage notes.FileStorage, publicPath string) {
+	if publicPath == "" {
 		return
 	}
-	_ = u.headers.DeleteFile(ctx, path.Base(header))
+	_ = storage.DeleteFile(ctx, path.Base(publicPath))
 }

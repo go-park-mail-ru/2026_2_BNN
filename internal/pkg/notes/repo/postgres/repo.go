@@ -95,7 +95,8 @@ func (r *Repo) ReadNote(ctx context.Context, id uuid.UUID) (models.Note, error) 
 	var note models.Note
 	err := r.db.QueryRow(ctx, readNoteQuery, id).Scan(
 		&note.ID, &note.ParentNoteID, &note.CreatedBy, &note.Title,
-		&note.Header, &note.CoverPreset, &note.CoverColor, &note.Icon, &note.CreatedAt, &note.UpdatedAt, &note.Version,
+		&note.Header, &note.CoverPreset, &note.CoverColor, &note.Icon,
+		&note.IconPreset, &note.IconColor, &note.IconImage, &note.CreatedAt, &note.UpdatedAt, &note.Version,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return models.Note{}, models.ErrNoteNotFound
@@ -122,6 +123,9 @@ func (r *Repo) ReadNotes(ctx context.Context, userID uuid.UUID, limit, offset in
 			&n.CoverPreset,
 			&n.CoverColor,
 			&n.Icon,
+			&n.IconPreset,
+			&n.IconColor,
+			&n.IconImage,
 			&n.CreatedAt,
 			&n.UpdatedAt,
 		)
@@ -378,7 +382,8 @@ func (r *Repo) ReadFavorites(ctx context.Context, userID uuid.UUID) ([]models.No
 		var note models.Note
 		err := rows.Scan(
 			&note.ID, &note.ParentNoteID, &note.CreatedBy, &note.Title,
-			&note.Header, &note.CoverPreset, &note.CoverColor, &note.Icon, &note.CreatedAt, &note.UpdatedAt,
+			&note.Header, &note.CoverPreset, &note.CoverColor, &note.Icon,
+			&note.IconPreset, &note.IconColor, &note.IconImage, &note.CreatedAt, &note.UpdatedAt,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("scan favorite note: %w", err)

@@ -93,7 +93,6 @@ func (h *Handler) CreateNote(ctx context.Context, req api.CreateNoteRequestObjec
 	note, err := h.uc.CreateNote(ctx, userID, notes.CreateNoteRequest{
 		Title:        title,
 		ParentNoteID: parentNoteID,
-		Header:       req.Body.Header,
 		Icon:         req.Body.Icon,
 	})
 	if errors.Is(err, models.ErrNoteNotFound) {
@@ -140,7 +139,6 @@ func (h *Handler) UpdateNote(ctx context.Context, req api.UpdateNoteRequestObjec
 	note, err := h.uc.UpdateNote(ctx, userID, uuid.UUID(req.Id), notes.UpdateNoteRequest{
 		ExpectedVersion:   req.Body.ExpectedVersion,
 		Title:             req.Body.Title,
-		Header:            req.Body.Header,
 		Icon:              req.Body.Icon,
 		Blocks:            blocks,
 		TagIDs:            tagIDs,
@@ -228,17 +226,46 @@ func toAPINote(n models.Note) api.Note {
 	return api.Note{
 		Attachments:  attachments,
 		Version:      optionalVersion(n.Version),
+		OrderVersion: optionalVersion(n.OrderVersion),
 		Role:         optionalRole(n.Role),
 		Id:           openapi_types.UUID(n.ID),
 		ParentNoteId: parentNoteID,
 		CreatedBy:    openapi_types.UUID(n.CreatedBy),
 		Title:        n.Title,
 		Header:       header,
+		Cover:        toAPICover(n),
 		Icon:         icon,
+		NoteIcon:     toAPINoteIcon(n),
 		Blocks:       blocks,
 		Tags:         tags,
 		CreatedAt:    n.CreatedAt,
 		UpdatedAt:    n.UpdatedAt,
+	}
+}
+
+func toAPICover(n models.Note) *api.NoteCover {
+	cover := notes.NoteCover(n)
+	if cover == nil {
+		return nil
+	}
+	return &api.NoteCover{
+		Kind:     api.NoteCoverKind(cover.Kind),
+		PresetId: lo.EmptyableToPtr(cover.PresetID),
+		Color:    lo.EmptyableToPtr(cover.Color),
+		Url:      lo.EmptyableToPtr(cover.URL),
+	}
+}
+
+func toAPINoteIcon(n models.Note) *api.NoteIcon {
+	noteIcon := notes.NoteIcon(n)
+	if noteIcon == nil {
+		return nil
+	}
+	return &api.NoteIcon{
+		Kind:       api.NoteIconKind(noteIcon.Kind),
+		Id:         lo.EmptyableToPtr(noteIcon.ID),
+		Background: lo.EmptyableToPtr(noteIcon.Background),
+		Url:        lo.EmptyableToPtr(noteIcon.URL),
 	}
 }
 
@@ -267,6 +294,7 @@ func toAPIBlock(b models.Block) api.Block {
 		}
 	}
 	return api.Block{
+		Version:   b.Version,
 		Id:        openapi_types.UUID(b.ID),
 		Content:   content,
 		CreatedAt: b.CreatedAt,
@@ -309,6 +337,9 @@ func (h *Handler) RemoveFavorite(ctx context.Context, req api.RemoveFavoriteRequ
 	noteID := uuid.UUID(req.Id)
 
 	err := h.uc.RemoveFavorite(ctx, userID, noteID)
+	if errors.Is(err, models.ErrNoteNotFound) {
+		return api.RemoveFavorite404Response{}, nil
+	}
 	if err != nil {
 		return nil, err
 	}

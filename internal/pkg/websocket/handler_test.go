@@ -188,7 +188,7 @@ func TestNoteChangesReachAllWebSocketConnections(t *testing.T) {
 		DoAndReturn(func(_ context.Context, _, _ uuid.UUID, req notes.UpdateNoteRequest) (models.Note, error) {
 			stateMu.Lock()
 			defer stateMu.Unlock()
-			current.Title, current.Header, current.Icon = req.Title, *req.Header, *req.Icon
+			current.Title, current.Icon = req.Title, *req.Icon
 			current.Blocks = []models.Block{}
 			current.Tags = []models.Tag{}
 			current.Version++
@@ -272,10 +272,10 @@ func TestNoteChangesReachAllWebSocketConnections(t *testing.T) {
 	api := gen.NewNotesClient(conn)
 	rpcCtx, rpcCancel := context.WithTimeout(ctx, 5*time.Second)
 	defer rpcCancel()
-	header, icon := "New cover", "new-icon"
+	header, icon := "Old cover", "new-icon"
 	_, err := api.UpdateNote(rpcCtx, &gen.UpdateNoteRequest{
 		UserId: userID.String(), NoteId: noteID.String(), Title: "Changed",
-		Header: &header, Icon: &icon, TagIds: &gen.TagIDs{},
+		Icon: &icon, TagIds: &gen.TagIDs{},
 	})
 	require.NoError(t, err)
 	for _, socket := range sockets {

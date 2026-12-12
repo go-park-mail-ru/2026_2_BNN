@@ -1,0 +1,4 @@
+ALTER TABLE notes
+    ADD COLUMN icon_preset TEXT NOT NULL DEFAULT '',
+    ADD COLUMN icon_color TEXT NOT NULL DEFAULT '',
+    ADD COLUMN icon_image TEXT NOT NULL DEFAULT '';

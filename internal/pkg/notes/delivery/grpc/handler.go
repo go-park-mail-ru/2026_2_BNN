@@ -77,10 +77,10 @@ func (h *Handler) CreateNote(ctx context.Context, in *gen.CreateNoteRequest) (*g
 	}
 
 	note, err := h.uc.CreateNote(ctx, userID, notes.CreateNoteRequest{
-		Title:        in.GetTitle(),
-		ParentNoteID: parentNoteID,
-		Header:       in.Header,
-		Icon:         in.Icon,
+		Title:         in.GetTitle(),
+		ParentNoteID:  parentNoteID,
+		Icon:          in.Icon,
+		InitialBlocks: in.GetInitialBlocks(),
 	})
 	if err != nil {
 		return nil, grpcerr.ToStatus(err)
@@ -124,12 +124,64 @@ func (h *Handler) UpdateNote(ctx context.Context, in *gen.UpdateNoteRequest) (*g
 	note, err := h.uc.UpdateNote(ctx, userID, noteID, notes.UpdateNoteRequest{
 		ExpectedVersion:   in.GetExpectedVersion(),
 		Title:             in.GetTitle(),
-		Header:            in.Header,
 		Icon:              in.Icon,
 		Blocks:            blocks,
 		TagIDs:            tagIDs,
 		ExpectedUpdatedAt: grpcconv.OptionalTimeFromProto(in.GetExpectedUpdatedAt()),
 	})
+	if err != nil {
+		return nil, grpcerr.ToStatus(err)
+	}
+
+	h.publishNoteChange(noteID)
+	return convert.NoteToProto(note), nil
+}
+
+func (h *Handler) UpdateHeader(ctx context.Context, in *gen.UpdateHeaderRequest) (*gen.Note, error) {
+	userID, err := grpcconv.ParseUUID(in.GetUserId())
+	if err != nil {
+		return nil, grpcerr.ToStatus(err)
+	}
+	noteID, err := grpcconv.ParseUUID(in.GetNoteId())
+	if err != nil {
+		return nil, grpcerr.ToStatus(err)
+	}
+
+	note, err := h.uc.UpdateHeader(ctx, userID, noteID, in.GetData(), in.GetContentType())
+	if err != nil {
+		return nil, grpcerr.ToStatus(err)
+	}
+
+	h.publishNoteChange(noteID)
+	return convert.NoteToProto(note), nil
+}
+
+func (h *Handler) SetHeaderPreset(ctx context.Context, in *gen.SetHeaderPresetRequest) (*gen.Note, error) {
+	userID, err := grpcconv.ParseUUID(in.GetUserId())
+	if err != nil {
+		return nil, grpcerr.ToStatus(err)
+	}
+	noteID, err := grpcconv.ParseUUID(in.GetNoteId())
+	if err != nil {
+		return nil, grpcerr.ToStatus(err)
+	}
+
+	note, err := h.uc.SetHeaderPreset(ctx, userID, noteID, in.GetPresetId(), in.GetColor())
+	if err != nil {
+		return nil, grpcerr.ToStatus(err)
+	}
+
+	h.publishNoteChange(noteID)
+	return convert.NoteToProto(note), nil
+}
+
+func (h *Handler) DeleteHeader(ctx context.Context, in *gen.NoteRequest) (*gen.Note, error) {
+	userID, noteID, err := parseNoteRequest(in)
+	if err != nil {
+		return nil, grpcerr.ToStatus(err)
+	}
+
+	note, err := h.uc.DeleteHeader(ctx, userID, noteID)
 	if err != nil {
 		return nil, grpcerr.ToStatus(err)
 	}

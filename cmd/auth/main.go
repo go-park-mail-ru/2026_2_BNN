@@ -12,7 +12,6 @@ import (
 	authGen "bnn/internal/pkg/auth/delivery/grpc/gen"
 	authGithub "bnn/internal/pkg/auth/repo/github"
 	authRepo "bnn/internal/pkg/auth/repo/postgres"
-	authFiles "bnn/internal/pkg/auth/repo/s3"
 	authUsecase "bnn/internal/pkg/auth/usecase"
 	"bnn/internal/pkg/database"
 	"bnn/internal/pkg/logger"
@@ -59,7 +58,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	avatarStorage, err := authFiles.NewRepo(ctx, minioClient, env.Must("S3_AVATARS_BUCKET"))
+	avatarStorage, err := s3.NewPublicBucket(ctx, minioClient, env.Must("S3_AVATARS_BUCKET"))
 	if err != nil {
 		slog.ErrorContext(ctx, "Failed to create avatars storage", "error", err)
 		os.Exit(1)
@@ -75,7 +74,11 @@ func main() {
 	uc := authUsecase.NewUsecase(authRepo.NewRepo(db), avatarStorage, githubRepo, env.Must("JWT_SECRET"))
 
 	grpcMetrics := metrics.NewGRPC(prometheus.DefaultRegisterer)
-	server := grpcutil.NewServer(grpcMetrics)
+	server, err := grpcutil.NewMTLSServer(grpcMetrics)
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to configure gRPC mTLS", "error", err)
+		os.Exit(1)
+	}
 	authGen.RegisterAuthServer(server, authGrpc.NewHandler(uc))
 
 	metricsServer := metrics.NewServer(metricsAddr)

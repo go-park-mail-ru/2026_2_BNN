@@ -7,6 +7,7 @@ import (
 )
 
 type Block struct {
+	Version   int64
 	ID        uuid.UUID
 	Content   []byte
 	CreatedAt time.Time

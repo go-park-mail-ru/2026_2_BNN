@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - develop
+      - websocket
 
 permissions:
   contents: read
@@ -14,8 +14,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
   deploy:
     name: Deploy
+    needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

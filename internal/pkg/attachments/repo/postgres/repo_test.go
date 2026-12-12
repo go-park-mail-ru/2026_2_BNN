@@ -44,6 +44,9 @@ func TestAttachmentRepo(t *testing.T) {
 		mockDB.ExpectExec(`INSERT INTO attachments`).
 			WithArgs(attID, blockID, "/path").
 			WillReturnResult(pgxmock.NewResult("INSERT", 1))
+		mockDB.ExpectQuery("SELECT n.id,n.title,p.user_id").
+			WithArgs([]uuid.UUID{noteID}, userID).
+			WillReturnRows(pgxmock.NewRows([]string{"id", "title", "user_id"}))
 		mockDB.ExpectCommit()
 
 		err := repo.CreateAttachment(context.Background(), att, userID)
@@ -71,6 +74,9 @@ func TestAttachmentRepo(t *testing.T) {
 		mockDB.ExpectExec(`DELETE FROM attachments`).
 			WithArgs(attID).
 			WillReturnResult(pgxmock.NewResult("DELETE", 1))
+		mockDB.ExpectQuery("SELECT n.id,n.title,p.user_id").
+			WithArgs([]uuid.UUID{noteID}, userID).
+			WillReturnRows(pgxmock.NewRows([]string{"id", "title", "user_id"}))
 		mockDB.ExpectCommit()
 
 		err := repo.DeleteAttachment(context.Background(), attID, userID)

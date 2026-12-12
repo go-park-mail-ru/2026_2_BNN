@@ -16,6 +16,7 @@ import (
 	authClient "bnn/internal/pkg/auth/client"
 	authDelivery "bnn/internal/pkg/auth/delivery/http"
 	authapi "bnn/internal/pkg/auth/delivery/http/api"
+	"bnn/internal/pkg/exportpdf"
 	"bnn/internal/pkg/logger"
 	bnnmcp "bnn/internal/pkg/mcp"
 	"bnn/internal/pkg/metrics"
@@ -57,14 +58,20 @@ func main() {
 	baseLogger := logger.New()
 	slog.SetDefault(baseLogger)
 
-	authConn, err := grpcutil.NewClient(lo.CoalesceOrEmpty(os.Getenv("AUTH_GRPC_ADDR"), defaultAuthAddr))
+	authConn, err := grpcutil.NewMTLSClient(
+		lo.CoalesceOrEmpty(os.Getenv("AUTH_GRPC_ADDR"), defaultAuthAddr),
+		"auth",
+	)
 	if err != nil {
 		slog.ErrorContext(ctx, "Failed to create auth client", "error", err)
 		os.Exit(1)
 	}
 	defer authConn.Close()
 
-	notesConn, err := grpcutil.NewClient(lo.CoalesceOrEmpty(os.Getenv("NOTES_GRPC_ADDR"), defaultNotesAddr))
+	notesConn, err := grpcutil.NewMTLSClient(
+		lo.CoalesceOrEmpty(os.Getenv("NOTES_GRPC_ADDR"), defaultNotesAddr),
+		"notes",
+	)
 	if err != nil {
 		slog.ErrorContext(ctx, "Failed to create notes client", "error", err)
 		os.Exit(1)
@@ -75,6 +82,23 @@ func main() {
 	notesService := notesClient.NewClient(notesConn)
 	tagsService := tagsClient.NewClient(notesConn)
 	attachmentsService := attachmentsClient.NewClient(notesConn)
+
+	pdfHandler, err := exportpdf.NewHandler(
+		notesService,
+		attachmentsService,
+		lo.CoalesceOrEmpty(
+			os.Getenv("GOTENBERG_URL"),
+			"http://localhost:3000",
+		),
+	)
+	if err != nil {
+		slog.ErrorContext(
+			ctx,
+			"Failed to configure PDF export",
+			"error", err,
+		)
+		os.Exit(1)
+	}
 
 	frontendURL := lo.CoalesceOrEmpty(os.Getenv("FRONTEND_URL"), defaultFrontendURL)
 
@@ -99,6 +123,7 @@ func main() {
 	wsHandler := ws.NewHandler(wsHub, os.Getenv("FRONTEND_ORIGIN"), notesService, authService)
 
 	httpMetrics := metrics.NewHTTP(prometheus.DefaultRegisterer)
+	mcpMetrics := metrics.NewMCP(prometheus.DefaultRegisterer)
 
 	router := mux.NewRouter()
 	router.Use(cookies.Middleware)
@@ -110,6 +135,16 @@ func main() {
 	apiRouter := router.PathPrefix("/api").Subrouter()
 	apiRouter.Use(authHandler.Middleware)
 	apiRouter.Use(middleware.MaxBytesMiddleware(MaxRequestSize20MB))
+
+	apiRouter.HandleFunc(
+		"/notes/import/markdown",
+		notesHandler.ImportMarkdown,
+	).Methods(http.MethodPost)
+
+	apiRouter.Handle(
+		"/notes/{id}/export/pdf",
+		pdfHandler,
+	).Methods(http.MethodGet)
 
 	apiRouter.HandleFunc("/ws/notes/{noteID}", wsHandler.ServeNoteWS).Methods(http.MethodGet)
 
@@ -133,7 +168,7 @@ func main() {
 		ResponseErrorHandlerFunc: httpjson.ResponseError,
 	}), apiRouter)
 
-	router.PathPrefix("/mcp").Handler(bnnmcp.NewHandler(authService, notesService))
+	router.PathPrefix("/mcp").Handler(bnnmcp.NewHandler(authService, notesService, tagsService, mcpMetrics))
 
 	swagger.Register(router)
 

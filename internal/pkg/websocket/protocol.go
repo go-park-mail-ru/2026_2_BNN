@@ -1,10 +1,15 @@
 package ws
 
+//go:generate go tool easyjson -all protocol.go
+
 import (
-	"bnn/internal/models"
 	"encoding/json"
-	uuid "github.com/satori/go.uuid"
 	"time"
+
+	"bnn/internal/models"
+	"bnn/internal/pkg/notes"
+
+	uuid "github.com/satori/go.uuid"
 )
 
 const (
@@ -68,6 +73,7 @@ type BlockUpdatePayload struct {
 	Content json.RawMessage `json:"content"`
 }
 type noteBlockPayload struct {
+	Version   int64           `json:"version"`
 	ID        uuid.UUID       `json:"id"`
 	Content   json.RawMessage `json:"content"`
 	CreatedAt time.Time       `json:"created_at"`
@@ -86,6 +92,7 @@ type noteAttachmentPayload struct {
 	URL     string    `json:"url"`
 }
 type noteSnapshotPayload struct {
+	OrderVersion int64                   `json:"order_version"`
 	ID           uuid.UUID               `json:"id"`
 	Version      int64                   `json:"version"`
 	Role         string                  `json:"role"`
@@ -93,7 +100,9 @@ type noteSnapshotPayload struct {
 	CreatedBy    uuid.UUID               `json:"created_by"`
 	Title        string                  `json:"title"`
 	Header       string                  `json:"header"`
+	Cover        *notes.Cover            `json:"cover"`
 	Icon         string                  `json:"icon"`
+	NoteIcon     *notes.Icon             `json:"note_icon"`
 	Blocks       []noteBlockPayload      `json:"blocks"`
 	Tags         []noteTagPayload        `json:"tags"`
 	Attachments  []noteAttachmentPayload `json:"attachments"`
@@ -116,7 +125,7 @@ func marshalNoteMessage(kind string, note models.Note) ([]byte, error) {
 		if len(b.Content) > 0 {
 			content = json.RawMessage(b.Content)
 		}
-		blocks = append(blocks, noteBlockPayload{ID: b.ID, Content: content, CreatedAt: b.CreatedAt, UpdatedAt: b.UpdatedAt})
+		blocks = append(blocks, noteBlockPayload{ID: b.ID, Version: b.Version, Content: content, CreatedAt: b.CreatedAt, UpdatedAt: b.UpdatedAt})
 	}
 	tags := make([]noteTagPayload, 0, len(note.Tags))
 	for _, t := range note.Tags {
@@ -127,8 +136,8 @@ func marshalNoteMessage(kind string, note models.Note) ([]byte, error) {
 		attachments = append(attachments, noteAttachmentPayload{ID: a.ID, BlockID: a.BlockID, URL: "/api/attachments/" + a.ID.String()})
 	}
 	return marshalEvent(kind, note.ID, nil, nil, noteSnapshotPayload{
-		ID: note.ID, Version: note.Version, Role: note.Role, ParentNoteID: note.ParentNoteID, CreatedBy: note.CreatedBy,
-		Title: note.Title, Header: note.Header, Icon: note.Icon, Blocks: blocks, Tags: tags, Attachments: attachments,
+		ID: note.ID, Version: note.Version, OrderVersion: note.OrderVersion, Role: note.Role, ParentNoteID: note.ParentNoteID, CreatedBy: note.CreatedBy,
+		Title: note.Title, Header: note.Header, Cover: notes.NoteCover(note), Icon: note.Icon, NoteIcon: notes.NoteIcon(note), Blocks: blocks, Tags: tags, Attachments: attachments,
 		CreatedAt: note.CreatedAt, UpdatedAt: note.UpdatedAt,
 	})
 }

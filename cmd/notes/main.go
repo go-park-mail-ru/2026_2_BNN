@@ -35,10 +35,11 @@ import (
 )
 
 const (
-	grpcAddr        = ":9002"
-	metricsAddr     = ":9103"
-	shutdownTimeout = 5 * time.Second
-	defaultAuthAddr = "localhost:9001"
+	grpcAddr           = ":9002"
+	metricsAddr        = ":9103"
+	shutdownTimeout    = 5 * time.Second
+	defaultAuthAddr    = "localhost:9001"
+	defaultFrontendURL = "http://localhost:3000"
 )
 
 func main() {
@@ -59,7 +60,7 @@ func main() {
 	defer db.Close()
 
 	authAddr := lo.CoalesceOrEmpty(os.Getenv("AUTH_GRPC_ADDR"), defaultAuthAddr)
-	authConn, err := grpcutil.NewClient(authAddr)
+	authConn, err := grpcutil.NewMTLSClient(authAddr, "auth")
 	if err != nil {
 		slog.ErrorContext(ctx, "Failed to connect to auth service", "error", err)
 		os.Exit(1)
@@ -84,10 +85,35 @@ func main() {
 		os.Exit(1)
 	}
 
-	grpcMetrics := metrics.NewGRPC(prometheus.DefaultRegisterer)
-	server := grpcutil.NewServer(grpcMetrics)
+	headerStorage, err := s3.NewPublicBucket(ctx, minioClient, env.Must("S3_HEADERS_BUCKET"))
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to create headers storage", "error", err)
+		os.Exit(1)
+	}
 
-	notesUC := notesUsecase.NewUsecase(notesRepo.NewRepo(db), authService)
+	iconStorage, err := s3.NewPublicBucket(ctx, minioClient, env.Must("S3_NOTE_ICONS_BUCKET"))
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to create note icons storage", "error", err)
+		os.Exit(1)
+	}
+
+	grpcMetrics := metrics.NewGRPC(prometheus.DefaultRegisterer)
+	server, err := grpcutil.NewMTLSServer(grpcMetrics)
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to configure gRPC mTLS", "error", err)
+		os.Exit(1)
+	}
+
+	notesUC, err := notesUsecase.NewUsecaseWithInvites(
+		notesRepo.NewRepo(db), authService,
+		env.Must("NOTE_INVITE_SECRET"), lo.CoalesceOrEmpty(os.Getenv("FRONTEND_URL"), defaultFrontendURL),
+	)
+	if err != nil {
+		slog.ErrorContext(ctx, "Invalid note invite configuration", "error", err)
+		os.Exit(1)
+	}
+	notesUC.SetHeaderStorage(headerStorage)
+	notesUC.SetIconStorage(iconStorage)
 	notesHandler := notesGrpc.NewHandler(notesUC)
 	notesGen.RegisterNotesServer(server, notesHandler)
 	go notesHandler.ListenNoteChanges(ctx, env.Must("DATABASE_URL"))

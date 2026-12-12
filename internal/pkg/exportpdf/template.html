@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>{{.Title}}</title>
+  <style>
+    @font-face {
+      font-family: Comfortaa;
+      src: url("Comfortaa-Regular.woff2") format("woff2");
+      font-weight: 400;
+    }
+
+    @font-face {
+      font-family: Comfortaa;
+      src: url("Comfortaa-Bold.woff2") format("woff2");
+      font-weight: 700;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: #0f2140;
+      background: white;
+      font: 11pt/1.5 Comfortaa, sans-serif;
+      overflow-wrap: anywhere;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    h1 {
+      margin: 0 0 20px;
+      font-size: 24pt;
+      line-height: 1.25;
+    }
+
+    h2 {
+      margin: 18px 0 8px;
+      font-size: 18pt;
+    }
+
+    h3 {
+      margin: 14px 0 6px;
+      font-size: 14pt;
+    }
+
+    h1, h2, h3 {
+      break-after: avoid;
+    }
+
+    p, li, blockquote, .checklist {
+      white-space: pre-wrap;
+    }
+
+    p {
+      min-height: 1.5em;
+      margin: 0 0 6px;
+      orphans: 3;
+      widows: 3;
+    }
+
+    ul, ol {
+      margin: 6px 0 12px;
+      padding-left: 28px;
+    }
+
+    li {
+      margin-bottom: 5px;
+    }
+
+    blockquote {
+      margin: 10px 0;
+      padding-left: 12px;
+      border-left: 3px solid #73b0ff;
+      font-style: italic;
+    }
+
+    .checklist {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .checklist input {
+      flex: none;
+      margin: 5px 0 0;
+      accent-color: #427ac1;
+    }
+
+    figure {
+      margin: 12px 0;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+      max-height: 235mm;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+
+    .file {
+      margin: 10px 0;
+      padding: 10px 12px;
+      border: 1px solid #ccd8e7;
+      border-radius: 6px;
+      break-inside: avoid;
+    }
+  </style>
+</head>
+<body>
+  <h1>{{.Title}}</h1>
+  <main>{{.Body}}</main>
+</body>
+</html>

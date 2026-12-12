@@ -14,39 +14,7 @@ import (
 
 	"github.com/gorilla/mux"
 	"github.com/oapi-codegen/runtime"
-	openapi_types "github.com/oapi-codegen/runtime/types"
 )
-
-// Attachment defines model for Attachment.
-type Attachment struct {
-	BlockId openapi_types.UUID `json:"block_id"`
-	Id      openapi_types.UUID `json:"id"`
-
-	// Url Откуда скачать файл
-	//
-	// Example: /api/attachments/3f9b71d0-2a4c-4b8e-9d1f-6c5e7a8b9c0d
-	Url string `json:"url"`
-}
-
-// AttachmentID defines model for AttachmentID.
-type AttachmentID = openapi_types.UUID
-
-// BlockID defines model for BlockID.
-type BlockID = openapi_types.UUID
-
-// NoteID defines model for NoteID.
-type NoteID = openapi_types.UUID
-
-// TagID defines model for TagID.
-type TagID = openapi_types.UUID
-
-// UploadAttachmentMultipartBody defines parameters for UploadAttachment.
-type UploadAttachmentMultipartBody struct {
-	File openapi_types.File `json:"file"`
-}
-
-// UploadAttachmentMultipartRequestBody defines body for UploadAttachment for multipart/form-data ContentType.
-type UploadAttachmentMultipartRequestBody UploadAttachmentMultipartBody
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {

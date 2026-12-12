@@ -8,7 +8,7 @@ info:
     На POST, PUT и DELETE (кроме signup, signin, refresh, logout и 2fa/verify) нужен заголовок
     X-CSRF-Token со значением куки bnn_csrf. Кука ставится при входе и обновляется при refresh.
     Без заголовка или с другим значением ответ 403.
-    У ошибок нет тела.
+    У ошибок нет тела, кроме структурированного ответа 409 ручки операций над блоками.
 
 servers:
  - url: /api
@@ -23,6 +23,10 @@ tags:
     description: Файлы в блоках заметок
   - name: tags
     description: Теги заметок
+  - name: exports
+    description: Экспорт заметок
+  - name: imports
+    description: Импорт заметок
 
 paths:
   /auth/signup:
@@ -549,6 +553,188 @@ paths:
         '404':
           description: Заметки нет или она чужая
 
+  /notes/{id}/header:
+    parameters:
+      - $ref: '#/components/parameters/NoteID'
+    put:
+      tags: [notes]
+      operationId: UpdateHeader
+      summary: Загрузить шапку заметки
+      description: Файл до 5 МБ, форматы jpeg, png, webp. Старая шапка удаляется. Доступно владельцу и редактору.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [header]
+              properties:
+                header:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Шапка обновлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: Нет файла в поле header или id не UUID
+        '401':
+          description: Нет куки или она истекла
+        '403':
+          description: Forbidden
+        '404':
+          description: Заметки нет или она чужая
+        '413':
+          description: Файл больше 5 МБ
+        '415':
+          description: Формат не jpeg, png или webp
+    patch:
+      tags: [notes]
+      operationId: SetHeaderPreset
+      summary: Поставить готовый рисунок шапки или поменять цвет
+      description: Заменяет загруженную картинку, старый файл удаляется. Доступно владельцу и редактору.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeaderPresetRequest'
+      responses:
+        '200':
+          description: Шапка обновлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: Неизвестный рисунок или цвет, или id не UUID
+        '401':
+          description: Нет куки или она истекла
+        '403':
+          description: Forbidden
+        '404':
+          description: Заметки нет или она чужая
+    delete:
+      tags: [notes]
+      operationId: DeleteHeader
+      summary: Убрать шапку заметки
+      description: Убирает и картинку, и готовый рисунок.
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Шапка удалена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: id не UUID
+        '401':
+          description: Нет куки или она истекла
+        '403':
+          description: Forbidden
+        '404':
+          description: Заметки нет или она чужая
+
+  /notes/{id}/icon:
+    parameters:
+      - $ref: '#/components/parameters/NoteID'
+    put:
+      tags: [notes]
+      operationId: UpdateIcon
+      summary: Загрузить картинку иконки заметки
+      description: Файл до 5 МБ, форматы jpeg, png, webp. Заменяет прошлую иконку и эмодзи. Доступно владельцу и редактору.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [icon]
+              properties:
+                icon:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Иконка обновлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: Нет файла в поле icon или id не UUID
+        '401':
+          description: Нет куки или она истекла
+        '403':
+          description: Forbidden
+        '404':
+          description: Заметки нет или она чужая
+        '413':
+          description: Файл больше 5 МБ
+        '415':
+          description: Формат не jpeg, png или webp
+    patch:
+      tags: [notes]
+      operationId: SetIconPreset
+      summary: Поставить стандартную иконку или поменять цвет фона
+      description: Заменяет прошлую иконку и эмодзи, загруженный файл удаляется. Доступно владельцу и редактору.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IconPresetRequest'
+      responses:
+        '200':
+          description: Иконка обновлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: Неверный id иконки или цвет, или id заметки не UUID
+        '401':
+          description: Нет куки или она истекла
+        '403':
+          description: Forbidden
+        '404':
+          description: Заметки нет или она чужая
+    delete:
+      tags: [notes]
+      operationId: DeleteIcon
+      summary: Убрать иконку заметки
+      description: Убирает картинку, стандартную иконку и эмодзи.
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Иконка удалена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: id не UUID
+        '401':
+          description: Нет куки или она истекла
+        '403':
+          description: Forbidden
+        '404':
+          description: Заметки нет или она чужая
+
   /notes/{id}/favorite:
     parameters:
       - $ref: '#/components/parameters/NoteID'
@@ -656,6 +842,194 @@ paths:
           description: "Только владелец может удалять участников"
         '404':
           description: "Заметка или участник не найдены"
+
+  /notes/{id}/invite-link:
+    parameters:
+      - $ref: '#/components/parameters/NoteID'
+    get:
+      tags: [notes]
+      operationId: GetInviteLink
+      summary: Получить активное приглашение
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Приглашение или invite null
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteLinkResponse'
+        '400':
+          description: Неверный ID
+        '401':
+          description: Не авторизован
+        '403':
+          description: Требуется владелец
+        '404':
+          description: Заметка не найдена
+    post:
+      tags: [notes]
+      operationId: RotateInviteLink
+      summary: Выпустить или перевыпустить приглашение viewer на 7 дней
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Новое приглашение; старое отозвано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteLinkResponse'
+        '400':
+          description: Неверный ID
+        '401':
+          description: Не авторизован
+        '403':
+          description: Требуется владелец или отсутствует CSRF
+        '404':
+          description: Заметка не найдена
+    delete:
+      tags: [notes]
+      operationId: RevokeInviteLink
+      summary: Отключить приглашение без изменения выданных прав
+      security:
+        - cookieAuth: []
+      responses:
+        '204':
+          description: Приглашение отключено
+        '400':
+          description: Неверный ID
+        '401':
+          description: Не авторизован
+        '403':
+          description: Требуется владелец или отсутствует CSRF
+        '404':
+          description: Заметка не найдена
+
+  /note-invites/{token}/accept:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 66
+          maxLength: 66
+    post:
+      tags: [notes]
+      operationId: AcceptNoteInvite
+      summary: Подтвердить приглашение
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: ID заметки и фактическая роль
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteInviteAcceptance'
+        '401':
+          description: Не авторизован
+        '403':
+          description: Персональный запрет или отсутствует CSRF
+        '404':
+          description: Ссылка недействительна или заметка удалена
+        '410':
+          description: Ссылка просрочена или отозвана
+
+  /notifications:
+    get:
+      tags: [notes]
+      operationId: ListNotifications
+      summary: Уведомления текущего пользователя от новых к старым
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Уведомления и общий счётчик непрочитанного
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPage'
+        '400':
+          description: Неверный limit или cursor
+        '401':
+          description: Не авторизован
+  /notifications/{id}/read:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [notes]
+      operationId: ReadNotification
+      summary: Идемпотентно прочитать своё уведомление
+      security:
+        - cookieAuth: []
+      responses:
+        '204':
+          description: Прочитано
+        '400':
+          description: Неверный ID
+        '401':
+          description: Не авторизован
+        '403':
+          description: Отсутствует CSRF
+        '404':
+          description: Уведомление не найдено
+
+  /notes/{id}/operations:
+    parameters:
+      - $ref: '#/components/parameters/NoteID'
+    post:
+      tags: [notes]
+      operationId: ApplyNoteOperations
+      summary: Атомарно применить операции над блоками
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplyOperationsRequest'
+      responses:
+        '200':
+          description: Применённая версия и ID; снимок доставляется через WebSocket или GET
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteOperationResult'
+        '400':
+          description: Неверные операции или предусловия
+        '401':
+          description: Не авторизован
+        '403':
+          description: Требуется owner/editor или отсутствует CSRF
+        '404':
+          description: Заметка недоступна
+        '409':
+          description: Конфликт блока, порядка или повторное использование request_id с другим телом
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteOperationConflict'
 
   /blocks/{id}/attachments:
     parameters:
@@ -831,6 +1205,112 @@ paths:
         '404':
           description: Тега нет или он чужой
 
+  /notes/import/markdown:
+    post:
+      tags: [imports]
+      operationId: ImportMarkdown
+      summary: Импортировать заметку из Markdown
+      description: Создаёт заметку верхнего уровня из одного файла .md в UTF-8 размером до 1 МиБ.
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: Значение cookie bnn_csrf.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Заметка создана
+          headers:
+            Location:
+              description: Путь для получения созданной заметки.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, warnings]
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  warnings:
+                    type: array
+                    description: Коды предупреждений об упрощённой разметке.
+                    items:
+                      type: string
+        '400':
+          description: Некорректная multipart-форма или в поле file передан не один файл
+        '401':
+          description: Требуется авторизация
+        '403':
+          description: Отсутствует или не совпадает CSRF-токен
+        '413':
+          description: Файл или тело запроса превышает ограничение размера
+        '415':
+          description: Ожидается файл с расширением .md
+        '422':
+          description: Файл пуст, содержит некорректный UTF-8 или заметка не прошла проверку
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /notes/{id}/export/pdf:
+    get:
+      tags: [exports]
+      operationId: ExportNotePDF
+      summary: Скачать сохранённую заметку в PDF
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: PDF заметки
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Некорректный ID
+        "401":
+          description: Требуется авторизация
+        "403":
+          description: Нет доступа
+        "404":
+          description: Заметка или вложение не найдены
+        "422":
+          description: Содержимое не поддерживается или превышает лимит
+        "429":
+          description: Экспорт занят, повторите запрос позже
+        "500":
+          description: Внутренняя ошибка
+        "502":
+          description: Ошибка PDF-рендерера
+        "504":
+          description: Превышено время ожидания
+
 components:
   securitySchemes:
     cookieAuth:
@@ -903,6 +1383,158 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Collaborator'
+
+    NoteInviteLink:
+      type: object
+      required: [url, role, expires_at]
+      properties:
+        url:
+          type: string
+        role:
+          type: string
+          enum: [viewer]
+        expires_at:
+          type: string
+          format: date-time
+    InviteLinkResponse:
+      type: object
+      required: [invite]
+      properties:
+        invite:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/NoteInviteLink'
+    NoteInviteAcceptance:
+      type: object
+      required: [note_id, role]
+      properties:
+        note_id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum: [owner, editor, viewer]
+
+    NotificationActor:
+      type: object
+      required: [login]
+      properties:
+        login:
+          type: string
+    Notification:
+      type: object
+      required: [id, type, actor, note_id, note_title, note_available, created_at, read_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [note_edited, note_deleted]
+        actor:
+          $ref: '#/components/schemas/NotificationActor'
+        note_id:
+          type: string
+          format: uuid
+        note_title:
+          type: string
+        note_available:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        read_at:
+          type: string
+          format: date-time
+          nullable: true
+    NotificationPage:
+      type: object
+      required: [items, unread_count, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        unread_count:
+          type: integer
+          format: int64
+        next_cursor:
+          type: string
+          nullable: true
+
+    ApplyOperationsRequest:
+      type: object
+      required: [base_version, request_id, operations]
+      properties:
+        base_version:
+          type: integer
+          format: int64
+          minimum: 1
+        request_id:
+          type: string
+          format: uuid
+        expected_order_version:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Обязательна для insert/delete/move
+        operations:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/NoteOperation'
+    NoteOperation:
+      type: object
+      required: [type, block_id]
+      properties:
+        type:
+          type: string
+          enum: [insert_block, update_block, delete_block, move_block]
+        block_id:
+          type: string
+          format: uuid
+        expected_block_version:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Версия из исходного снимка для существующего блока
+        content:
+          $ref: '#/components/schemas/BlockContent'
+        after_block_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Для insert/move; null или отсутствие означает начало
+    NoteOperationResult:
+      type: object
+      required: [version, order_version, applied_block_ids]
+      properties:
+        version:
+          type: integer
+          format: int64
+        order_version:
+          type: integer
+          format: int64
+        applied_block_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+    NoteOperationConflict:
+      type: object
+      required: [code, current_version, conflicting_block_ids]
+      properties:
+        code:
+          type: string
+        current_version:
+          type: integer
+          format: int64
+        conflicting_block_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
 
     AddCollaboratorRequest:
       type: object
@@ -988,8 +1620,13 @@ components:
 
     Note:
       type: object
-      required: [id, created_by, title, created_at, updated_at]
+      required: [id, created_by, title, created_at, updated_at, cover, note_icon]
       properties:
+        order_version:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Версия порядка блоков; присутствует в полном снимке
         attachments:
           type: array
           description: Вложения заметки; присутствуют в полном ответе GET.
@@ -1017,10 +1654,21 @@ components:
           example: Моя заметка
         header:
           type: string
-          description: Нет в ответе, если пустой
+          description: Путь к картинке шапки, например /headers/<uuid>.webp. Нет в ответе, если пустой
+          example: /headers/8e1d4c2a-6b3f-4f0e-9a1d-2c7e5b8f1a30.webp
+        cover:
+          nullable: true
+          description: Шапка заметки. null, если шапки нет
+          allOf:
+            - $ref: '#/components/schemas/NoteCover'
         icon:
           type: string
-          description: Нет в ответе, если пустой
+          description: Эмодзи. Нет в ответе, если пустой
+        note_icon:
+          nullable: true
+          description: Стандартная иконка или картинка. null, если их нет
+          allOf:
+            - $ref: '#/components/schemas/NoteIcon'
         blocks:
           type: array
           description: Только в ответах на одну заметку, в списке нет
@@ -1040,8 +1688,12 @@ components:
 
     Block:
       type: object
-      required: [id, content, created_at, updated_at]
+      required: [id, version, content, created_at, updated_at]
       properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 1
         id:
           type: string
           format: uuid
@@ -1062,6 +1714,67 @@ components:
         type: text
         text: Привет
 
+    NoteCover:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [preset, image]
+        preset_id:
+          type: string
+          description: Только для preset
+          example: lagoon
+        color:
+          type: string
+          description: 'Только для preset, формат #RRGGBBAA'
+          example: '#73B0FFFF'
+        url:
+          type: string
+          description: Только для image
+          example: /headers/8e1d4c2a-6b3f-4f0e-9a1d-2c7e5b8f1a30.webp
+    NoteIcon:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [preset, image]
+        id:
+          type: string
+          description: Только для preset
+          example: bookmark
+        background:
+          type: string
+          description: 'Только для preset, формат #RRGGBBAA'
+          example: '#A98BF0FF'
+        url:
+          type: string
+          description: Только для image
+          example: /note-icons/8e1d4c2a-6b3f-4f0e-9a1d-2c7e5b8f1a30.webp
+    IconPresetRequest:
+      type: object
+      required: [id, background]
+      properties:
+        id:
+          type: string
+          pattern: '^[a-z0-9-]{1,32}$'
+          example: bookmark
+        background:
+          type: string
+          example: '#A98BF0FF'
+          description: '#73B0FFFF, #5CC9A7FF, #8BCF6AFF, #F5C451FF, #FF9F5AFF, #F47C7CFF, #F28FC5FF, #A98BF0FF, #9AA8BAFF'
+    HeaderPresetRequest:
+      type: object
+      required: [preset_id, color]
+      properties:
+        preset_id:
+          type: string
+          enum: [lagoon, dunes, arches, pebbles, ribbon, terraces, tide, halo, folds, islands, vault, petals]
+        color:
+          type: string
+          example: '#73B0FFFF'
+          description: '#73B0FFFF, #5CC9A7FF, #8BCF6AFF, #F5C451FF, #FF9F5AFF, #F47C7CFF, #F28FC5FF, #A98BF0FF, #9AA8BAFF'
     CreateNoteRequest:
       type: object
       properties:
@@ -1074,8 +1787,6 @@ components:
           type: string
           format: uuid
           description: Если заметка вложенная
-        header:
-          type: string
         icon:
           type: string
 
@@ -1092,8 +1803,6 @@ components:
           type: string
           maxLength: 255
           example: Новая заметка
-        header:
-          type: string
         icon:
           type: string
         blocks:

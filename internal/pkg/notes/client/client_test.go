@@ -107,6 +107,10 @@ func TestClient(t *testing.T) {
 	assert.Equal(t, []models.Note{note}, list)
 
 	createReq := notes.CreateNoteRequest{Title: "Учёба", ParentNoteID: &parentID}
+	createReq.InitialBlocks = [][]byte{
+		[]byte(`{"type":"text","text":"Первый блок"}`),
+		[]byte(`{"type":"checklist","text":"Проверить","checked":false}`),
+	}
 	uc.EXPECT().CreateNote(gomock.Any(), userID, createReq).Return(note, nil)
 	got, err = client.CreateNote(ctx, userID, createReq)
 	require.NoError(t, err)
@@ -187,4 +191,48 @@ func TestClientErrors(t *testing.T) {
 	uc.EXPECT().CheckAccess(gomock.Any(), userID, noteID).Return("", models.ErrForbidden)
 	_, err = client.CheckAccess(ctx, userID, noteID)
 	assert.ErrorIs(t, err, models.ErrForbidden)
+}
+
+func TestGetCollaboratorsEmptyAndDomainErrors(t *testing.T) {
+	client, uc := newClient(t)
+	ctx := context.Background()
+	ownerID, noteID := uuid.NewV4(), uuid.NewV4()
+
+	expected := []models.Collaborator{
+		{
+			UserID: uuid.NewV4(),
+			Login:  "anna",
+			Avatar: "/avatars/anna.png",
+			Role:   "editor",
+		},
+	}
+
+	uc.EXPECT().
+		GetCollaborators(gomock.Any(), ownerID, noteID).
+		Return(expected, nil)
+
+	got, err := client.GetCollaborators(ctx, ownerID, noteID)
+	require.NoError(t, err)
+	assert.Equal(t, expected, got)
+
+	uc.EXPECT().
+		GetCollaborators(gomock.Any(), ownerID, noteID).
+		Return([]models.Collaborator{}, nil)
+
+	got, err = client.GetCollaborators(ctx, ownerID, noteID)
+	require.NoError(t, err)
+	require.NotNil(t, got)
+	require.Empty(t, got)
+
+	for _, expectedErr := range []error{
+		models.ErrForbidden,
+		models.ErrNoteNotFound,
+	} {
+		uc.EXPECT().
+			GetCollaborators(gomock.Any(), ownerID, noteID).
+			Return(nil, expectedErr)
+
+		_, err := client.GetCollaborators(ctx, ownerID, noteID)
+		require.ErrorIs(t, err, expectedErr)
+	}
 }

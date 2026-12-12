@@ -1,0 +1,3 @@
+ALTER TABLE notes
+    ADD COLUMN cover_preset TEXT NOT NULL DEFAULT '',
+    ADD COLUMN cover_color TEXT NOT NULL DEFAULT '';

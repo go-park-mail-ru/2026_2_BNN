@@ -201,6 +201,7 @@ services:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
       - /opt/public:/opt/public:ro
       - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /opt/slides:/opt/slides:ro
     restart: unless-stopped
 
   gotenberg:

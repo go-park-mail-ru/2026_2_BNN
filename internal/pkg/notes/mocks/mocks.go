@@ -87,6 +87,20 @@ func (mr *MockUsecaseMockRecorder) AddFavorite(ctx, userID, noteID any) *gomock.
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddFavorite", reflect.TypeOf((*MockUsecase)(nil).AddFavorite), ctx, userID, noteID)
 }
 
+// AddNoteTag mocks base method.
+func (m *MockUsecase) AddNoteTag(ctx context.Context, userID, noteID uuid.UUID, tag string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AddNoteTag", ctx, userID, noteID, tag)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// AddNoteTag indicates an expected call of AddNoteTag.
+func (mr *MockUsecaseMockRecorder) AddNoteTag(ctx, userID, noteID, tag any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddNoteTag", reflect.TypeOf((*MockUsecase)(nil).AddNoteTag), ctx, userID, noteID, tag)
+}
+
 // ApplyOperations mocks base method.
 func (m *MockUsecase) ApplyOperations(ctx context.Context, userID, noteID uuid.UUID, req notes.ApplyOperationsRequest) (models.NoteOperationResult, error) {
 	m.ctrl.T.Helper()
@@ -174,6 +188,21 @@ func (m *MockUsecase) DeleteNote(ctx context.Context, userID, noteID uuid.UUID) 
 func (mr *MockUsecaseMockRecorder) DeleteNote(ctx, userID, noteID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteNote", reflect.TypeOf((*MockUsecase)(nil).DeleteNote), ctx, userID, noteID)
+}
+
+// GetChildNotes mocks base method.
+func (m *MockUsecase) GetChildNotes(ctx context.Context, userID, noteID uuid.UUID) ([]models.Note, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetChildNotes", ctx, userID, noteID)
+	ret0, _ := ret[0].([]models.Note)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetChildNotes indicates an expected call of GetChildNotes.
+func (mr *MockUsecaseMockRecorder) GetChildNotes(ctx, userID, noteID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetChildNotes", reflect.TypeOf((*MockUsecase)(nil).GetChildNotes), ctx, userID, noteID)
 }
 
 // GetCollaborators mocks base method.
@@ -282,6 +311,21 @@ func (mr *MockUsecaseMockRecorder) GetNotes(ctx, userID, limit, offset any) *gom
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetNotes", reflect.TypeOf((*MockUsecase)(nil).GetNotes), ctx, userID, limit, offset)
 }
 
+// GetNotesByTag mocks base method.
+func (m *MockUsecase) GetNotesByTag(ctx context.Context, userID uuid.UUID, tag string, limit, offset int64) ([]models.Note, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetNotesByTag", ctx, userID, tag, limit, offset)
+	ret0, _ := ret[0].([]models.Note)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetNotesByTag indicates an expected call of GetNotesByTag.
+func (mr *MockUsecaseMockRecorder) GetNotesByTag(ctx, userID, tag, limit, offset any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetNotesByTag", reflect.TypeOf((*MockUsecase)(nil).GetNotesByTag), ctx, userID, tag, limit, offset)
+}
+
 // GetNotifications mocks base method.
 func (m *MockUsecase) GetNotifications(ctx context.Context, userID uuid.UUID, limit int64, cursor string) (models.NotificationPage, error) {
 	m.ctrl.T.Helper()
@@ -295,6 +339,21 @@ func (m *MockUsecase) GetNotifications(ctx context.Context, userID uuid.UUID, li
 func (mr *MockUsecaseMockRecorder) GetNotifications(ctx, userID, limit, cursor any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetNotifications", reflect.TypeOf((*MockUsecase)(nil).GetNotifications), ctx, userID, limit, cursor)
+}
+
+// GetOpenTasks mocks base method.
+func (m *MockUsecase) GetOpenTasks(ctx context.Context, userID uuid.UUID, noteID *uuid.UUID, limit int64) ([]models.Note, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetOpenTasks", ctx, userID, noteID, limit)
+	ret0, _ := ret[0].([]models.Note)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetOpenTasks indicates an expected call of GetOpenTasks.
+func (mr *MockUsecaseMockRecorder) GetOpenTasks(ctx, userID, noteID, limit any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOpenTasks", reflect.TypeOf((*MockUsecase)(nil).GetOpenTasks), ctx, userID, noteID, limit)
 }
 
 // ReadNotification mocks base method.
@@ -339,6 +398,20 @@ func (mr *MockUsecaseMockRecorder) RemoveFavorite(ctx, userID, noteID any) *gomo
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveFavorite", reflect.TypeOf((*MockUsecase)(nil).RemoveFavorite), ctx, userID, noteID)
 }
 
+// RemoveNoteTag mocks base method.
+func (m *MockUsecase) RemoveNoteTag(ctx context.Context, userID, noteID uuid.UUID, tag string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RemoveNoteTag", ctx, userID, noteID, tag)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RemoveNoteTag indicates an expected call of RemoveNoteTag.
+func (mr *MockUsecaseMockRecorder) RemoveNoteTag(ctx, userID, noteID, tag any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveNoteTag", reflect.TypeOf((*MockUsecase)(nil).RemoveNoteTag), ctx, userID, noteID, tag)
+}
+
 // RevokeInviteLink mocks base method.
 func (m *MockUsecase) RevokeInviteLink(ctx context.Context, userID, noteID uuid.UUID) error {
 	m.ctrl.T.Helper()
@@ -366,6 +439,21 @@ func (m *MockUsecase) RotateInviteLink(ctx context.Context, userID, noteID uuid.
 func (mr *MockUsecaseMockRecorder) RotateInviteLink(ctx, userID, noteID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RotateInviteLink", reflect.TypeOf((*MockUsecase)(nil).RotateInviteLink), ctx, userID, noteID)
+}
+
+// SearchNotes mocks base method.
+func (m *MockUsecase) SearchNotes(ctx context.Context, userID uuid.UUID, query string, limit int64) ([]models.Note, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SearchNotes", ctx, userID, query, limit)
+	ret0, _ := ret[0].([]models.Note)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SearchNotes indicates an expected call of SearchNotes.
+func (mr *MockUsecaseMockRecorder) SearchNotes(ctx, userID, query, limit any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SearchNotes", reflect.TypeOf((*MockUsecase)(nil).SearchNotes), ctx, userID, query, limit)
 }
 
 // SetChecklistItem mocks base method.
@@ -524,6 +612,20 @@ func (mr *MockRepoMockRecorder) AddFavorite(ctx, userID, noteID any) *gomock.Cal
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddFavorite", reflect.TypeOf((*MockRepo)(nil).AddFavorite), ctx, userID, noteID)
 }
 
+// AddNoteTag mocks base method.
+func (m *MockRepo) AddNoteTag(ctx context.Context, userID, noteID uuid.UUID, tag string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AddNoteTag", ctx, userID, noteID, tag)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// AddNoteTag indicates an expected call of AddNoteTag.
+func (mr *MockRepoMockRecorder) AddNoteTag(ctx, userID, noteID, tag any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddNoteTag", reflect.TypeOf((*MockRepo)(nil).AddNoteTag), ctx, userID, noteID, tag)
+}
+
 // ApplyOperations mocks base method.
 func (m *MockRepo) ApplyOperations(ctx context.Context, userID, noteID uuid.UUID, req notes.ApplyOperationsRequest, hash []byte) (models.NoteOperationResult, error) {
 	m.ctrl.T.Helper()
@@ -624,6 +726,21 @@ func (m *MockRepo) ReadBlocks(ctx context.Context, noteID uuid.UUID) ([]models.B
 func (mr *MockRepoMockRecorder) ReadBlocks(ctx, noteID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReadBlocks", reflect.TypeOf((*MockRepo)(nil).ReadBlocks), ctx, noteID)
+}
+
+// ReadChildNotes mocks base method.
+func (m *MockRepo) ReadChildNotes(ctx context.Context, userID, noteID uuid.UUID) ([]models.Note, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReadChildNotes", ctx, userID, noteID)
+	ret0, _ := ret[0].([]models.Note)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ReadChildNotes indicates an expected call of ReadChildNotes.
+func (mr *MockRepoMockRecorder) ReadChildNotes(ctx, userID, noteID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReadChildNotes", reflect.TypeOf((*MockRepo)(nil).ReadChildNotes), ctx, userID, noteID)
 }
 
 // ReadCollaboratorRole mocks base method.
@@ -731,6 +848,21 @@ func (mr *MockRepoMockRecorder) ReadNotes(ctx, userID, limit, offset any) *gomoc
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReadNotes", reflect.TypeOf((*MockRepo)(nil).ReadNotes), ctx, userID, limit, offset)
 }
 
+// ReadNotesByTag mocks base method.
+func (m *MockRepo) ReadNotesByTag(ctx context.Context, userID uuid.UUID, tag string, limit, offset int64) ([]models.Note, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReadNotesByTag", ctx, userID, tag, limit, offset)
+	ret0, _ := ret[0].([]models.Note)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ReadNotesByTag indicates an expected call of ReadNotesByTag.
+func (mr *MockRepoMockRecorder) ReadNotesByTag(ctx, userID, tag, limit, offset any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReadNotesByTag", reflect.TypeOf((*MockRepo)(nil).ReadNotesByTag), ctx, userID, tag, limit, offset)
+}
+
 // ReadNotifications mocks base method.
 func (m *MockRepo) ReadNotifications(ctx context.Context, userID uuid.UUID, limit, before int64) (models.NotificationPage, error) {
 	m.ctrl.T.Helper()
@@ -744,6 +876,21 @@ func (m *MockRepo) ReadNotifications(ctx context.Context, userID uuid.UUID, limi
 func (mr *MockRepoMockRecorder) ReadNotifications(ctx, userID, limit, before any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReadNotifications", reflect.TypeOf((*MockRepo)(nil).ReadNotifications), ctx, userID, limit, before)
+}
+
+// ReadOpenTasks mocks base method.
+func (m *MockRepo) ReadOpenTasks(ctx context.Context, userID uuid.UUID, noteID *uuid.UUID, limit int64) ([]models.Note, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReadOpenTasks", ctx, userID, noteID, limit)
+	ret0, _ := ret[0].([]models.Note)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ReadOpenTasks indicates an expected call of ReadOpenTasks.
+func (mr *MockRepoMockRecorder) ReadOpenTasks(ctx, userID, noteID, limit any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReadOpenTasks", reflect.TypeOf((*MockRepo)(nil).ReadOpenTasks), ctx, userID, noteID, limit)
 }
 
 // ReadSnapshot mocks base method.
@@ -804,6 +951,20 @@ func (mr *MockRepoMockRecorder) RemoveFavorite(ctx, userID, noteID any) *gomock.
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveFavorite", reflect.TypeOf((*MockRepo)(nil).RemoveFavorite), ctx, userID, noteID)
 }
 
+// RemoveNoteTag mocks base method.
+func (m *MockRepo) RemoveNoteTag(ctx context.Context, userID, noteID uuid.UUID, tag string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RemoveNoteTag", ctx, userID, noteID, tag)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RemoveNoteTag indicates an expected call of RemoveNoteTag.
+func (mr *MockRepoMockRecorder) RemoveNoteTag(ctx, userID, noteID, tag any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveNoteTag", reflect.TypeOf((*MockRepo)(nil).RemoveNoteTag), ctx, userID, noteID, tag)
+}
+
 // RevokeInvite mocks base method.
 func (m *MockRepo) RevokeInvite(ctx context.Context, userID, noteID uuid.UUID) error {
 	m.ctrl.T.Helper()
@@ -831,6 +992,21 @@ func (m *MockRepo) RotateInvite(ctx context.Context, userID, noteID, inviteID uu
 func (mr *MockRepoMockRecorder) RotateInvite(ctx, userID, noteID, inviteID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RotateInvite", reflect.TypeOf((*MockRepo)(nil).RotateInvite), ctx, userID, noteID, inviteID)
+}
+
+// SearchNotes mocks base method.
+func (m *MockRepo) SearchNotes(ctx context.Context, userID uuid.UUID, query string, limit int64) ([]models.Note, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SearchNotes", ctx, userID, query, limit)
+	ret0, _ := ret[0].([]models.Note)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SearchNotes indicates an expected call of SearchNotes.
+func (mr *MockRepoMockRecorder) SearchNotes(ctx, userID, query, limit any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SearchNotes", reflect.TypeOf((*MockRepo)(nil).SearchNotes), ctx, userID, query, limit)
 }
 
 // UpdateBlock mocks base method.

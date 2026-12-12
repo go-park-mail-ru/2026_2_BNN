@@ -123,6 +123,7 @@ func main() {
 	wsHandler := ws.NewHandler(wsHub, os.Getenv("FRONTEND_ORIGIN"), notesService, authService)
 
 	httpMetrics := metrics.NewHTTP(prometheus.DefaultRegisterer)
+	mcpMetrics := metrics.NewMCP(prometheus.DefaultRegisterer)
 
 	router := mux.NewRouter()
 	router.Use(cookies.Middleware)
@@ -167,7 +168,7 @@ func main() {
 		ResponseErrorHandlerFunc: httpjson.ResponseError,
 	}), apiRouter)
 
-	router.PathPrefix("/mcp").Handler(bnnmcp.NewHandler(authService, notesService))
+	router.PathPrefix("/mcp").Handler(bnnmcp.NewHandler(authService, notesService, tagsService, mcpMetrics))
 
 	swagger.Register(router)
 

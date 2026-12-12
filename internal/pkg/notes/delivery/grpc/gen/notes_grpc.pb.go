@@ -49,6 +49,12 @@ const (
 	Notes_GetCollaborators_FullMethodName   = "/notes.Notes/GetCollaborators"
 	Notes_SetChecklistItem_FullMethodName   = "/notes.Notes/SetChecklistItem"
 	Notes_WatchNoteChanges_FullMethodName   = "/notes.Notes/WatchNoteChanges"
+	Notes_GetNotesByTag_FullMethodName      = "/notes.Notes/GetNotesByTag"
+	Notes_GetChildNotes_FullMethodName      = "/notes.Notes/GetChildNotes"
+	Notes_SearchNotes_FullMethodName        = "/notes.Notes/SearchNotes"
+	Notes_GetOpenTasks_FullMethodName       = "/notes.Notes/GetOpenTasks"
+	Notes_AddNoteTag_FullMethodName         = "/notes.Notes/AddNoteTag"
+	Notes_RemoveNoteTag_FullMethodName      = "/notes.Notes/RemoveNoteTag"
 )
 
 // NotesClient is the client API for Notes service.
@@ -84,6 +90,12 @@ type NotesClient interface {
 	GetCollaborators(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*CollaboratorsResponse, error)
 	SetChecklistItem(ctx context.Context, in *SetChecklistItemRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	WatchNoteChanges(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (grpc.ServerStreamingClient[NoteChange], error)
+	GetNotesByTag(ctx context.Context, in *GetNotesByTagRequest, opts ...grpc.CallOption) (*NotesResponse, error)
+	GetChildNotes(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*NotesResponse, error)
+	SearchNotes(ctx context.Context, in *SearchNotesRequest, opts ...grpc.CallOption) (*NotesResponse, error)
+	GetOpenTasks(ctx context.Context, in *GetOpenTasksRequest, opts ...grpc.CallOption) (*NotesResponse, error)
+	AddNoteTag(ctx context.Context, in *NoteTagRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	RemoveNoteTag(ctx context.Context, in *NoteTagRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type notesClient struct {
@@ -393,6 +405,66 @@ func (c *notesClient) WatchNoteChanges(ctx context.Context, in *emptypb.Empty, o
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type Notes_WatchNoteChangesClient = grpc.ServerStreamingClient[NoteChange]
 
+func (c *notesClient) GetNotesByTag(ctx context.Context, in *GetNotesByTagRequest, opts ...grpc.CallOption) (*NotesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NotesResponse)
+	err := c.cc.Invoke(ctx, Notes_GetNotesByTag_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) GetChildNotes(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*NotesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NotesResponse)
+	err := c.cc.Invoke(ctx, Notes_GetChildNotes_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) SearchNotes(ctx context.Context, in *SearchNotesRequest, opts ...grpc.CallOption) (*NotesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NotesResponse)
+	err := c.cc.Invoke(ctx, Notes_SearchNotes_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) GetOpenTasks(ctx context.Context, in *GetOpenTasksRequest, opts ...grpc.CallOption) (*NotesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NotesResponse)
+	err := c.cc.Invoke(ctx, Notes_GetOpenTasks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) AddNoteTag(ctx context.Context, in *NoteTagRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Notes_AddNoteTag_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) RemoveNoteTag(ctx context.Context, in *NoteTagRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Notes_RemoveNoteTag_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // NotesServer is the server API for Notes service.
 // All implementations must embed UnimplementedNotesServer
 // for forward compatibility.
@@ -426,6 +498,12 @@ type NotesServer interface {
 	GetCollaborators(context.Context, *NoteRequest) (*CollaboratorsResponse, error)
 	SetChecklistItem(context.Context, *SetChecklistItemRequest) (*emptypb.Empty, error)
 	WatchNoteChanges(*emptypb.Empty, grpc.ServerStreamingServer[NoteChange]) error
+	GetNotesByTag(context.Context, *GetNotesByTagRequest) (*NotesResponse, error)
+	GetChildNotes(context.Context, *NoteRequest) (*NotesResponse, error)
+	SearchNotes(context.Context, *SearchNotesRequest) (*NotesResponse, error)
+	GetOpenTasks(context.Context, *GetOpenTasksRequest) (*NotesResponse, error)
+	AddNoteTag(context.Context, *NoteTagRequest) (*emptypb.Empty, error)
+	RemoveNoteTag(context.Context, *NoteTagRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedNotesServer()
 }
 
@@ -522,6 +600,24 @@ func (UnimplementedNotesServer) SetChecklistItem(context.Context, *SetChecklistI
 }
 func (UnimplementedNotesServer) WatchNoteChanges(*emptypb.Empty, grpc.ServerStreamingServer[NoteChange]) error {
 	return status.Error(codes.Unimplemented, "method WatchNoteChanges not implemented")
+}
+func (UnimplementedNotesServer) GetNotesByTag(context.Context, *GetNotesByTagRequest) (*NotesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetNotesByTag not implemented")
+}
+func (UnimplementedNotesServer) GetChildNotes(context.Context, *NoteRequest) (*NotesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetChildNotes not implemented")
+}
+func (UnimplementedNotesServer) SearchNotes(context.Context, *SearchNotesRequest) (*NotesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SearchNotes not implemented")
+}
+func (UnimplementedNotesServer) GetOpenTasks(context.Context, *GetOpenTasksRequest) (*NotesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetOpenTasks not implemented")
+}
+func (UnimplementedNotesServer) AddNoteTag(context.Context, *NoteTagRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method AddNoteTag not implemented")
+}
+func (UnimplementedNotesServer) RemoveNoteTag(context.Context, *NoteTagRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method RemoveNoteTag not implemented")
 }
 func (UnimplementedNotesServer) mustEmbedUnimplementedNotesServer() {}
 func (UnimplementedNotesServer) testEmbeddedByValue()               {}
@@ -1059,6 +1155,114 @@ func _Notes_WatchNoteChanges_Handler(srv interface{}, stream grpc.ServerStream) 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type Notes_WatchNoteChangesServer = grpc.ServerStreamingServer[NoteChange]
 
+func _Notes_GetNotesByTag_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetNotesByTagRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).GetNotesByTag(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_GetNotesByTag_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).GetNotesByTag(ctx, req.(*GetNotesByTagRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_GetChildNotes_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NoteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).GetChildNotes(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_GetChildNotes_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).GetChildNotes(ctx, req.(*NoteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_SearchNotes_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SearchNotesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).SearchNotes(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_SearchNotes_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).SearchNotes(ctx, req.(*SearchNotesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_GetOpenTasks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetOpenTasksRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).GetOpenTasks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_GetOpenTasks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).GetOpenTasks(ctx, req.(*GetOpenTasksRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_AddNoteTag_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NoteTagRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).AddNoteTag(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_AddNoteTag_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).AddNoteTag(ctx, req.(*NoteTagRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_RemoveNoteTag_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NoteTagRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).RemoveNoteTag(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_RemoveNoteTag_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).RemoveNoteTag(ctx, req.(*NoteTagRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Notes_ServiceDesc is the grpc.ServiceDesc for Notes service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1177,6 +1381,30 @@ var Notes_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetChecklistItem",
 			Handler:    _Notes_SetChecklistItem_Handler,
+		},
+		{
+			MethodName: "GetNotesByTag",
+			Handler:    _Notes_GetNotesByTag_Handler,
+		},
+		{
+			MethodName: "GetChildNotes",
+			Handler:    _Notes_GetChildNotes_Handler,
+		},
+		{
+			MethodName: "SearchNotes",
+			Handler:    _Notes_SearchNotes_Handler,
+		},
+		{
+			MethodName: "GetOpenTasks",
+			Handler:    _Notes_GetOpenTasks_Handler,
+		},
+		{
+			MethodName: "AddNoteTag",
+			Handler:    _Notes_AddNoteTag_Handler,
+		},
+		{
+			MethodName: "RemoveNoteTag",
+			Handler:    _Notes_RemoveNoteTag_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

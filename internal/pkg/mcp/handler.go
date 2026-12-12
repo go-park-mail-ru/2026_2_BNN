@@ -5,7 +5,9 @@ import (
 	"net/http"
 
 	"bnn/internal/pkg/auth"
+	"bnn/internal/pkg/metrics"
 	"bnn/internal/pkg/notes"
+	"bnn/internal/pkg/tags"
 
 	sdkauth "github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -13,8 +15,8 @@ import (
 
 const maxRequestBodySize = 1 << 20
 
-func NewHandler(authUC auth.Usecase, notesUC notes.Usecase) http.Handler {
-	server := NewServer(notesUC)
+func NewHandler(authUC auth.Usecase, notesUC notes.Usecase, tagsUC tags.Usecase, m metrics.MCP) http.Handler {
+	server := NewServer(notesUC, tagsUC, m)
 
 	mcpHandler := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server {
 		return server

@@ -42,6 +42,15 @@ type Usecase interface {
 	CheckAccess(ctx context.Context, userID, noteID uuid.UUID) (string, error)
 	SetChecklistItem(ctx context.Context, userID, noteID, blockID uuid.UUID, checked bool) error
 	GetNoteUpdates(ctx context.Context, noteID uuid.UUID, since *time.Time) (time.Time, []models.Block, error)
+
+	GetNotesByTag(ctx context.Context, userID uuid.UUID, tag string, limit, offset int64) ([]models.Note, error)
+	GetChildNotes(ctx context.Context, userID, noteID uuid.UUID) ([]models.Note, error)
+	// Blocks у найденных заметок — только совпавшие блоки.
+	SearchNotes(ctx context.Context, userID uuid.UUID, query string, limit int64) ([]models.Note, error)
+	// Blocks у заметок — только невыполненные пункты чек-листа.
+	GetOpenTasks(ctx context.Context, userID uuid.UUID, noteID *uuid.UUID, limit int64) ([]models.Note, error)
+	AddNoteTag(ctx context.Context, userID, noteID uuid.UUID, tag string) error
+	RemoveNoteTag(ctx context.Context, userID, noteID uuid.UUID, tag string) error
 }
 
 type Repo interface {
@@ -78,6 +87,13 @@ type Repo interface {
 	ReadCollaborators(ctx context.Context, noteID uuid.UUID) ([]models.Collaborator, error)
 
 	UpdateBlock(ctx context.Context, noteID uuid.UUID, block models.Block, userID uuid.UUID) error
+
+	ReadNotesByTag(ctx context.Context, userID uuid.UUID, tag string, limit, offset int64) ([]models.Note, error)
+	ReadChildNotes(ctx context.Context, userID, noteID uuid.UUID) ([]models.Note, error)
+	SearchNotes(ctx context.Context, userID uuid.UUID, query string, limit int64) ([]models.Note, error)
+	ReadOpenTasks(ctx context.Context, userID uuid.UUID, noteID *uuid.UUID, limit int64) ([]models.Note, error)
+	AddNoteTag(ctx context.Context, userID, noteID uuid.UUID, tag string) error
+	RemoveNoteTag(ctx context.Context, userID, noteID uuid.UUID, tag string) error
 }
 
 type FileStorage interface {

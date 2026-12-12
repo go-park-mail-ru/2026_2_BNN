@@ -109,33 +109,8 @@ func (r *Repo) ReadNotes(ctx context.Context, userID uuid.UUID, limit, offset in
 	if err != nil {
 		return nil, fmt.Errorf("read notes: %w", err)
 	}
-	defer rows.Close()
 
-	notes := make([]models.Note, 0)
-	for rows.Next() {
-		var n models.Note
-		err := rows.Scan(
-			&n.ID,
-			&n.ParentNoteID,
-			&n.CreatedBy,
-			&n.Title,
-			&n.Header,
-			&n.CoverPreset,
-			&n.CoverColor,
-			&n.Icon,
-			&n.IconPreset,
-			&n.IconColor,
-			&n.IconImage,
-			&n.CreatedAt,
-			&n.UpdatedAt,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("scan note: %w", err)
-		}
-		notes = append(notes, n)
-	}
-
-	return notes, rows.Err()
+	return scanNotesWithRole(rows)
 }
 
 func (r *Repo) ReadBlocks(ctx context.Context, noteID uuid.UUID) ([]models.Block, error) {

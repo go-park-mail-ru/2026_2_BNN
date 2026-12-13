@@ -1,4 +1,4 @@
-package mcp
+package aitools
 
 //go:generate go tool easyjson -all format.go
 
@@ -44,7 +44,6 @@ type blockContent struct {
 	Checked bool   `json:"checked"`
 }
 
-// formatNotes печатает заметки плоским списком.
 func formatNotes(list []models.Note) string {
 	if len(list) == 0 {
 		return noNotes
@@ -58,8 +57,6 @@ func formatNotes(list []models.Note) string {
 	return b.String()
 }
 
-// formatNoteTree печатает заметки деревом: подзаметки с отступом под родителем.
-// Если родителя нет в списке, подзаметка печатается в корне с id родителя.
 func formatNoteTree(list []models.Note) string {
 	if len(list) == 0 {
 		return noNotes
@@ -95,7 +92,6 @@ func formatNoteTree(list []models.Note) string {
 	return b.String()
 }
 
-// noteLine — название и свойства заметки в одну строку.
 func noteLine(n models.Note, withParent bool) string {
 	line := lo.CoalesceOrEmpty(n.Title, untitled) + " (id: " + n.ID.String()
 	if n.Role != "" {
@@ -121,7 +117,6 @@ func roleName(role string) string {
 	}
 }
 
-// formatNote печатает заметку в Markdown, с id каждого блока и списком подзаметок.
 func formatNote(n models.Note, children []models.Note) string {
 	var b strings.Builder
 	b.WriteString("# " + lo.CoalesceOrEmpty(n.Title, untitled) + "\n")
@@ -160,7 +155,6 @@ func formatNote(n models.Note, children []models.Note) string {
 	return b.String()
 }
 
-// parseBlock достаёт тип и текст блока; разметку текста переводит в Markdown.
 func parseBlock(block models.Block) (blockContent, bool) {
 	var content blockContent
 	if err := json.Unmarshal(block.Content, &content); err != nil {
@@ -175,7 +169,6 @@ func blockSuffix(block models.Block) string {
 	return "  (block: " + block.ID.String() + ")"
 }
 
-// snippet — короткий кусок текста блока для результатов поиска.
 func snippet(text string) string {
 	if utf8.RuneCountInString(text) <= maxSnippet {
 		return text

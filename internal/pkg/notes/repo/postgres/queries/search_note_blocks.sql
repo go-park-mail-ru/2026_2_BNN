@@ -1,4 +1,3 @@
--- Первые $3 совпавших блока каждой найденной заметки, по порядку в заметке.
 SELECT note_id, id, content, created_at, updated_at, version
 FROM (
     SELECT n.id AS note_id, b.id, b.content, b.created_at, b.updated_at, b.version, o.pos,

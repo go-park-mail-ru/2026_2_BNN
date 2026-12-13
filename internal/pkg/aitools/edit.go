@@ -1,4 +1,4 @@
-package mcp
+package aitools
 
 import (
 	"context"
@@ -8,7 +8,6 @@ import (
 	"bnn/internal/models"
 	"bnn/internal/pkg/notes"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/samber/lo"
 	uuid "github.com/satori/go.uuid"
 )
@@ -25,7 +24,6 @@ var (
 	errBlockNotEditable = errors.New("у этого блока нельзя поменять текст: менять можно только текстовые блоки, не файлы и картинки")
 )
 
-// Блоки, у которых есть текст, который можно заменить.
 var editableBlocks = []string{blockText, blockHeading, blockSubtitle, blockBulleted, blockNumbered, blockChecklist, blockQuote}
 
 type updateBlockArgs struct {
@@ -34,45 +32,38 @@ type updateBlockArgs struct {
 	Markdown string `json:"markdown" jsonschema:"новый текст блока в Markdown, одна строка или абзац"`
 }
 
-func updateBlock(uc notes.Usecase) mcp.ToolHandlerFor[updateBlockArgs, any] {
-	return func(ctx context.Context, req *mcp.CallToolRequest, args updateBlockArgs) (*mcp.CallToolResult, any, error) {
-		userID, err := userIDFromRequest(req)
-		if err != nil {
-			return nil, nil, err
-		}
-
+func updateBlock(uc notes.Usecase) runFunc[updateBlockArgs] {
+	return func(ctx context.Context, userID uuid.UUID, args updateBlockArgs) (string, error) {
 		noteID, err := uuid.FromString(args.NoteID)
 		if err != nil {
-			return nil, nil, errInvalidNoteID
+			return "", errInvalidNoteID
 		}
 
 		blockID, err := uuid.FromString(args.BlockID)
 		if err != nil {
-			return nil, nil, errInvalidBlockID
+			return "", errInvalidBlockID
 		}
 
 		text, err := markdownToText(args.Markdown)
 		if err != nil {
-			return nil, nil, err
+			return "", err
 		}
 
-		// При конфликте версий перечитываем заметку и пробуем ещё раз.
 		err = replaceBlockText(ctx, uc, userID, noteID, blockID, text)
 		if errors.Is(err, models.ErrNoteConflict) {
 			err = replaceBlockText(ctx, uc, userID, noteID, blockID, text)
 		}
 		if errors.Is(err, errBlockNotEditable) {
-			return nil, nil, err
+			return "", err
 		}
 		if err != nil {
-			return nil, nil, toolError(ctx, err)
+			return "", toolError(ctx, err)
 		}
 
-		return textResult("Готово: текст блока заменён"), nil, nil
+		return "Готово: текст блока заменён", nil
 	}
 }
 
-// markdownToText разбирает Markdown так же, как add_blocks, и берёт текст единственного блока.
 func markdownToText(markdown string) (string, error) {
 	blocks, _, err := markdownToBlocks(markdown)
 	if err != nil {
@@ -101,7 +92,6 @@ func replaceBlockText(ctx context.Context, uc notes.Usecase, userID, noteID, blo
 		return models.ErrBlockNotFound
 	}
 
-	// Меняем только текст, остальные поля блока (тип, отметку и прочее) оставляем как есть.
 	var content map[string]json.RawMessage
 	if err := json.Unmarshal(block.Content, &content); err != nil {
 		return err

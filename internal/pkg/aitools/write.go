@@ -1,4 +1,4 @@
-package mcp
+package aitools
 
 import (
 	"context"
@@ -8,7 +8,6 @@ import (
 	"bnn/internal/models"
 	"bnn/internal/pkg/notes"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/samber/lo"
 	uuid "github.com/satori/go.uuid"
 )
@@ -32,88 +31,76 @@ type addBlocksArgs struct {
 	AfterBlockID string `json:"after_block_id,omitempty" jsonschema:"id блока из get_note, после которого вставить; если не указан — в конец заметки"`
 }
 
-func createNote(uc notes.Usecase) mcp.ToolHandlerFor[createNoteArgs, any] {
-	return func(ctx context.Context, req *mcp.CallToolRequest, args createNoteArgs) (*mcp.CallToolResult, any, error) {
-		userID, err := userIDFromRequest(req)
-		if err != nil {
-			return nil, nil, err
-		}
-
+func createNote(uc notes.Usecase) runFunc[createNoteArgs] {
+	return func(ctx context.Context, userID uuid.UUID, args createNoteArgs) (string, error) {
 		request := notes.CreateNoteRequest{Title: args.Title}
 		if args.ParentNoteID != "" {
 			parentID, err := uuid.FromString(args.ParentNoteID)
 			if err != nil {
-				return nil, nil, errInvalidParentID
+				return "", errInvalidParentID
 			}
 			request.ParentNoteID = &parentID
 		}
 
 		var warnings []string
 		if args.Markdown != "" {
+			var err error
 			request.InitialBlocks, warnings, err = markdownToBlocks(args.Markdown)
 			if err != nil {
-				return nil, nil, err
+				return "", err
 			}
 		}
 
 		note, err := uc.CreateNote(ctx, userID, request)
 		if err != nil {
-			return nil, nil, toolError(ctx, err)
+			return "", toolError(ctx, err)
 		}
 
 		text := "Готово: заметка создана (id: " + note.ID.String() + ")" + formatWarnings(warnings)
-		return textResult(text), nil, nil
+		return text, nil
 	}
 }
 
-func addBlocks(uc notes.Usecase) mcp.ToolHandlerFor[addBlocksArgs, any] {
-	return func(ctx context.Context, req *mcp.CallToolRequest, args addBlocksArgs) (*mcp.CallToolResult, any, error) {
-		userID, err := userIDFromRequest(req)
-		if err != nil {
-			return nil, nil, err
-		}
-
+func addBlocks(uc notes.Usecase) runFunc[addBlocksArgs] {
+	return func(ctx context.Context, userID uuid.UUID, args addBlocksArgs) (string, error) {
 		noteID, err := uuid.FromString(args.NoteID)
 		if err != nil {
-			return nil, nil, errInvalidNoteID
+			return "", errInvalidNoteID
 		}
 
 		var afterID *uuid.UUID
 		if args.AfterBlockID != "" {
 			id, err := uuid.FromString(args.AfterBlockID)
 			if err != nil {
-				return nil, nil, errInvalidAfterBlockID
+				return "", errInvalidAfterBlockID
 			}
 			afterID = &id
 		}
 
 		blocks, warnings, err := markdownToBlocks(args.Markdown)
 		if err != nil {
-			return nil, nil, err
+			return "", err
 		}
 
-		// Если заметку в этот момент правят в браузере, перечитываем её и пробуем ещё раз.
 		err = insertBlocks(ctx, uc, userID, noteID, afterID, blocks)
 		if errors.Is(err, models.ErrNoteConflict) {
 			err = insertBlocks(ctx, uc, userID, noteID, afterID, blocks)
 		}
 		if err != nil {
-			return nil, nil, toolError(ctx, err)
+			return "", toolError(ctx, err)
 		}
 
 		text := "Готово: добавлено блоков: " + strconv.Itoa(len(blocks)) + formatWarnings(warnings)
-		return textResult(text), nil, nil
+		return text, nil
 	}
 }
 
-// insertBlocks вставляет блоки цепочкой: каждый следующий после предыдущего.
 func insertBlocks(ctx context.Context, uc notes.Usecase, userID, noteID uuid.UUID, afterID *uuid.UUID, blocks [][]byte) error {
 	note, err := uc.GetNote(ctx, userID, noteID)
 	if err != nil {
 		return err
 	}
 
-	// Без after_block_id операция вставила бы блок в начало, поэтому берём последний блок.
 	prev := afterID
 	if prev == nil && len(note.Blocks) > 0 {
 		prev = &note.Blocks[len(note.Blocks)-1].ID

@@ -1,4 +1,4 @@
-package mcp
+package aitools
 
 import (
 	"context"
@@ -14,7 +14,7 @@ import (
 )
 
 func TestCreateNoteTool(t *testing.T) {
-	session, uc, userID := newSession(t)
+	tools, uc, userID := newTools(t)
 	noteID, parentID := uuid.NewV4(), uuid.NewV4()
 
 	uc.EXPECT().CreateNote(gomock.Any(), userID, gomock.Any()).DoAndReturn(
@@ -25,32 +25,32 @@ func TestCreateNoteTool(t *testing.T) {
 			assert.JSONEq(t, `{"type":"checklist","text":"молоко","checked":false}`, string(req.InitialBlocks[0]))
 			return models.Note{ID: noteID}, nil
 		})
-	text, isErr := callTool(t, session, "create_note", map[string]any{
+	text, isErr := callTool(t, tools, "create_note", map[string]any{
 		"title": "Покупки", "markdown": "- [ ] молоко\n- [ ] хлеб", "parent_note_id": parentID.String(),
 	})
 	assert.False(t, isErr)
 	assert.Equal(t, "Готово: заметка создана (id: "+noteID.String()+")", text)
 
 	uc.EXPECT().CreateNote(gomock.Any(), userID, notes.CreateNoteRequest{Title: "Пустая"}).Return(models.Note{ID: noteID}, nil)
-	_, isErr = callTool(t, session, "create_note", map[string]any{"title": "Пустая"})
+	_, isErr = callTool(t, tools, "create_note", map[string]any{"title": "Пустая"})
 	assert.False(t, isErr)
 
 	uc.EXPECT().CreateNote(gomock.Any(), userID, gomock.Any()).Return(models.Note{}, models.ErrForbidden)
-	text, isErr = callTool(t, session, "create_note", map[string]any{"title": "Под", "parent_note_id": parentID.String()})
+	text, isErr = callTool(t, tools, "create_note", map[string]any{"title": "Под", "parent_note_id": parentID.String()})
 	assert.True(t, isErr)
 	assert.Equal(t, errForbidden.Error(), text)
 
-	text, isErr = callTool(t, session, "create_note", map[string]any{"title": "Под", "parent_note_id": "bad"})
+	text, isErr = callTool(t, tools, "create_note", map[string]any{"title": "Под", "parent_note_id": "bad"})
 	assert.True(t, isErr)
 	assert.Equal(t, errInvalidParentID.Error(), text)
 
-	text, isErr = callTool(t, session, "create_note", map[string]any{"title": "Т", "markdown": "  "})
+	text, isErr = callTool(t, tools, "create_note", map[string]any{"title": "Т", "markdown": "  "})
 	assert.True(t, isErr)
 	assert.Equal(t, errEmptyMarkdown.Error(), text)
 }
 
 func TestAddBlocksToEnd(t *testing.T) {
-	session, uc, userID := newSession(t)
+	tools, uc, userID := newTools(t)
 	noteID, firstID, lastID := uuid.NewV4(), uuid.NewV4(), uuid.NewV4()
 	note := models.Note{ID: noteID, Version: 7, OrderVersion: 3, Blocks: []models.Block{{ID: firstID}, {ID: lastID}}}
 
@@ -68,13 +68,13 @@ func TestAddBlocksToEnd(t *testing.T) {
 			return models.NoteOperationResult{}, nil
 		})
 
-	text, isErr := callTool(t, session, "add_blocks", map[string]any{"note_id": noteID.String(), "markdown": "# Итоги\n\nвсё сделано"})
+	text, isErr := callTool(t, tools, "add_blocks", map[string]any{"note_id": noteID.String(), "markdown": "# Итоги\n\nвсё сделано"})
 	assert.False(t, isErr)
 	assert.Equal(t, "Готово: добавлено блоков: 2", text)
 }
 
 func TestAddBlocksToEmptyNote(t *testing.T) {
-	session, uc, userID := newSession(t)
+	tools, uc, userID := newTools(t)
 	noteID := uuid.NewV4()
 
 	uc.EXPECT().GetNote(gomock.Any(), userID, noteID).Return(models.Note{ID: noteID, Version: 1, OrderVersion: 1}, nil)
@@ -84,12 +84,12 @@ func TestAddBlocksToEmptyNote(t *testing.T) {
 			return models.NoteOperationResult{}, nil
 		})
 
-	_, isErr := callTool(t, session, "add_blocks", map[string]any{"note_id": noteID.String(), "markdown": "первый"})
+	_, isErr := callTool(t, tools, "add_blocks", map[string]any{"note_id": noteID.String(), "markdown": "первый"})
 	assert.False(t, isErr)
 }
 
 func TestAddBlocksAfterBlock(t *testing.T) {
-	session, uc, userID := newSession(t)
+	tools, uc, userID := newTools(t)
 	noteID, firstID, lastID := uuid.NewV4(), uuid.NewV4(), uuid.NewV4()
 	note := models.Note{ID: noteID, Version: 2, OrderVersion: 2, Blocks: []models.Block{{ID: firstID}, {ID: lastID}}}
 
@@ -99,19 +99,19 @@ func TestAddBlocksAfterBlock(t *testing.T) {
 			assert.Equal(t, firstID, *req.Operations[0].AfterBlockID)
 			return models.NoteOperationResult{}, nil
 		})
-	_, isErr := callTool(t, session, "add_blocks", map[string]any{
+	_, isErr := callTool(t, tools, "add_blocks", map[string]any{
 		"note_id": noteID.String(), "markdown": "в середину", "after_block_id": firstID.String(),
 	})
 	assert.False(t, isErr)
 
 	uc.EXPECT().GetNote(gomock.Any(), userID, noteID).Return(note, nil)
-	text, isErr := callTool(t, session, "add_blocks", map[string]any{
+	text, isErr := callTool(t, tools, "add_blocks", map[string]any{
 		"note_id": noteID.String(), "markdown": "текст", "after_block_id": uuid.NewV4().String(),
 	})
 	assert.True(t, isErr)
 	assert.Equal(t, errBlockNotFound.Error(), text)
 
-	text, isErr = callTool(t, session, "add_blocks", map[string]any{
+	text, isErr = callTool(t, tools, "add_blocks", map[string]any{
 		"note_id": noteID.String(), "markdown": "текст", "after_block_id": "bad",
 	})
 	assert.True(t, isErr)
@@ -119,12 +119,11 @@ func TestAddBlocksAfterBlock(t *testing.T) {
 }
 
 func TestAddBlocksConflict(t *testing.T) {
-	session, uc, userID := newSession(t)
+	tools, uc, userID := newTools(t)
 	noteID := uuid.NewV4()
 	conflict := &models.NoteOperationConflict{Code: "note_operation_conflict"}
 	args := map[string]any{"note_id": noteID.String(), "markdown": "текст"}
 
-	// Первая попытка — конфликт, вторая проходит.
 	var requestIDs []uuid.UUID
 	uc.EXPECT().GetNote(gomock.Any(), userID, noteID).Return(models.Note{Version: 1, OrderVersion: 1}, nil).Times(2)
 	uc.EXPECT().ApplyOperations(gomock.Any(), userID, noteID, gomock.Any()).DoAndReturn(
@@ -135,39 +134,38 @@ func TestAddBlocksConflict(t *testing.T) {
 			}
 			return models.NoteOperationResult{}, nil
 		}).Times(2)
-	_, isErr := callTool(t, session, "add_blocks", args)
+	_, isErr := callTool(t, tools, "add_blocks", args)
 	assert.False(t, isErr)
 	require.Len(t, requestIDs, 2)
 	assert.NotEqual(t, requestIDs[0], requestIDs[1])
 
-	// Обе попытки — конфликт.
 	uc.EXPECT().GetNote(gomock.Any(), userID, noteID).Return(models.Note{Version: 1, OrderVersion: 1}, nil).Times(2)
 	uc.EXPECT().ApplyOperations(gomock.Any(), userID, noteID, gomock.Any()).Return(models.NoteOperationResult{}, conflict).Times(2)
-	text, isErr := callTool(t, session, "add_blocks", args)
+	text, isErr := callTool(t, tools, "add_blocks", args)
 	assert.True(t, isErr)
 	assert.Equal(t, errConflict.Error(), text)
 }
 
 func TestAddBlocksErrors(t *testing.T) {
-	session, uc, userID := newSession(t)
+	tools, uc, userID := newTools(t)
 	noteID := uuid.NewV4()
 
-	text, isErr := callTool(t, session, "add_blocks", map[string]any{"note_id": "bad", "markdown": "текст"})
+	text, isErr := callTool(t, tools, "add_blocks", map[string]any{"note_id": "bad", "markdown": "текст"})
 	assert.True(t, isErr)
 	assert.Equal(t, errInvalidNoteID.Error(), text)
 
-	text, isErr = callTool(t, session, "add_blocks", map[string]any{"note_id": noteID.String(), "markdown": ""})
+	text, isErr = callTool(t, tools, "add_blocks", map[string]any{"note_id": noteID.String(), "markdown": ""})
 	assert.True(t, isErr)
 	assert.Equal(t, errEmptyMarkdown.Error(), text)
 
 	uc.EXPECT().GetNote(gomock.Any(), userID, noteID).Return(models.Note{}, models.ErrNoteNotFound)
-	text, isErr = callTool(t, session, "add_blocks", map[string]any{"note_id": noteID.String(), "markdown": "текст"})
+	text, isErr = callTool(t, tools, "add_blocks", map[string]any{"note_id": noteID.String(), "markdown": "текст"})
 	assert.True(t, isErr)
 	assert.Equal(t, errNoteNotFound.Error(), text)
 
 	uc.EXPECT().GetNote(gomock.Any(), userID, noteID).Return(models.Note{Version: 1, OrderVersion: 1}, nil)
 	uc.EXPECT().ApplyOperations(gomock.Any(), userID, noteID, gomock.Any()).Return(models.NoteOperationResult{}, models.ErrForbidden)
-	text, isErr = callTool(t, session, "add_blocks", map[string]any{"note_id": noteID.String(), "markdown": "текст"})
+	text, isErr = callTool(t, tools, "add_blocks", map[string]any{"note_id": noteID.String(), "markdown": "текст"})
 	assert.True(t, isErr)
 	assert.Equal(t, errForbidden.Error(), text)
 }

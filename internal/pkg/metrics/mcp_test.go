@@ -19,4 +19,7 @@ func TestMCPMetrics(t *testing.T) {
 	assert.Equal(t, 2.0, testutil.ToFloat64(m.calls.WithLabelValues("get_note", "ok")))
 	assert.Equal(t, 1.0, testutil.ToFloat64(m.calls.WithLabelValues("get_note", "error")))
 	assert.Equal(t, 1, testutil.CollectAndCount(m.duration))
+
+	m.ObserveRateLimited()
+	assert.Equal(t, 1.0, testutil.ToFloat64(m.limited))
 }

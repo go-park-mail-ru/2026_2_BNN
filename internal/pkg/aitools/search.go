@@ -1,4 +1,4 @@
-package mcp
+package aitools
 
 import (
 	"context"
@@ -9,7 +9,6 @@ import (
 	"bnn/internal/models"
 	"bnn/internal/pkg/notes"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/samber/lo"
 	uuid "github.com/satori/go.uuid"
 )
@@ -40,75 +39,47 @@ type listOpenTasksArgs struct {
 	Limit  int64  `json:"limit,omitempty" jsonschema:"сколько пунктов вернуть, от 1 до 200, по умолчанию 100"`
 }
 
-func registerSearchTools(server *mcp.Server, uc notes.Usecase) {
-	mcp.AddTool(server, &mcp.Tool{
-		Name: "search_notes",
-		Description: "Ищет слово или фразу в названиях и тексте заметок, доступных пользователю, без учёта регистра. " +
-			"Для каждой найденной заметки — название, id, роль и до трёх совпавших блоков с их id. " +
-			"Вызывай, когда пользователь спрашивает, где он что-то записал, или ищет заметку по содержимому.",
-		Annotations: readOnlyTool(),
-	}, searchNotes(uc))
-
-	mcp.AddTool(server, &mcp.Tool{
-		Name: "list_open_tasks",
-		Description: "Невыполненные пункты чек-листов по всем заметкам пользователя или по одной (note_id), сгруппированные по заметкам, " +
-			"с id заметки и id каждого пункта. Вызывай, когда пользователь спрашивает, что ему осталось сделать; " +
-			"отметить пункты можно через set_checklist_items.",
-		Annotations: readOnlyTool(),
-	}, listOpenTasks(uc))
-}
-
-func searchNotes(uc notes.Usecase) mcp.ToolHandlerFor[searchNotesArgs, any] {
-	return func(ctx context.Context, req *mcp.CallToolRequest, args searchNotesArgs) (*mcp.CallToolResult, any, error) {
-		userID, err := userIDFromRequest(req)
-		if err != nil {
-			return nil, nil, err
-		}
-
+func searchNotes(uc notes.Usecase) runFunc[searchNotesArgs] {
+	return func(ctx context.Context, userID uuid.UUID, args searchNotesArgs) (string, error) {
 		limit := lo.CoalesceOrEmpty(args.Limit, defaultSearchLimit)
 		if limit < 1 || limit > maxSearchLimit {
-			return nil, nil, errInvalidSearchPage
+			return "", errInvalidSearchPage
 		}
 
 		found, err := uc.SearchNotes(ctx, userID, args.Query, limit)
 		if errors.Is(err, models.ErrValidation) {
-			return nil, nil, errInvalidQuery
+			return "", errInvalidQuery
 		}
 		if err != nil {
-			return nil, nil, toolError(ctx, err)
+			return "", toolError(ctx, err)
 		}
 
-		return textResult(formatSearch(found)), nil, nil
+		return formatSearch(found), nil
 	}
 }
 
-func listOpenTasks(uc notes.Usecase) mcp.ToolHandlerFor[listOpenTasksArgs, any] {
-	return func(ctx context.Context, req *mcp.CallToolRequest, args listOpenTasksArgs) (*mcp.CallToolResult, any, error) {
-		userID, err := userIDFromRequest(req)
-		if err != nil {
-			return nil, nil, err
-		}
-
+func listOpenTasks(uc notes.Usecase) runFunc[listOpenTasksArgs] {
+	return func(ctx context.Context, userID uuid.UUID, args listOpenTasksArgs) (string, error) {
 		var noteID *uuid.UUID
 		if args.NoteID != "" {
 			id, err := uuid.FromString(args.NoteID)
 			if err != nil {
-				return nil, nil, errInvalidNoteID
+				return "", errInvalidNoteID
 			}
 			noteID = &id
 		}
 
 		limit := lo.CoalesceOrEmpty(args.Limit, defaultTasksLimit)
 		if limit < 1 || limit > maxTasksLimit {
-			return nil, nil, errInvalidTasksLimit
+			return "", errInvalidTasksLimit
 		}
 
 		list, err := uc.GetOpenTasks(ctx, userID, noteID, limit)
 		if err != nil {
-			return nil, nil, toolError(ctx, err)
+			return "", toolError(ctx, err)
 		}
 
-		return textResult(formatOpenTasks(list, limit)), nil, nil
+		return formatOpenTasks(list, limit), nil
 	}
 }
 

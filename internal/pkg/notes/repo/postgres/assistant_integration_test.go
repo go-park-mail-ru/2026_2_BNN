@@ -26,7 +26,6 @@ func TestAssistantQueries(t *testing.T) {
 	require.NoError(t, repo.AddCollaborator(ctx, noteID, viewer, "viewer"))
 	uc := notesusecase.NewUsecase(repo, nil)
 
-	// Содержимое общей заметки: жирное «молоко» и чек-лист.
 	_, err := uc.ApplyOperations(ctx, owner, noteID, insertBlocks(t, uc, owner, noteID,
 		`{"type":"text","text":"купить молоко и хлеб"}`,
 		`{"type":"checklist","text":"сдать курсач","checked":false}`,
@@ -85,7 +84,6 @@ func TestAssistantQueries(t *testing.T) {
 		require.NoError(t, err)
 		assert.Empty(t, note.Tags)
 
-		// Редактор менял теги — владелец получил уведомление.
 		page, err := uc.GetNotifications(ctx, owner, 10, "")
 		require.NoError(t, err)
 		assert.NotEmpty(t, page.Items)
@@ -98,7 +96,6 @@ func TestAssistantQueries(t *testing.T) {
 		assert.Equal(t, child.ID, list[0].ID)
 		assert.Equal(t, "owner", list[0].Role)
 
-		// Доступ выдаётся на каждую заметку отдельно: подзаметку владельца редактор не видит.
 		list, err = uc.GetChildNotes(ctx, editor, noteID)
 		require.NoError(t, err)
 		assert.Empty(t, list)
@@ -144,7 +141,6 @@ func TestAssistantQueries(t *testing.T) {
 				texts = append(texts, string(b.Content))
 			}
 		}
-		// Ещё один пункт — из приветственной заметки, которую получает каждый новый пользователь.
 		assert.Len(t, texts, 4)
 		assert.Contains(t, texts, `{"text": "кефир", "type": "checklist", "checked": false}`)
 		assert.Contains(t, texts, `{"text": "без отметки", "type": "checklist"}`)

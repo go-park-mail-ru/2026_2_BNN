@@ -13,7 +13,6 @@ import (
 	uuid "github.com/satori/go.uuid"
 )
 
-// Сколько совпавших блоков показывать у каждой найденной заметки.
 const searchBlocksPerNote = 3
 
 //go:embed queries/read_notes_by_tag.sql
@@ -102,7 +101,6 @@ func (r *Repo) ReadOpenTasks(ctx context.Context, userID uuid.UUID, noteID *uuid
 	}
 	defer rows.Close()
 
-	// Строки отсортированы по заметкам, поэтому пункты одной заметки идут подряд.
 	notes := make([]models.Note, 0)
 	for rows.Next() {
 		var n models.Note
@@ -138,7 +136,6 @@ func (r *Repo) changeNoteTag(ctx context.Context, userID, noteID uuid.UUID, tag,
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	// Тег блокируем раньше заметки — в том же порядке, что и UpdateNote, чтобы не было взаимной блокировки.
 	var tagID uuid.UUID
 	err = tx.QueryRow(ctx, findNoteTagQuery, noteID, tag).Scan(&tagID)
 	noTag := errors.Is(err, pgx.ErrNoRows)
@@ -146,7 +143,6 @@ func (r *Repo) changeNoteTag(ctx context.Context, userID, noteID uuid.UUID, tag,
 		return fmt.Errorf("find note tag: %w", err)
 	}
 
-	// Права проверяем до ответа «тега нет», чтобы чужая заметка давала «не найдена».
 	if err := database.LockNoteForEdit(ctx, tx, noteID, userID); err != nil {
 		return err
 	}

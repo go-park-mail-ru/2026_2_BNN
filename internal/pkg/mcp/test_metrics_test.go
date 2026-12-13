@@ -7,16 +7,28 @@ import (
 
 type toolCall struct{ tool, result string }
 
-// recordingMetrics запоминает вызовы инструментов вместо Prometheus.
 type recordingMetrics struct {
-	mu    sync.Mutex
-	calls []toolCall
+	mu      sync.Mutex
+	calls   []toolCall
+	limited int
 }
 
 func (m *recordingMetrics) ObserveToolCall(tool, result string, _ time.Duration) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.calls = append(m.calls, toolCall{tool, result})
+}
+
+func (m *recordingMetrics) ObserveRateLimited() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.limited++
+}
+
+func (m *recordingMetrics) limitedCount() int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.limited
 }
 
 func (m *recordingMetrics) recorded() []toolCall {

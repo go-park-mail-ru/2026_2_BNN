@@ -26,7 +26,6 @@ func (u *Usecase) GetNotesByTag(ctx context.Context, userID uuid.UUID, tag strin
 }
 
 func (u *Usecase) GetChildNotes(ctx context.Context, userID, noteID uuid.UUID) ([]models.Note, error) {
-	// Сначала проверяем доступ к родителю, чтобы чужая заметка давала «не найдена».
 	if _, err := u.CheckAccess(ctx, userID, noteID); err != nil {
 		return nil, err
 	}

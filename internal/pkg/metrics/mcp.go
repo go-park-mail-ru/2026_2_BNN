@@ -8,11 +8,13 @@ import (
 
 type MCP interface {
 	ObserveToolCall(tool, result string, duration time.Duration)
+	ObserveRateLimited()
 }
 
 type MCPMetrics struct {
 	calls    *prometheus.CounterVec
 	duration *prometheus.HistogramVec
+	limited  prometheus.Counter
 }
 
 func NewMCP(registerer prometheus.Registerer) *MCPMetrics {
@@ -26,13 +28,21 @@ func NewMCP(registerer prometheus.Registerer) *MCPMetrics {
 			Help:    "MCP tool call duration",
 			Buckets: prometheus.DefBuckets,
 		}, []string{"tool"}),
+		limited: prometheus.NewCounter(prometheus.CounterOpts{
+			Name: "mcp_rate_limited_total",
+			Help: "Number of MCP tool calls rejected by the rate limit",
+		}),
 	}
 
-	registerer.MustRegister(m.calls, m.duration)
+	registerer.MustRegister(m.calls, m.duration, m.limited)
 	return m
 }
 
 func (m *MCPMetrics) ObserveToolCall(tool, result string, duration time.Duration) {
 	m.calls.WithLabelValues(tool, result).Inc()
 	m.duration.WithLabelValues(tool).Observe(duration.Seconds())
+}
+
+func (m *MCPMetrics) ObserveRateLimited() {
+	m.limited.Inc()
 }

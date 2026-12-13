@@ -45,9 +45,7 @@ type Usecase interface {
 
 	GetNotesByTag(ctx context.Context, userID uuid.UUID, tag string, limit, offset int64) ([]models.Note, error)
 	GetChildNotes(ctx context.Context, userID, noteID uuid.UUID) ([]models.Note, error)
-	// Blocks у найденных заметок — только совпавшие блоки.
 	SearchNotes(ctx context.Context, userID uuid.UUID, query string, limit int64) ([]models.Note, error)
-	// Blocks у заметок — только невыполненные пункты чек-листа.
 	GetOpenTasks(ctx context.Context, userID uuid.UUID, noteID *uuid.UUID, limit int64) ([]models.Note, error)
 	AddNoteTag(ctx context.Context, userID, noteID uuid.UUID, tag string) error
 	RemoveNoteTag(ctx context.Context, userID, noteID uuid.UUID, tag string) error

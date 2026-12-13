@@ -1,4 +1,4 @@
-package mcp
+package aitools
 
 import (
 	"testing"
@@ -13,7 +13,7 @@ import (
 )
 
 func TestUpdateBlockTool(t *testing.T) {
-	session, uc, userID := newSession(t)
+	tools, uc, userID := newTools(t)
 	noteID, blockID := uuid.NewV4(), uuid.NewV4()
 	note := models.Note{ID: noteID, Version: 7, Blocks: []models.Block{
 		{ID: blockID, Version: 3, Content: []byte(`{"type":"checklist","text":"старое","checked":true,"color":"red"}`)},
@@ -31,30 +31,28 @@ func TestUpdateBlockTool(t *testing.T) {
 			assert.Equal(t, opUpdateBlock, op.Type)
 			assert.Equal(t, blockID, op.BlockID)
 			assert.Equal(t, int64(3), *op.ExpectedBlockVersion)
-			// Тип, отметка и незнакомые поля сохраняются, меняется только текст.
 			assert.JSONEq(t, `{"type":"checklist","text":"новое слово","checked":true,"color":"red"}`, string(op.Content))
 			return models.NoteOperationResult{}, nil
 		})
-	text, isErr := callTool(t, session, "update_block", args("новое **слово**"))
+	text, isErr := callTool(t, tools, "update_block", args("новое **слово**"))
 	assert.False(t, isErr)
 	assert.Equal(t, "Готово: текст блока заменён", text)
 
-	// Конфликт — перечитываем заметку и повторяем один раз.
 	uc.EXPECT().GetNote(gomock.Any(), userID, noteID).Return(note, nil).Times(2)
 	uc.EXPECT().ApplyOperations(gomock.Any(), userID, noteID, gomock.Any()).Return(models.NoteOperationResult{}, models.ErrNoteConflict)
 	uc.EXPECT().ApplyOperations(gomock.Any(), userID, noteID, gomock.Any()).Return(models.NoteOperationResult{}, nil)
-	_, isErr = callTool(t, session, "update_block", args("ещё раз"))
+	_, isErr = callTool(t, tools, "update_block", args("ещё раз"))
 	assert.False(t, isErr)
 
 	uc.EXPECT().GetNote(gomock.Any(), userID, noteID).Return(note, nil).Times(2)
 	uc.EXPECT().ApplyOperations(gomock.Any(), userID, noteID, gomock.Any()).Return(models.NoteOperationResult{}, models.ErrNoteConflict).Times(2)
-	text, isErr = callTool(t, session, "update_block", args("ещё раз"))
+	text, isErr = callTool(t, tools, "update_block", args("ещё раз"))
 	assert.True(t, isErr)
 	assert.Equal(t, errConflict.Error(), text)
 }
 
 func TestUpdateBlockToolErrors(t *testing.T) {
-	session, uc, userID := newSession(t)
+	tools, uc, userID := newTools(t)
 	noteID, blockID, imageID, brokenID := uuid.NewV4(), uuid.NewV4(), uuid.NewV4(), uuid.NewV4()
 	note := models.Note{ID: noteID, Blocks: []models.Block{
 		{ID: blockID, Content: []byte(`{"type":"text","text":"a"}`)},
@@ -62,7 +60,7 @@ func TestUpdateBlockToolErrors(t *testing.T) {
 		{ID: brokenID, Content: []byte(`не json`)},
 	}}
 	call := func(noteArg, blockArg, markdown string) (string, bool) {
-		return callTool(t, session, "update_block", map[string]any{"note_id": noteArg, "block_id": blockArg, "markdown": markdown})
+		return callTool(t, tools, "update_block", map[string]any{"note_id": noteArg, "block_id": blockArg, "markdown": markdown})
 	}
 
 	tests := []struct {

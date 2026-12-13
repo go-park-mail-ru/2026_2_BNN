@@ -1,4 +1,3 @@
--- Символы U+E000–U+E007 — разметка жирного, курсива и т. п. внутри текста блока, при поиске их убираем.
 SELECT n.id, n.parent_note_id, n.created_by, n.title, n.header, n.cover_preset, n.cover_color, n.icon, n.icon_preset, n.icon_color, n.icon_image, n.created_at, n.updated_at,
     CASE WHEN n.created_by = $1 THEN 'owner' ELSE nc.role END AS role
 FROM notes n

@@ -1,4 +1,3 @@
--- Теги заметки — это теги её владельца. Точное совпадение названия важнее совпадения без учёта регистра.
 SELECT t.id
 FROM notes n
 JOIN tags t ON t.created_by = n.created_by

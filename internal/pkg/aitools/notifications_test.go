@@ -1,4 +1,4 @@
-package mcp
+package aitools
 
 import (
 	"testing"
@@ -35,20 +35,20 @@ func TestFormatNotifications(t *testing.T) {
 }
 
 func TestListNotificationsTool(t *testing.T) {
-	session, uc, userID := newSession(t)
+	tools, uc, userID := newTools(t)
 
 	uc.EXPECT().GetNotifications(gomock.Any(), userID, int64(defaultNotificationsLimit), "").Return(models.NotificationPage{}, nil)
-	text, isErr := callTool(t, session, "list_notifications", nil)
+	text, isErr := callTool(t, tools, "list_notifications", nil)
 	assert.False(t, isErr)
 	assert.Equal(t, noNotifications, text)
 
 	uc.EXPECT().GetNotifications(gomock.Any(), userID, int64(5), "bad").Return(models.NotificationPage{}, models.ErrValidation)
-	text, isErr = callTool(t, session, "list_notifications", map[string]any{"limit": 5, "cursor": "bad"})
+	text, isErr = callTool(t, tools, "list_notifications", map[string]any{"limit": 5, "cursor": "bad"})
 	assert.True(t, isErr)
 	assert.Equal(t, errInvalidCursor.Error(), text)
 
 	for _, limit := range []int{-1, 101} {
-		text, isErr = callTool(t, session, "list_notifications", map[string]any{"limit": limit})
+		text, isErr = callTool(t, tools, "list_notifications", map[string]any{"limit": limit})
 		assert.True(t, isErr)
 		assert.Equal(t, errInvalidLimit.Error(), text)
 	}

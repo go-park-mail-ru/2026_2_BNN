@@ -1,4 +1,4 @@
-package mcp
+package aitools
 
 import (
 	"context"
@@ -9,8 +9,8 @@ import (
 	"bnn/internal/models"
 	"bnn/internal/pkg/notes"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/samber/lo"
+	uuid "github.com/satori/go.uuid"
 )
 
 const (
@@ -34,27 +34,22 @@ type listNotificationsArgs struct {
 	Cursor string `json:"cursor,omitempty" jsonschema:"курсор следующей страницы из предыдущего ответа"`
 }
 
-func listNotifications(uc notes.Usecase) mcp.ToolHandlerFor[listNotificationsArgs, any] {
-	return func(ctx context.Context, req *mcp.CallToolRequest, args listNotificationsArgs) (*mcp.CallToolResult, any, error) {
-		userID, err := userIDFromRequest(req)
-		if err != nil {
-			return nil, nil, err
-		}
-
+func listNotifications(uc notes.Usecase) runFunc[listNotificationsArgs] {
+	return func(ctx context.Context, userID uuid.UUID, args listNotificationsArgs) (string, error) {
 		limit := lo.CoalesceOrEmpty(args.Limit, defaultNotificationsLimit)
 		if limit < 1 || limit > maxNotificationsLimit {
-			return nil, nil, errInvalidLimit
+			return "", errInvalidLimit
 		}
 
 		page, err := uc.GetNotifications(ctx, userID, limit, args.Cursor)
 		if errors.Is(err, models.ErrValidation) {
-			return nil, nil, errInvalidCursor
+			return "", errInvalidCursor
 		}
 		if err != nil {
-			return nil, nil, toolError(ctx, err)
+			return "", toolError(ctx, err)
 		}
 
-		return textResult(formatNotifications(page)), nil, nil
+		return formatNotifications(page), nil
 	}
 }
 

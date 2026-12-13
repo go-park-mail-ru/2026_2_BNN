@@ -1,4 +1,4 @@
-package mcp
+package aitools
 
 import (
 	"strings"
@@ -94,7 +94,6 @@ func TestFormatNoteTree(t *testing.T) {
 
 	assert.Equal(t, noNotes, formatNoteTree(nil))
 
-	// Подзаметка может прийти в списке раньше родителя.
 	list := []models.Note{
 		{ID: grandchild, ParentNoteID: &child, Title: "Внучка", UpdatedAt: updated},
 		{ID: root, Title: "Корень", Role: roleOwner, UpdatedAt: updated},

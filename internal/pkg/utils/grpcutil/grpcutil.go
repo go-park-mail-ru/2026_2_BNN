@@ -34,6 +34,7 @@ func NewServer(
 			metricsInterceptor(grpcMetrics),
 			recoveryInterceptor,
 		),
+		grpc.ChainStreamInterceptor(streamInterceptor(grpcMetrics)),
 	}
 
 	options = append(options, extraOptions...)
@@ -137,5 +138,32 @@ func metricsInterceptor(m metrics.GRPC) grpc.UnaryServerInterceptor {
 		}
 
 		return resp, err
+	}
+}
+
+func streamInterceptor(m metrics.GRPC) grpc.StreamServerInterceptor {
+	return func(srv any, stream grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) (err error) {
+		ctx := stream.Context()
+		start := time.Now()
+
+		defer func() {
+			if rec := recover(); rec != nil {
+				slog.ErrorContext(ctx, "Panic recovered", "method", info.FullMethod, "error", rec, "stack", string(debug.Stack()))
+				err = status.Error(codes.Internal, "internal error")
+			}
+
+			duration := time.Since(start)
+			code := status.Code(err)
+			m.IncreaseHits(info.FullMethod)
+			m.ObserveDuration(info.FullMethod, duration)
+			if err != nil {
+				m.IncreaseErr(info.FullMethod, code.String())
+				slog.WarnContext(ctx, "gRPC stream failed", "method", info.FullMethod, "code", code.String(), "duration", duration, "error", err)
+				return
+			}
+			slog.InfoContext(ctx, "gRPC stream handled", "method", info.FullMethod, "code", code.String(), "duration", duration)
+		}()
+
+		return handler(srv, stream)
 	}
 }

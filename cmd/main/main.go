@@ -10,6 +10,9 @@ import (
 	"syscall"
 	"time"
 
+	assistantClient "bnn/internal/pkg/assistant/client"
+	assistantDelivery "bnn/internal/pkg/assistant/delivery/http"
+	assistantapi "bnn/internal/pkg/assistant/delivery/http/api"
 	attachmentsClient "bnn/internal/pkg/attachments/client"
 	attachmentsDelivery "bnn/internal/pkg/attachments/delivery/http"
 	attachmentsapi "bnn/internal/pkg/attachments/delivery/http/api"
@@ -45,10 +48,11 @@ const (
 	shutdownTimeout    = 5 * time.Second
 	MaxRequestSize20MB = 20 << 20
 
-	defaultFrontendURL = "http://localhost:3000"
-	defaultAuthAddr    = "localhost:9001"
-	defaultNotesAddr   = "localhost:9002"
-	metricsAddr        = ":9101"
+	defaultFrontendURL   = "http://localhost:3000"
+	defaultAuthAddr      = "localhost:9001"
+	defaultNotesAddr     = "localhost:9002"
+	defaultAssistantAddr = "localhost:9004"
+	metricsAddr          = ":9101"
 )
 
 func main() {
@@ -80,10 +84,21 @@ func main() {
 	}
 	defer notesConn.Close()
 
+	assistantConn, err := grpcutil.NewMTLSClient(
+		lo.CoalesceOrEmpty(os.Getenv("ASSISTANT_GRPC_ADDR"), defaultAssistantAddr),
+		"assistant",
+	)
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to create assistant client", "error", err)
+		os.Exit(1)
+	}
+	defer assistantConn.Close()
+
 	authService := authClient.NewClient(authConn)
 	notesService := notesClient.NewClient(notesConn)
 	tagsService := tagsClient.NewClient(notesConn)
 	attachmentsService := attachmentsClient.NewClient(notesConn)
+	assistantService := assistantClient.NewClient(assistantConn)
 
 	pdfHandler, err := exportpdf.NewHandler(
 		notesService,
@@ -115,6 +130,7 @@ func main() {
 	notesHandler := notesDelivery.NewHandler(notesService)
 	tagsHandler := tagsDelivery.NewHandler(tagsService)
 	attachmentsHandler := attachmentsDelivery.NewHandler(attachmentsService)
+	assistantHandler := assistantDelivery.NewHandler(assistantService)
 
 	corsMiddleware, err := middleware.NewCORS(os.Getenv("FRONTEND_ORIGIN"))
 	if err != nil {
@@ -165,6 +181,9 @@ func main() {
 
 	apiRouter.HandleFunc("/ws/notes/{noteID}", wsHandler.ServeNoteWS).Methods(http.MethodGet)
 
+	apiRouter.HandleFunc("/ai/chats/{chat_id}/messages", assistantHandler.SendAIMessage).Methods(http.MethodPost)
+	apiRouter.HandleFunc("/ai/chats/{chat_id}/confirm", assistantHandler.ConfirmAITools).Methods(http.MethodPost)
+
 	authapi.HandlerFromMux(authapi.NewStrictHandlerWithOptions(authHandler, nil, authapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  httpjson.RequestError,
 		ResponseErrorHandlerFunc: httpjson.ResponseError,
@@ -181,6 +200,11 @@ func main() {
 	}), apiRouter)
 
 	tagsapi.HandlerFromMux(tagsapi.NewStrictHandlerWithOptions(tagsHandler, nil, tagsapi.StrictHTTPServerOptions{
+		RequestErrorHandlerFunc:  httpjson.RequestError,
+		ResponseErrorHandlerFunc: httpjson.ResponseError,
+	}), apiRouter)
+
+	assistantapi.HandlerFromMux(assistantapi.NewStrictHandlerWithOptions(assistantHandler, nil, assistantapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  httpjson.RequestError,
 		ResponseErrorHandlerFunc: httpjson.ResponseError,
 	}), apiRouter)

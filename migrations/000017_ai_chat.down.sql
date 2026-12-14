@@ -1,0 +1,3 @@
+DROP TABLE IF EXISTS ai_messages;
+DROP TABLE IF EXISTS ai_chats;
+DROP TABLE IF EXISTS ai_connections;

@@ -1,0 +1,159 @@
+syntax = "proto3";
+
+package assistant;
+
+option go_package = "bnn/internal/pkg/assistant/delivery/grpc/gen;gen";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+service Assistant {
+  rpc ListProviders(google.protobuf.Empty) returns (ListProvidersResponse);
+
+  rpc ListConnections(ListConnectionsRequest) returns (ListConnectionsResponse);
+
+  rpc SaveConnection(SaveConnectionRequest) returns (Connection);
+
+  rpc DeleteConnection(DeleteConnectionRequest) returns (google.protobuf.Empty);
+
+  rpc ListChats(ListChatsRequest) returns (ListChatsResponse);
+
+  rpc CreateChat(CreateChatRequest) returns (Chat);
+
+  rpc RenameChat(RenameChatRequest) returns (Chat);
+
+  rpc DeleteChat(ChatRequest) returns (google.protobuf.Empty);
+
+  rpc ListMessages(ChatRequest) returns (ListMessagesResponse);
+
+  rpc SetChatFullAccess(SetChatFullAccessRequest) returns (Chat);
+
+  rpc SendMessage(SendMessageRequest) returns (stream ChatEvent);
+
+  rpc ConfirmTools(ConfirmToolsRequest) returns (stream ChatEvent);
+}
+
+message Provider {
+  string id = 1;
+  string name = 2;
+  string keys_url = 3;
+}
+
+message ListProvidersResponse {
+  repeated Provider providers = 1;
+}
+
+message Connection {
+  string user_id = 1;
+  string provider = 2;
+  string model = 3;
+  string key_hint = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+
+message ListConnectionsRequest {
+  string user_id = 1;
+}
+
+message ListConnectionsResponse {
+  repeated Connection connections = 1;
+}
+
+message SaveConnectionRequest {
+  string user_id = 1;
+  string provider = 2;
+  string api_key = 3;
+  string model = 4;
+}
+
+message DeleteConnectionRequest {
+  string user_id = 1;
+  string provider = 2;
+}
+
+message Chat {
+  string id = 1;
+  string user_id = 2;
+  string title = 3;
+  string provider = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+  bool full_access = 7;
+}
+
+message ToolCall {
+  string id = 1;
+  string name = 2;
+  string arguments = 3;
+}
+
+message Message {
+  string id = 1;
+  string chat_id = 2;
+  string role = 3;
+  string content = 4;
+  repeated ToolCall tool_calls = 5;
+  string tool_call_id = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+message ListChatsRequest {
+  string user_id = 1;
+}
+
+message ListChatsResponse {
+  repeated Chat chats = 1;
+}
+
+message CreateChatRequest {
+  string user_id = 1;
+  string provider = 2;
+  string title = 3;
+}
+
+message RenameChatRequest {
+  string user_id = 1;
+  string chat_id = 2;
+  string title = 3;
+}
+
+message ChatRequest {
+  string user_id = 1;
+  string chat_id = 2;
+}
+
+message ListMessagesResponse {
+  repeated Message messages = 1;
+}
+
+message SetChatFullAccessRequest {
+  string user_id = 1;
+  string chat_id = 2;
+  bool enabled = 3;
+}
+
+message SendMessageRequest {
+  string user_id = 1;
+  string chat_id = 2;
+  string content = 3;
+  string note_id = 4;
+}
+
+message ConfirmToolsRequest {
+  string user_id = 1;
+  string chat_id = 2;
+  bool approve = 3;
+}
+
+message ToolCalls {
+  repeated ToolCall calls = 1;
+}
+
+message ChatEvent {
+  oneof event {
+    Message message = 1;
+    string delta = 2;
+    ToolCalls confirm = 3;
+  }
+}

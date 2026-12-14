@@ -1,0 +1,11 @@
+package: api
+output: api.gen.go
+generate:
+  gorilla-server: true
+  strict-server: true
+output-options:
+  include-tags:
+    - ai
+  exclude-operation-ids:
+    - SendAIMessage
+    - ConfirmAITools

@@ -1,0 +1,1 @@
+ALTER TABLE ai_chats ADD COLUMN full_access BOOLEAN NOT NULL DEFAULT false;

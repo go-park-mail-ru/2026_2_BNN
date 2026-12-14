@@ -106,6 +106,30 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
     restart: unless-stopped
 
+  assistant:
+    build:
+      context: .
+      dockerfile: build/main.Dockerfile
+      args:
+        SERVICE: assistant
+    container_name: bnn-assistant
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      notes:
+        condition: service_started
+    volumes:
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/assistant:/certs/identity:ro
+    environment:
+      GRPC_TLS_CA: /certs/ca.crt
+      GRPC_TLS_CERT: /certs/identity/tls.crt
+      GRPC_TLS_KEY: /certs/identity/tls.key
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
+      AI_KEY_SECRET: ${AI_KEY_SECRET:?AI_KEY_SECRET is not set}
+      NOTES_GRPC_ADDR: notes:9002
+    restart: unless-stopped
+
   backend:
     build:
       context: .
@@ -120,6 +144,8 @@ services:
         condition: service_started
       gotenberg:
         condition: service_healthy
+      assistant:
+        condition: service_started
     ports:
       - "127.0.0.1:5458:5458"
     volumes:
@@ -138,6 +164,7 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       AUTH_GRPC_ADDR: auth:9001
       NOTES_GRPC_ADDR: notes:9002
+      ASSISTANT_GRPC_ADDR: assistant:9004
     restart: unless-stopped
 
   prometheus:

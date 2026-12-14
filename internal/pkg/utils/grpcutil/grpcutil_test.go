@@ -47,3 +47,25 @@ func TestRecoveryInterceptor(t *testing.T) {
 	})
 	assert.Equal(t, codes.Internal, status.Code(err))
 }
+
+type testStream struct {
+	grpc.ServerStream
+}
+
+func (testStream) Context() context.Context { return context.Background() }
+
+func TestStreamInterceptor(t *testing.T) {
+	interceptor := streamInterceptor(metrics.NewGRPC(prometheus.NewRegistry()))
+	info := &grpc.StreamServerInfo{FullMethod: "/test/Stream"}
+
+	err := interceptor(nil, testStream{}, info, func(any, grpc.ServerStream) error { return nil })
+	require.NoError(t, err)
+
+	err = interceptor(nil, testStream{}, info, func(any, grpc.ServerStream) error {
+		return status.Error(codes.NotFound, "nope")
+	})
+	assert.Equal(t, codes.NotFound, status.Code(err))
+
+	err = interceptor(nil, testStream{}, info, func(any, grpc.ServerStream) error { panic("boom") })
+	assert.Equal(t, codes.Internal, status.Code(err))
+}

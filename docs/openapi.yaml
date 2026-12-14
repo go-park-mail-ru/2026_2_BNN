@@ -23,6 +23,8 @@ tags:
     description: Файлы в блоках заметок
   - name: tags
     description: Теги заметок
+  - name: ai
+    description: ИИ помощник
   - name: exports
     description: Экспорт заметок
   - name: imports
@@ -1345,6 +1347,443 @@ paths:
         '500':
           description: Внутренняя ошибка сервера
 
+  /ai/providers:
+    get:
+      tags: [ai]
+      operationId: ListAIProviders
+      summary: Провайдеры ИИ, которых можно подключить
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Список провайдеров
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AIProvider'
+        '401':
+          description: Нет куки или она истекла
+
+  /ai/connections:
+    get:
+      tags: [ai]
+      operationId: ListAIConnections
+      summary: Мои подключённые провайдеры
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Подключения пользователя. Сам ключ не возвращается, только последние 4 символа
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AIConnection'
+        '401':
+          description: Нет куки или она истекла
+
+  /ai/connections/{provider}:
+    parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+          example: openai
+    put:
+      tags: [ai]
+      operationId: SaveAIConnection
+      summary: Подключить провайдера своим ключом или заменить ключ
+      description: Ключ сначала проверяется запросом к провайдеру, потом сохраняется в зашифрованном виде.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIConnectionRequest'
+      responses:
+        '200':
+          description: Провайдер подключён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIConnection'
+        '400':
+          description: Не прошла валидация или битый JSON
+        '401':
+          description: Нет куки или она истекла
+        '404':
+          description: Такого провайдера нет
+        '422':
+          description: Провайдер не принял ключ
+        '502':
+          description: Провайдер не ответил, попробуйте позже
+    delete:
+      tags: [ai]
+      operationId: DeleteAIConnection
+      summary: Отключить провайдера и удалить ключ
+      security:
+        - cookieAuth: []
+      responses:
+        '204':
+          description: Ключ удалён
+        '401':
+          description: Нет куки или она истекла
+        '404':
+          description: Такого провайдера нет или он не подключён
+
+  /ai/chats:
+    get:
+      tags: [ai]
+      operationId: ListAIChats
+      summary: Мои чаты с ИИ, сначала последние
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Чаты пользователя
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AIChat'
+        '401':
+          description: Нет куки или она истекла
+    post:
+      tags: [ai]
+      operationId: CreateAIChat
+      summary: Создать чат
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIChatCreateRequest'
+      responses:
+        '201':
+          description: Чат создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIChat'
+        '400':
+          description: Неизвестный провайдер, слишком длинное название или битый JSON
+        '401':
+          description: Нет куки или она истекла
+        '422':
+          description: Провайдер не подключён, сначала нужно добавить ключ
+
+  /ai/chats/{chat_id}:
+    parameters:
+      - name: chat_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    patch:
+      tags: [ai]
+      operationId: RenameAIChat
+      summary: Переименовать чат
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIChatRenameRequest'
+      responses:
+        '200':
+          description: Чат переименован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIChat'
+        '400':
+          description: Пустое или слишком длинное название
+        '401':
+          description: Нет куки или она истекла
+        '404':
+          description: Чата нет или он чужой
+    delete:
+      tags: [ai]
+      operationId: DeleteAIChat
+      summary: Удалить чат вместе с сообщениями
+      security:
+        - cookieAuth: []
+      responses:
+        '204':
+          description: Чат удалён
+        '401':
+          description: Нет куки или она истекла
+        '404':
+          description: Чата нет или он чужой
+
+  /ai/chats/{chat_id}/full-access:
+    parameters:
+      - name: chat_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags: [ai]
+      operationId: SetAIChatFullAccess
+      summary: Включить или выключить полный доступ в чате
+      description: С полным доступом ИИ меняет заметки без подтверждения. По умолчанию выключен.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIChatFullAccessRequest'
+      responses:
+        '200':
+          description: Настройка сохранена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIChat'
+        '400':
+          description: Битый JSON
+        '401':
+          description: Нет куки или она истекла
+        '404':
+          description: Чата нет или он чужой
+
+  /ai/chats/{chat_id}/messages:
+    parameters:
+      - name: chat_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [ai]
+      operationId: ListAIMessages
+      summary: История сообщений чата по порядку
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Все сообщения чата, включая вызовы инструментов и их результаты
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AIMessage'
+        '401':
+          description: Нет куки или она истекла
+        '404':
+          description: Чата нет или он чужой
+    post:
+      tags: [ai]
+      operationId: SendAIMessage
+      summary: Отправить сообщение в чат и получить ответ ИИ потоком
+      description: |
+        Запрос нужно читать через fetch и response.body.getReader(), EventSource не умеет POST.
+        Нужен заголовок X-CSRF-Token, как для остальных POST
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AISendMessageRequest'
+      responses:
+        '200':
+          description: |
+            Поток SSE (text/event-stream). События:
+            - `message`: сохранённое сообщение, данные — AIMessage. Приходит для вопроса пользователя, ответа модели и результатов инструментов
+            - `delta`: кусок текста, который модель печатает прямо сейчас, данные — AIDeltaEvent. Склеивайте куски, пока не придёт `message` с полным текстом
+            - `confirm`: ИИ хочет изменить заметки и ждёт решения, данные — AIConfirmEvent. Ответ — POST /ai/chats/{chat_id}/confirm
+            - `error`: ошибка после начала потока, данные — AIStreamError
+            - `done`: ответ закончен, данные — пустой объект
+            Если ошибка случилась до первого события, вместо потока приходит обычный ответ с кодом ошибки и телом AIStreamError
+          content:
+            text/event-stream:
+              schema:
+                description: Поле data одного события
+                oneOf:
+                  - $ref: '#/components/schemas/AIMessage'
+                  - $ref: '#/components/schemas/AIDeltaEvent'
+                  - $ref: '#/components/schemas/AIConfirmEvent'
+                  - $ref: '#/components/schemas/AIStreamError'
+              example: |
+                event: message
+                data: {"id":"...","role":"user","content":"Что в заметке?","created_at":"..."}
+
+                event: delta
+                data: {"text":"В заметке "}
+
+                event: done
+                data: {}
+        '400':
+          description: Неверный id или тело запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '401':
+          description: Нет куки или она истекла
+        '402':
+          description: У ключа закончились деньги
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '404':
+          description: Чата нет или он чужой
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '409':
+          description: Чат уже отвечает на другое сообщение
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '422':
+          description: Провайдер не подключён, ключ не подходит или провайдер отклонил запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '429':
+          description: Слишком много сообщений подряд или лимит у провайдера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '502':
+          description: Провайдер не отвечает
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '504':
+          description: Ответ занял больше 3 минут
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+
+  /ai/chats/{chat_id}/confirm:
+    parameters:
+      - name: chat_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [ai]
+      operationId: ConfirmAITools
+      summary: Разрешить или отклонить изменения, которые предложил ИИ
+      description: Ответ такой же поток SSE, как у отправки сообщения
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIConfirmRequest'
+      responses:
+        '200':
+          description: |
+            Поток SSE (text/event-stream). События:
+            - `message`: сохранённое сообщение, данные — AIMessage. Приходит для вопроса пользователя, ответа модели и результатов инструментов
+            - `delta`: кусок текста, который модель печатает прямо сейчас, данные — AIDeltaEvent. Склеивайте куски, пока не придёт `message` с полным текстом
+            - `confirm`: ИИ хочет изменить заметки и ждёт решения, данные — AIConfirmEvent. Ответ — POST /ai/chats/{chat_id}/confirm
+            - `error`: ошибка после начала потока, данные — AIStreamError
+            - `done`: ответ закончен, данные — пустой объект
+            Если ошибка случилась до первого события, вместо потока приходит обычный ответ с кодом ошибки и телом AIStreamError
+          content:
+            text/event-stream:
+              schema:
+                description: Поле data одного события
+                oneOf:
+                  - $ref: '#/components/schemas/AIMessage'
+                  - $ref: '#/components/schemas/AIDeltaEvent'
+                  - $ref: '#/components/schemas/AIConfirmEvent'
+                  - $ref: '#/components/schemas/AIStreamError'
+              example: |
+                event: message
+                data: {"id":"...","role":"user","content":"Что в заметке?","created_at":"..."}
+
+                event: delta
+                data: {"text":"В заметке "}
+
+                event: done
+                data: {}
+        '400':
+          description: Неверный id или тело запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '401':
+          description: Нет куки или она истекла
+        '402':
+          description: У ключа закончились деньги
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '404':
+          description: Чата нет или он чужой
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '409':
+          description: Чат уже отвечает на другое сообщение или подтверждать нечего
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '422':
+          description: Провайдер не подключён, ключ не подходит или провайдер отклонил запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '429':
+          description: Слишком много сообщений подряд или лимит у провайдера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '502':
+          description: Провайдер не отвечает
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '504':
+          description: Ответ занял больше 3 минут
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+
 components:
   securitySchemes:
     cookieAuth:
@@ -1390,6 +1829,203 @@ components:
         format: uuid
 
   schemas:
+
+    AIProvider:
+      type: object
+      required: [id, name, keys_url]
+      properties:
+        id:
+          type: string
+          example: openai
+        name:
+          type: string
+          example: OpenAI
+        keys_url:
+          type: string
+          description: Страница провайдера, где создают API-ключ
+          example: https://platform.openai.com/api-keys
+
+    AIConnection:
+      type: object
+      required: [provider, model, key_hint, created_at, updated_at]
+      properties:
+        provider:
+          type: string
+          example: openai
+        model:
+          type: string
+          example: gpt-6-luna
+        key_hint:
+          type: string
+          description: Последние 4 символа ключа
+          example: x7Qa
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    AIConnectionRequest:
+      type: object
+      required: [api_key]
+      properties:
+        api_key:
+          type: string
+          minLength: 8
+          maxLength: 512
+          example: sk-proj-...
+        model:
+          type: string
+          maxLength: 200
+          description: Если не передать, берётся модель провайдера по умолчанию
+          example: gpt-6-luna
+
+    AIChat:
+      type: object
+      required: [id, title, provider, full_access, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          description: Может быть пустым, тогда фронт показывает «Новый чат»
+          example: План на неделю
+        provider:
+          type: string
+          example: openai
+        full_access:
+          type: boolean
+          description: Если true, ИИ меняет заметки без подтверждения
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+          description: Время последней активности, по нему сортируется список
+
+    AIChatCreateRequest:
+      type: object
+      required: [provider]
+      properties:
+        provider:
+          type: string
+          example: openai
+        title:
+          type: string
+          maxLength: 100
+          example: План на неделю
+
+    AIChatRenameRequest:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Покупки
+
+    AIChatFullAccessRequest:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+
+    AIToolCall:
+      type: object
+      required: [id, name, arguments]
+      properties:
+        id:
+          type: string
+          example: call_abc123
+        name:
+          type: string
+          example: get_note
+        arguments:
+          type: string
+          description: JSON-строка с аргументами инструмента
+          example: '{"note_id":"0b8f..."}'
+
+    AIMessage:
+      type: object
+      required: [id, role, content, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum: [user, assistant, tool]
+        content:
+          type: string
+          description: Текст сообщения. У assistant с вызовами инструментов может быть пустым
+        tool_calls:
+          type: array
+          description: Только у assistant, если модель вызвала инструменты
+          items:
+            $ref: '#/components/schemas/AIToolCall'
+        tool_call_id:
+          type: string
+          description: Только у tool, id вызова, на который это ответ
+        created_at:
+          type: string
+          format: date-time
+
+    AISendMessageRequest:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 8000
+          example: Допиши в план пункт «купить молоко»
+        note_id:
+          type: string
+          format: uuid
+          description: Заметка, которая сейчас открыта у пользователя. Не передавать, если заметка не открыта
+
+    AIConfirmRequest:
+      type: object
+      required: [approve]
+      properties:
+        approve:
+          type: boolean
+          description: true — выполнить действия, false — отклонить
+
+    AIDeltaEvent:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          example: 'В заметке '
+
+    AIConfirmEvent:
+      type: object
+      required: [calls]
+      properties:
+        calls:
+          type: array
+          description: Действия, которые ИИ хочет выполнить
+          items:
+            $ref: '#/components/schemas/AIToolCall'
+
+    AIStreamError:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          enum: [validation, chat_not_found, chat_busy, nothing_to_confirm, too_many_messages, not_connected, key_invalid, request_rejected, no_credits, provider_rate_limited, provider_down, timeout, internal]
+        message:
+          type: string
+          description: Текст для пользователя
+          example: Ключ не подходит. Подключите провайдера заново
 
     Collaborator:
       type: object

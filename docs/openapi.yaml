@@ -1191,6 +1191,40 @@ paths:
         "504":
           description: Превышено время ожидания
 
+  /notes/{id}/export/markdown:
+    get:
+      tags: [exports]
+      operationId: ExportMarkdown
+      summary: Скачать сохранённую заметку в Markdown
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/NoteID'
+      responses:
+        '200':
+          description: Markdown-файл заметки
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            text/markdown:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Некорректный UUID заметки
+        '401':
+          description: Требуется авторизация
+        '403':
+          description: Нет доступа к заметке
+        '404':
+          description: Заметка недоступна
+        '422':
+          description: Содержимое заметки не удалось преобразовать
+        '500':
+          description: Внутренняя ошибка сервера
+
 components:
   securitySchemes:
     cookieAuth:

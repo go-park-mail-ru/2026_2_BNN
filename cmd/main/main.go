@@ -24,6 +24,8 @@ import (
 	notesClient "bnn/internal/pkg/notes/client"
 	notesDelivery "bnn/internal/pkg/notes/delivery/http"
 	notesapi "bnn/internal/pkg/notes/delivery/http/api"
+	"bnn/internal/pkg/noteshare"
+	sharegen "bnn/internal/pkg/noteshare/gen"
 	"bnn/internal/pkg/swagger"
 	tagsClient "bnn/internal/pkg/tags/client"
 	tagsDelivery "bnn/internal/pkg/tags/delivery/http"
@@ -102,6 +104,13 @@ func main() {
 
 	frontendURL := lo.CoalesceOrEmpty(os.Getenv("FRONTEND_URL"), defaultFrontendURL)
 
+	shareOrigin := lo.CoalesceOrEmpty(os.Getenv("NOTE_SHARE_ORIGIN"), frontendURL)
+	shareHTTP, err := noteshare.NewHTTP(sharegen.NewNoteSharesClient(notesConn), shareOrigin)
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to configure note sharing", "error", err)
+		os.Exit(1)
+	}
+
 	authHandler := authDelivery.NewHandler(authService, frontendURL)
 	notesHandler := notesDelivery.NewHandler(notesService)
 	tagsHandler := tagsDelivery.NewHandler(tagsService)
@@ -131,10 +140,13 @@ func main() {
 	router.Use(middleware.Metrics(httpMetrics))
 	router.Use(middleware.Recovery)
 
+	shareHTTP.RegisterPublic(router)
+
 	apiRouter := router.PathPrefix("/api").Subrouter()
 	apiRouter.Use(authHandler.Middleware)
 	apiRouter.Use(middleware.MaxBytesMiddleware(MaxRequestSize20MB))
 
+	shareHTTP.RegisterOwner(apiRouter)
 	apiRouter.HandleFunc(
 		"/notes/import/markdown",
 		notesHandler.ImportMarkdown,
@@ -143,6 +155,11 @@ func main() {
 	apiRouter.Handle(
 		"/notes/{id}/export/pdf",
 		pdfHandler,
+	).Methods(http.MethodGet)
+
+	apiRouter.HandleFunc(
+		"/notes/{id}/export/markdown",
+		notesHandler.ExportMarkdown,
 	).Methods(http.MethodGet)
 
 	apiRouter.HandleFunc("/ws/notes/{noteID}", wsHandler.ServeNoteWS).Methods(http.MethodGet)

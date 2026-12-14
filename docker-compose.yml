@@ -128,6 +128,7 @@ services:
       - default
       - pdf
     environment:
+      NOTE_SHARE_ORIGIN: ${NOTE_SHARE_ORIGIN:-}
       GOTENBERG_URL: http://gotenberg:3000
       GRPC_TLS_CA: /certs/ca.crt
       GRPC_TLS_CERT: /certs/identity/tls.crt

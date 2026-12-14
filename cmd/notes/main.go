@@ -8,6 +8,9 @@ import (
 	"os"
 	"time"
 
+	"bnn/internal/pkg/noteshare"
+	sharegen "bnn/internal/pkg/noteshare/gen"
+
 	attachmentsGrpc "bnn/internal/pkg/attachments/delivery/grpc"
 	attachmentsGen "bnn/internal/pkg/attachments/delivery/grpc/gen"
 	attachmentsRepo "bnn/internal/pkg/attachments/repo/postgres"
@@ -98,10 +101,12 @@ func main() {
 		os.Exit(1)
 	}
 
+	repo := notesRepo.NewRepo(db)
 	notesUC, err := notesUsecase.NewUsecaseWithInvites(
-		notesRepo.NewRepo(db), authService,
+		repo, authService,
 		env.Must("NOTE_INVITE_SECRET"), lo.CoalesceOrEmpty(os.Getenv("FRONTEND_URL"), defaultFrontendURL),
 	)
+
 	if err != nil {
 		slog.ErrorContext(ctx, "Invalid note invite configuration", "error", err)
 		os.Exit(1)
@@ -109,6 +114,8 @@ func main() {
 	notesUC.SetHeaderStorage(headerStorage)
 	notesHandler := notesGrpc.NewHandler(notesUC)
 	notesGen.RegisterNotesServer(server, notesHandler)
+	sharegen.RegisterNoteSharesServer(server, noteshare.NewServer(repo, attachmentsStorage))
+
 	go notesHandler.ListenNoteChanges(ctx, env.Must("DATABASE_URL"))
 
 	attachmentsUC := attachmentsUsecase.NewUsecase(attachmentsRepo.NewRepo(db), attachmentsStorage, notesUC)

@@ -28,11 +28,11 @@ func TestUpdateHeader(t *testing.T) {
 		mockDB.ExpectBegin()
 		mockDB.ExpectQuery(`SELECT created_by FROM notes`).WithArgs(noteID).
 			WillReturnRows(pgxmock.NewRows([]string{"created_by"}).AddRow(userID))
-		mockDB.ExpectQuery(`UPDATE notes`).WithArgs(noteID, header).
+		mockDB.ExpectQuery(`UPDATE notes`).WithArgs(noteID, header, "", "").
 			WillReturnRows(pgxmock.NewRows([]string{"header"}).AddRow("/headers/old.jpg"))
 		mockDB.ExpectCommit()
 
-		oldHeader, err := postgres.NewRepo(mockDB).UpdateHeader(context.Background(), userID, noteID, header)
+		oldHeader, err := postgres.NewRepo(mockDB).UpdateHeader(context.Background(), userID, noteID, header, "", "")
 		require.NoError(t, err)
 		assert.Equal(t, "/headers/old.jpg", oldHeader)
 		assert.NoError(t, mockDB.ExpectationsWereMet())
@@ -47,7 +47,7 @@ func TestUpdateHeader(t *testing.T) {
 		mockDB.ExpectQuery(`SELECT created_by FROM notes`).WithArgs(noteID).WillReturnError(pgx.ErrNoRows)
 		mockDB.ExpectRollback()
 
-		_, err = postgres.NewRepo(mockDB).UpdateHeader(context.Background(), userID, noteID, header)
+		_, err = postgres.NewRepo(mockDB).UpdateHeader(context.Background(), userID, noteID, header, "", "")
 		assert.ErrorIs(t, err, models.ErrNoteNotFound)
 		assert.NoError(t, mockDB.ExpectationsWereMet())
 	})
@@ -60,10 +60,10 @@ func TestUpdateHeader(t *testing.T) {
 		mockDB.ExpectBegin()
 		mockDB.ExpectQuery(`SELECT created_by FROM notes`).WithArgs(noteID).
 			WillReturnRows(pgxmock.NewRows([]string{"created_by"}).AddRow(userID))
-		mockDB.ExpectQuery(`UPDATE notes`).WithArgs(noteID, header).WillReturnError(errors.New("db error"))
+		mockDB.ExpectQuery(`UPDATE notes`).WithArgs(noteID, header, "", "").WillReturnError(errors.New("db error"))
 		mockDB.ExpectRollback()
 
-		_, err = postgres.NewRepo(mockDB).UpdateHeader(context.Background(), userID, noteID, header)
+		_, err = postgres.NewRepo(mockDB).UpdateHeader(context.Background(), userID, noteID, header, "", "")
 		assert.Error(t, err)
 		assert.NoError(t, mockDB.ExpectationsWereMet())
 	})

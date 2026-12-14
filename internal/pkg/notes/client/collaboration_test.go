@@ -29,6 +29,17 @@ func TestClientHeaders(t *testing.T) {
 	_, err = c.UpdateHeader(ctx, userID, noteID, []byte("pdf"), "application/pdf")
 	assert.ErrorIs(t, err, models.ErrUnsupportedFileType)
 
+	uc.EXPECT().SetHeaderPreset(gomock.Any(), userID, noteID, "lagoon", "#73B0FFFF").
+		Return(models.Note{ID: noteID, CreatedBy: userID, CoverPreset: "lagoon", CoverColor: "#73B0FFFF"}, nil)
+	note, err = c.SetHeaderPreset(ctx, userID, noteID, "lagoon", "#73B0FFFF")
+	require.NoError(t, err)
+	assert.Equal(t, "lagoon", note.CoverPreset)
+	assert.Equal(t, "#73B0FFFF", note.CoverColor)
+
+	uc.EXPECT().SetHeaderPreset(gomock.Any(), userID, noteID, "sea", "#73B0FFFF").Return(models.Note{}, models.ErrValidation)
+	_, err = c.SetHeaderPreset(ctx, userID, noteID, "sea", "#73B0FFFF")
+	assert.ErrorIs(t, err, models.ErrValidation)
+
 	uc.EXPECT().DeleteHeader(gomock.Any(), userID, noteID).Return(models.Note{ID: noteID, CreatedBy: userID}, nil)
 	note, err = c.DeleteHeader(ctx, userID, noteID)
 	require.NoError(t, err)

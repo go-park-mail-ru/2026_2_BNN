@@ -95,7 +95,8 @@ func (r *Repo) ReadNote(ctx context.Context, id uuid.UUID) (models.Note, error) 
 	var note models.Note
 	err := r.db.QueryRow(ctx, readNoteQuery, id).Scan(
 		&note.ID, &note.ParentNoteID, &note.CreatedBy, &note.Title,
-		&note.Header, &note.Icon, &note.CreatedAt, &note.UpdatedAt, &note.Version,
+		&note.Header, &note.CoverPreset, &note.CoverColor, &note.Icon,
+		&note.IconPreset, &note.IconColor, &note.IconImage, &note.CreatedAt, &note.UpdatedAt, &note.Version,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return models.Note{}, models.ErrNoteNotFound
@@ -108,28 +109,8 @@ func (r *Repo) ReadNotes(ctx context.Context, userID uuid.UUID, limit, offset in
 	if err != nil {
 		return nil, fmt.Errorf("read notes: %w", err)
 	}
-	defer rows.Close()
 
-	notes := make([]models.Note, 0)
-	for rows.Next() {
-		var n models.Note
-		err := rows.Scan(
-			&n.ID,
-			&n.ParentNoteID,
-			&n.CreatedBy,
-			&n.Title,
-			&n.Header,
-			&n.Icon,
-			&n.CreatedAt,
-			&n.UpdatedAt,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("scan note: %w", err)
-		}
-		notes = append(notes, n)
-	}
-
-	return notes, rows.Err()
+	return scanNotesWithRole(rows)
 }
 
 func (r *Repo) ReadBlocks(ctx context.Context, noteID uuid.UUID) ([]models.Block, error) {
@@ -376,7 +357,8 @@ func (r *Repo) ReadFavorites(ctx context.Context, userID uuid.UUID) ([]models.No
 		var note models.Note
 		err := rows.Scan(
 			&note.ID, &note.ParentNoteID, &note.CreatedBy, &note.Title,
-			&note.Header, &note.Icon, &note.CreatedAt, &note.UpdatedAt,
+			&note.Header, &note.CoverPreset, &note.CoverColor, &note.Icon,
+			&note.IconPreset, &note.IconColor, &note.IconImage, &note.CreatedAt, &note.UpdatedAt,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("scan favorite note: %w", err)

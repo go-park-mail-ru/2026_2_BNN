@@ -166,6 +166,19 @@ func (c *Client) UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, dat
 	return fullNoteFromProto(resp)
 }
 
+func (c *Client) SetHeaderPreset(ctx context.Context, userID, noteID uuid.UUID, presetID, color string) (models.Note, error) {
+	resp, err := c.client.SetHeaderPreset(ctx, &gen.SetHeaderPresetRequest{
+		UserId:   userID.String(),
+		NoteId:   noteID.String(),
+		PresetId: presetID,
+		Color:    color,
+	})
+	if err != nil {
+		return models.Note{}, grpcerr.FromStatus(err)
+	}
+	return fullNoteFromProto(resp)
+}
+
 func (c *Client) DeleteHeader(ctx context.Context, userID, noteID uuid.UUID) (models.Note, error) {
 	resp, err := c.client.DeleteHeader(ctx, &gen.NoteRequest{UserId: userID.String(), NoteId: noteID.String()})
 	if err != nil {

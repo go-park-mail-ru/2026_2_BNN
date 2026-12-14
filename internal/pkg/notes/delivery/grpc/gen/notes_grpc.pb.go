@@ -33,7 +33,11 @@ const (
 	Notes_UpdateNote_FullMethodName         = "/notes.Notes/UpdateNote"
 	Notes_DeleteNote_FullMethodName         = "/notes.Notes/DeleteNote"
 	Notes_UpdateHeader_FullMethodName       = "/notes.Notes/UpdateHeader"
+	Notes_SetHeaderPreset_FullMethodName    = "/notes.Notes/SetHeaderPreset"
 	Notes_DeleteHeader_FullMethodName       = "/notes.Notes/DeleteHeader"
+	Notes_UpdateIcon_FullMethodName         = "/notes.Notes/UpdateIcon"
+	Notes_SetIconPreset_FullMethodName      = "/notes.Notes/SetIconPreset"
+	Notes_DeleteIcon_FullMethodName         = "/notes.Notes/DeleteIcon"
 	Notes_AddFavorite_FullMethodName        = "/notes.Notes/AddFavorite"
 	Notes_RemoveFavorite_FullMethodName     = "/notes.Notes/RemoveFavorite"
 	Notes_GetFavorites_FullMethodName       = "/notes.Notes/GetFavorites"
@@ -45,6 +49,12 @@ const (
 	Notes_GetCollaborators_FullMethodName   = "/notes.Notes/GetCollaborators"
 	Notes_SetChecklistItem_FullMethodName   = "/notes.Notes/SetChecklistItem"
 	Notes_WatchNoteChanges_FullMethodName   = "/notes.Notes/WatchNoteChanges"
+	Notes_GetNotesByTag_FullMethodName      = "/notes.Notes/GetNotesByTag"
+	Notes_GetChildNotes_FullMethodName      = "/notes.Notes/GetChildNotes"
+	Notes_SearchNotes_FullMethodName        = "/notes.Notes/SearchNotes"
+	Notes_GetOpenTasks_FullMethodName       = "/notes.Notes/GetOpenTasks"
+	Notes_AddNoteTag_FullMethodName         = "/notes.Notes/AddNoteTag"
+	Notes_RemoveNoteTag_FullMethodName      = "/notes.Notes/RemoveNoteTag"
 )
 
 // NotesClient is the client API for Notes service.
@@ -64,7 +74,11 @@ type NotesClient interface {
 	UpdateNote(ctx context.Context, in *UpdateNoteRequest, opts ...grpc.CallOption) (*Note, error)
 	DeleteNote(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	UpdateHeader(ctx context.Context, in *UpdateHeaderRequest, opts ...grpc.CallOption) (*Note, error)
+	SetHeaderPreset(ctx context.Context, in *SetHeaderPresetRequest, opts ...grpc.CallOption) (*Note, error)
 	DeleteHeader(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*Note, error)
+	UpdateIcon(ctx context.Context, in *UpdateIconRequest, opts ...grpc.CallOption) (*Note, error)
+	SetIconPreset(ctx context.Context, in *SetIconPresetRequest, opts ...grpc.CallOption) (*Note, error)
+	DeleteIcon(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*Note, error)
 	AddFavorite(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	RemoveFavorite(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	GetFavorites(ctx context.Context, in *UserRequest, opts ...grpc.CallOption) (*NotesResponse, error)
@@ -76,6 +90,12 @@ type NotesClient interface {
 	GetCollaborators(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*CollaboratorsResponse, error)
 	SetChecklistItem(ctx context.Context, in *SetChecklistItemRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	WatchNoteChanges(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (grpc.ServerStreamingClient[NoteChange], error)
+	GetNotesByTag(ctx context.Context, in *GetNotesByTagRequest, opts ...grpc.CallOption) (*NotesResponse, error)
+	GetChildNotes(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*NotesResponse, error)
+	SearchNotes(ctx context.Context, in *SearchNotesRequest, opts ...grpc.CallOption) (*NotesResponse, error)
+	GetOpenTasks(ctx context.Context, in *GetOpenTasksRequest, opts ...grpc.CallOption) (*NotesResponse, error)
+	AddNoteTag(ctx context.Context, in *NoteTagRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	RemoveNoteTag(ctx context.Context, in *NoteTagRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type notesClient struct {
@@ -216,10 +236,50 @@ func (c *notesClient) UpdateHeader(ctx context.Context, in *UpdateHeaderRequest,
 	return out, nil
 }
 
+func (c *notesClient) SetHeaderPreset(ctx context.Context, in *SetHeaderPresetRequest, opts ...grpc.CallOption) (*Note, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Note)
+	err := c.cc.Invoke(ctx, Notes_SetHeaderPreset_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *notesClient) DeleteHeader(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*Note, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Note)
 	err := c.cc.Invoke(ctx, Notes_DeleteHeader_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) UpdateIcon(ctx context.Context, in *UpdateIconRequest, opts ...grpc.CallOption) (*Note, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Note)
+	err := c.cc.Invoke(ctx, Notes_UpdateIcon_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) SetIconPreset(ctx context.Context, in *SetIconPresetRequest, opts ...grpc.CallOption) (*Note, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Note)
+	err := c.cc.Invoke(ctx, Notes_SetIconPreset_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) DeleteIcon(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*Note, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Note)
+	err := c.cc.Invoke(ctx, Notes_DeleteIcon_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -345,6 +405,66 @@ func (c *notesClient) WatchNoteChanges(ctx context.Context, in *emptypb.Empty, o
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type Notes_WatchNoteChangesClient = grpc.ServerStreamingClient[NoteChange]
 
+func (c *notesClient) GetNotesByTag(ctx context.Context, in *GetNotesByTagRequest, opts ...grpc.CallOption) (*NotesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NotesResponse)
+	err := c.cc.Invoke(ctx, Notes_GetNotesByTag_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) GetChildNotes(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*NotesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NotesResponse)
+	err := c.cc.Invoke(ctx, Notes_GetChildNotes_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) SearchNotes(ctx context.Context, in *SearchNotesRequest, opts ...grpc.CallOption) (*NotesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NotesResponse)
+	err := c.cc.Invoke(ctx, Notes_SearchNotes_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) GetOpenTasks(ctx context.Context, in *GetOpenTasksRequest, opts ...grpc.CallOption) (*NotesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NotesResponse)
+	err := c.cc.Invoke(ctx, Notes_GetOpenTasks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) AddNoteTag(ctx context.Context, in *NoteTagRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Notes_AddNoteTag_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) RemoveNoteTag(ctx context.Context, in *NoteTagRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Notes_RemoveNoteTag_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // NotesServer is the server API for Notes service.
 // All implementations must embed UnimplementedNotesServer
 // for forward compatibility.
@@ -362,7 +482,11 @@ type NotesServer interface {
 	UpdateNote(context.Context, *UpdateNoteRequest) (*Note, error)
 	DeleteNote(context.Context, *NoteRequest) (*emptypb.Empty, error)
 	UpdateHeader(context.Context, *UpdateHeaderRequest) (*Note, error)
+	SetHeaderPreset(context.Context, *SetHeaderPresetRequest) (*Note, error)
 	DeleteHeader(context.Context, *NoteRequest) (*Note, error)
+	UpdateIcon(context.Context, *UpdateIconRequest) (*Note, error)
+	SetIconPreset(context.Context, *SetIconPresetRequest) (*Note, error)
+	DeleteIcon(context.Context, *NoteRequest) (*Note, error)
 	AddFavorite(context.Context, *NoteRequest) (*emptypb.Empty, error)
 	RemoveFavorite(context.Context, *NoteRequest) (*emptypb.Empty, error)
 	GetFavorites(context.Context, *UserRequest) (*NotesResponse, error)
@@ -374,6 +498,12 @@ type NotesServer interface {
 	GetCollaborators(context.Context, *NoteRequest) (*CollaboratorsResponse, error)
 	SetChecklistItem(context.Context, *SetChecklistItemRequest) (*emptypb.Empty, error)
 	WatchNoteChanges(*emptypb.Empty, grpc.ServerStreamingServer[NoteChange]) error
+	GetNotesByTag(context.Context, *GetNotesByTagRequest) (*NotesResponse, error)
+	GetChildNotes(context.Context, *NoteRequest) (*NotesResponse, error)
+	SearchNotes(context.Context, *SearchNotesRequest) (*NotesResponse, error)
+	GetOpenTasks(context.Context, *GetOpenTasksRequest) (*NotesResponse, error)
+	AddNoteTag(context.Context, *NoteTagRequest) (*emptypb.Empty, error)
+	RemoveNoteTag(context.Context, *NoteTagRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedNotesServer()
 }
 
@@ -423,8 +553,20 @@ func (UnimplementedNotesServer) DeleteNote(context.Context, *NoteRequest) (*empt
 func (UnimplementedNotesServer) UpdateHeader(context.Context, *UpdateHeaderRequest) (*Note, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateHeader not implemented")
 }
+func (UnimplementedNotesServer) SetHeaderPreset(context.Context, *SetHeaderPresetRequest) (*Note, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetHeaderPreset not implemented")
+}
 func (UnimplementedNotesServer) DeleteHeader(context.Context, *NoteRequest) (*Note, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteHeader not implemented")
+}
+func (UnimplementedNotesServer) UpdateIcon(context.Context, *UpdateIconRequest) (*Note, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateIcon not implemented")
+}
+func (UnimplementedNotesServer) SetIconPreset(context.Context, *SetIconPresetRequest) (*Note, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetIconPreset not implemented")
+}
+func (UnimplementedNotesServer) DeleteIcon(context.Context, *NoteRequest) (*Note, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteIcon not implemented")
 }
 func (UnimplementedNotesServer) AddFavorite(context.Context, *NoteRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method AddFavorite not implemented")
@@ -458,6 +600,24 @@ func (UnimplementedNotesServer) SetChecklistItem(context.Context, *SetChecklistI
 }
 func (UnimplementedNotesServer) WatchNoteChanges(*emptypb.Empty, grpc.ServerStreamingServer[NoteChange]) error {
 	return status.Error(codes.Unimplemented, "method WatchNoteChanges not implemented")
+}
+func (UnimplementedNotesServer) GetNotesByTag(context.Context, *GetNotesByTagRequest) (*NotesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetNotesByTag not implemented")
+}
+func (UnimplementedNotesServer) GetChildNotes(context.Context, *NoteRequest) (*NotesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetChildNotes not implemented")
+}
+func (UnimplementedNotesServer) SearchNotes(context.Context, *SearchNotesRequest) (*NotesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SearchNotes not implemented")
+}
+func (UnimplementedNotesServer) GetOpenTasks(context.Context, *GetOpenTasksRequest) (*NotesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetOpenTasks not implemented")
+}
+func (UnimplementedNotesServer) AddNoteTag(context.Context, *NoteTagRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method AddNoteTag not implemented")
+}
+func (UnimplementedNotesServer) RemoveNoteTag(context.Context, *NoteTagRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method RemoveNoteTag not implemented")
 }
 func (UnimplementedNotesServer) mustEmbedUnimplementedNotesServer() {}
 func (UnimplementedNotesServer) testEmbeddedByValue()               {}
@@ -714,6 +874,24 @@ func _Notes_UpdateHeader_Handler(srv interface{}, ctx context.Context, dec func(
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Notes_SetHeaderPreset_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetHeaderPresetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).SetHeaderPreset(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_SetHeaderPreset_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).SetHeaderPreset(ctx, req.(*SetHeaderPresetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Notes_DeleteHeader_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(NoteRequest)
 	if err := dec(in); err != nil {
@@ -728,6 +906,60 @@ func _Notes_DeleteHeader_Handler(srv interface{}, ctx context.Context, dec func(
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(NotesServer).DeleteHeader(ctx, req.(*NoteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_UpdateIcon_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateIconRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).UpdateIcon(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_UpdateIcon_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).UpdateIcon(ctx, req.(*UpdateIconRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_SetIconPreset_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetIconPresetRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).SetIconPreset(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_SetIconPreset_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).SetIconPreset(ctx, req.(*SetIconPresetRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_DeleteIcon_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NoteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).DeleteIcon(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_DeleteIcon_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).DeleteIcon(ctx, req.(*NoteRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -923,6 +1155,114 @@ func _Notes_WatchNoteChanges_Handler(srv interface{}, stream grpc.ServerStream) 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type Notes_WatchNoteChangesServer = grpc.ServerStreamingServer[NoteChange]
 
+func _Notes_GetNotesByTag_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetNotesByTagRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).GetNotesByTag(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_GetNotesByTag_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).GetNotesByTag(ctx, req.(*GetNotesByTagRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_GetChildNotes_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NoteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).GetChildNotes(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_GetChildNotes_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).GetChildNotes(ctx, req.(*NoteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_SearchNotes_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SearchNotesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).SearchNotes(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_SearchNotes_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).SearchNotes(ctx, req.(*SearchNotesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_GetOpenTasks_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetOpenTasksRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).GetOpenTasks(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_GetOpenTasks_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).GetOpenTasks(ctx, req.(*GetOpenTasksRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_AddNoteTag_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NoteTagRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).AddNoteTag(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_AddNoteTag_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).AddNoteTag(ctx, req.(*NoteTagRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_RemoveNoteTag_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NoteTagRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).RemoveNoteTag(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_RemoveNoteTag_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).RemoveNoteTag(ctx, req.(*NoteTagRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Notes_ServiceDesc is the grpc.ServiceDesc for Notes service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -983,8 +1323,24 @@ var Notes_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Notes_UpdateHeader_Handler,
 		},
 		{
+			MethodName: "SetHeaderPreset",
+			Handler:    _Notes_SetHeaderPreset_Handler,
+		},
+		{
 			MethodName: "DeleteHeader",
 			Handler:    _Notes_DeleteHeader_Handler,
+		},
+		{
+			MethodName: "UpdateIcon",
+			Handler:    _Notes_UpdateIcon_Handler,
+		},
+		{
+			MethodName: "SetIconPreset",
+			Handler:    _Notes_SetIconPreset_Handler,
+		},
+		{
+			MethodName: "DeleteIcon",
+			Handler:    _Notes_DeleteIcon_Handler,
 		},
 		{
 			MethodName: "AddFavorite",
@@ -1025,6 +1381,30 @@ var Notes_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetChecklistItem",
 			Handler:    _Notes_SetChecklistItem_Handler,
+		},
+		{
+			MethodName: "GetNotesByTag",
+			Handler:    _Notes_GetNotesByTag_Handler,
+		},
+		{
+			MethodName: "GetChildNotes",
+			Handler:    _Notes_GetChildNotes_Handler,
+		},
+		{
+			MethodName: "SearchNotes",
+			Handler:    _Notes_SearchNotes_Handler,
+		},
+		{
+			MethodName: "GetOpenTasks",
+			Handler:    _Notes_GetOpenTasks_Handler,
+		},
+		{
+			MethodName: "AddNoteTag",
+			Handler:    _Notes_AddNoteTag_Handler,
+		},
+		{
+			MethodName: "RemoveNoteTag",
+			Handler:    _Notes_RemoveNoteTag_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

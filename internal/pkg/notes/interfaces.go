@@ -25,7 +25,11 @@ type Usecase interface {
 	CreateNote(ctx context.Context, userID uuid.UUID, req CreateNoteRequest) (models.Note, error)
 	UpdateNote(ctx context.Context, userID, noteID uuid.UUID, req UpdateNoteRequest) (models.Note, error)
 	UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, data []byte, contentType string) (models.Note, error)
+	SetHeaderPreset(ctx context.Context, userID, noteID uuid.UUID, presetID, color string) (models.Note, error)
 	DeleteHeader(ctx context.Context, userID, noteID uuid.UUID) (models.Note, error)
+	UpdateIcon(ctx context.Context, userID, noteID uuid.UUID, data []byte, contentType string) (models.Note, error)
+	SetIconPreset(ctx context.Context, userID, noteID uuid.UUID, presetID, color string) (models.Note, error)
+	DeleteIcon(ctx context.Context, userID, noteID uuid.UUID) (models.Note, error)
 	DeleteNote(ctx context.Context, userID, noteID uuid.UUID) error
 	AddFavorite(ctx context.Context, userID, noteID uuid.UUID) error
 	RemoveFavorite(ctx context.Context, userID, noteID uuid.UUID) error
@@ -38,6 +42,13 @@ type Usecase interface {
 	CheckAccess(ctx context.Context, userID, noteID uuid.UUID) (string, error)
 	SetChecklistItem(ctx context.Context, userID, noteID, blockID uuid.UUID, checked bool) error
 	GetNoteUpdates(ctx context.Context, noteID uuid.UUID, since *time.Time) (time.Time, []models.Block, error)
+
+	GetNotesByTag(ctx context.Context, userID uuid.UUID, tag string, limit, offset int64) ([]models.Note, error)
+	GetChildNotes(ctx context.Context, userID, noteID uuid.UUID) ([]models.Note, error)
+	SearchNotes(ctx context.Context, userID uuid.UUID, query string, limit int64) ([]models.Note, error)
+	GetOpenTasks(ctx context.Context, userID uuid.UUID, noteID *uuid.UUID, limit int64) ([]models.Note, error)
+	AddNoteTag(ctx context.Context, userID, noteID uuid.UUID, tag string) error
+	RemoveNoteTag(ctx context.Context, userID, noteID uuid.UUID, tag string) error
 }
 
 type Repo interface {
@@ -65,7 +76,8 @@ type Repo interface {
 	ReadFavorites(ctx context.Context, userID uuid.UUID) ([]models.Note, error)
 
 	GetNoteUpdatedAt(ctx context.Context, noteID uuid.UUID) (time.Time, error)
-	UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, header string) (string, error)
+	UpdateHeader(ctx context.Context, userID, noteID uuid.UUID, header, preset, color string) (string, error)
+	UpdateIcon(ctx context.Context, userID, noteID uuid.UUID, preset, color, image string) (string, error)
 
 	AddCollaborator(ctx context.Context, noteID, userID uuid.UUID, role string) error
 	RemoveCollaborator(ctx context.Context, noteID, userID uuid.UUID) error
@@ -73,6 +85,13 @@ type Repo interface {
 	ReadCollaborators(ctx context.Context, noteID uuid.UUID) ([]models.Collaborator, error)
 
 	UpdateBlock(ctx context.Context, noteID uuid.UUID, block models.Block, userID uuid.UUID) error
+
+	ReadNotesByTag(ctx context.Context, userID uuid.UUID, tag string, limit, offset int64) ([]models.Note, error)
+	ReadChildNotes(ctx context.Context, userID, noteID uuid.UUID) ([]models.Note, error)
+	SearchNotes(ctx context.Context, userID uuid.UUID, query string, limit int64) ([]models.Note, error)
+	ReadOpenTasks(ctx context.Context, userID uuid.UUID, noteID *uuid.UUID, limit int64) ([]models.Note, error)
+	AddNoteTag(ctx context.Context, userID, noteID uuid.UUID, tag string) error
+	RemoveNoteTag(ctx context.Context, userID, noteID uuid.UUID, tag string) error
 }
 
 type FileStorage interface {

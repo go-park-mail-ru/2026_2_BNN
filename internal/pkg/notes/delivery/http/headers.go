@@ -48,6 +48,31 @@ func (h *Handler) UpdateHeader(ctx context.Context, req api.UpdateHeaderRequestO
 	return api.UpdateHeader200JSONResponse(toAPINote(note)), nil
 }
 
+func (h *Handler) SetHeaderPreset(ctx context.Context, req api.SetHeaderPresetRequestObject) (api.SetHeaderPresetResponseObject, error) {
+	userID, ok := ctxutil.GetUserID(ctx)
+	if !ok {
+		return api.SetHeaderPreset401Response{}, nil
+	}
+	if req.Body == nil {
+		return api.SetHeaderPreset400Response{}, nil
+	}
+
+	note, err := h.uc.SetHeaderPreset(ctx, userID, uuid.UUID(req.Id), string(req.Body.PresetId), req.Body.Color)
+	if errors.Is(err, models.ErrValidation) {
+		return api.SetHeaderPreset400Response{}, nil
+	}
+	if errors.Is(err, models.ErrForbidden) {
+		return api.SetHeaderPreset403Response{}, nil
+	}
+	if errors.Is(err, models.ErrNoteNotFound) {
+		return api.SetHeaderPreset404Response{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.SetHeaderPreset200JSONResponse(toAPINote(note)), nil
+}
+
 func (h *Handler) DeleteHeader(ctx context.Context, req api.DeleteHeaderRequestObject) (api.DeleteHeaderResponseObject, error) {
 	userID, ok := ctxutil.GetUserID(ctx)
 	if !ok {

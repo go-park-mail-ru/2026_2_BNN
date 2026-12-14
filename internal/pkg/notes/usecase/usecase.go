@@ -43,6 +43,7 @@ const (
 type Usecase struct {
 	invites    *inviteConfig
 	headers    notes.FileStorage
+	icons      notes.FileStorage
 	repo       notes.Repo
 	authClient AuthClient
 }

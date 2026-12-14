@@ -2,8 +2,12 @@ package mcp
 
 import (
 	"context"
+	"time"
 
+	"bnn/internal/pkg/aitools"
+	"bnn/internal/pkg/metrics"
 	"bnn/internal/pkg/notes"
+	"bnn/internal/pkg/tags"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -12,31 +16,44 @@ const (
 	serverName    = "bnn"
 	serverVersion = "1.0.0"
 
-	serverInstructions = `BNN — сервис заметок пользователя.
-Заметки состоят из блоков: заголовки, текст, списки, цитаты, чек-листы, файлы.
-Заметки могут быть вложенными: у подзаметки указан id родителя.
-Чтобы найти заметку, вызови list_notes, затем прочитай её через get_note.
-Пункты чек-листа показаны как [ ] (не сделано) и [x] (сделано).
-Отвечай пользователю по содержимому заметок, не выдумывай то, чего в них нет.
-Меняй заметки только тогда, когда пользователь прямо об этом попросил.`
+	resultOK     = "ok"
+	resultError  = "error"
+	resultFailed = "failed"
+	unknownTool  = "unknown"
 )
 
-func NewServer(notesUC notes.Usecase) *mcp.Server {
+func NewServer(notesUC notes.Usecase, tagsUC tags.Usecase, m metrics.MCP) *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{Name: serverName, Version: serverVersion},
-		&mcp.ServerOptions{Instructions: serverInstructions})
+		&mcp.ServerOptions{Instructions: aitools.Instructions})
 
-	mcp.AddTool(server, &mcp.Tool{
-		Name:        "ping",
-		Description: "Проверка",
-	}, ping)
-
-	registerNoteTools(server, notesUC)
+	registerTools(server, aitools.New(notesUC, tagsUC))
+	registerPrompts(server)
+	server.AddReceivingMiddleware(rateLimit(newToolLimiter(), m), toolMetrics(m))
 
 	return server
 }
 
-func ping(ctx context.Context, req *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, any, error) {
-	return &mcp.CallToolResult{
-		Content: []mcp.Content{&mcp.TextContent{Text: "pong"}},
-	}, nil, nil
+func toolMetrics(m metrics.MCP) mcp.Middleware {
+	return func(next mcp.MethodHandler) mcp.MethodHandler {
+		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
+			call, ok := req.(*mcp.CallToolRequest)
+			if !ok {
+				return next(ctx, method, req)
+			}
+
+			start := time.Now()
+			res, err := next(ctx, method, req)
+
+			tool, result := call.Params.Name, resultOK
+			switch toolRes, isTool := res.(*mcp.CallToolResult); {
+			case err != nil || !isTool:
+				tool, result = unknownTool, resultFailed
+			case toolRes.IsError:
+				result = resultError
+			}
+			m.ObserveToolCall(tool, result, time.Since(start))
+
+			return res, err
+		}
+	}
 }

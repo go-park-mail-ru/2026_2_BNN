@@ -42,6 +42,23 @@ func TestHeaders(t *testing.T) {
 	_, err = h.UpdateHeader(ctx, &gen.UpdateHeaderRequest{UserId: userID.String(), NoteId: "bad"})
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
 
+	presetReq := &gen.SetHeaderPresetRequest{UserId: userID.String(), NoteId: noteID.String(), PresetId: "lagoon", Color: "#73B0FFFF"}
+	uc.EXPECT().SetHeaderPreset(gomock.Any(), userID, noteID, "lagoon", "#73B0FFFF").
+		Return(models.Note{ID: noteID, CreatedBy: userID, CoverPreset: "lagoon", CoverColor: "#73B0FFFF"}, nil)
+	resp, err = h.SetHeaderPreset(ctx, presetReq)
+	require.NoError(t, err)
+	assert.Equal(t, "lagoon", resp.GetCoverPreset())
+	assert.Equal(t, "#73B0FFFF", resp.GetCoverColor())
+
+	uc.EXPECT().SetHeaderPreset(gomock.Any(), userID, noteID, "lagoon", "#73B0FFFF").Return(models.Note{}, models.ErrValidation)
+	_, err = h.SetHeaderPreset(ctx, presetReq)
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+
+	_, err = h.SetHeaderPreset(ctx, &gen.SetHeaderPresetRequest{UserId: "bad", NoteId: noteID.String()})
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+	_, err = h.SetHeaderPreset(ctx, &gen.SetHeaderPresetRequest{UserId: userID.String(), NoteId: "bad"})
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+
 	uc.EXPECT().DeleteHeader(gomock.Any(), userID, noteID).Return(models.Note{ID: noteID, CreatedBy: userID}, nil)
 	resp, err = h.DeleteHeader(ctx, &gen.NoteRequest{UserId: userID.String(), NoteId: noteID.String()})
 	require.NoError(t, err)

@@ -155,6 +155,8 @@ services:
       - default
       - pdf
     environment:
+      ONLINECOMPILER_API_KEY: ${ONLINECOMPILER_API_KEY:-}
+      CODE_RUN_SIGNING_KEY: ${CODE_RUN_SIGNING_KEY:-}
       NOTE_SHARE_ORIGIN: ${NOTE_SHARE_ORIGIN:-}
       GOTENBERG_URL: http://gotenberg:3000
       GRPC_TLS_CA: /certs/ca.crt

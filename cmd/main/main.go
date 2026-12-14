@@ -19,6 +19,7 @@ import (
 	authClient "bnn/internal/pkg/auth/client"
 	authDelivery "bnn/internal/pkg/auth/delivery/http"
 	authapi "bnn/internal/pkg/auth/delivery/http/api"
+	"bnn/internal/pkg/coderun"
 	"bnn/internal/pkg/exportpdf"
 	"bnn/internal/pkg/logger"
 	bnnmcp "bnn/internal/pkg/mcp"
@@ -168,6 +169,14 @@ func main() {
 		"/notes/import/markdown",
 		notesHandler.ImportMarkdown,
 	).Methods(http.MethodPost)
+
+	codeRuns := coderun.NewHandler(
+		notesService,
+		os.Getenv("ONLINECOMPILER_API_KEY"),
+		os.Getenv("CODE_RUN_SIGNING_KEY"),
+	)
+	apiRouter.HandleFunc("/notes/{id}/blocks/{blockID}/runs", codeRuns.Start).Methods(http.MethodPost)
+	apiRouter.HandleFunc("/notes/{id}/blocks/{blockID}/runs/{runID}", codeRuns.Result).Methods(http.MethodGet)
 
 	apiRouter.Handle(
 		"/notes/{id}/export/pdf",

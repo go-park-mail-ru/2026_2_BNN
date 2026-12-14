@@ -112,17 +112,40 @@ func (r *Repo) ReadSharedNote(ctx context.Context, tokenHash []byte) ([]byte, er
 		            'type', CASE
 		                WHEN b.content->>'type' IN (
 		                    'heading', 'subtitle', 'bulleted', 'numbered',
-		                    'quote', 'checklist', 'image', 'file', 'subnote'
+		                    'quote', 'checklist', 'image', 'file', 'subnote', 'table', 'code'
 		                ) THEN b.content->>'type'
 		                ELSE 'text'
 		            END,
 		            'text', CASE
 		                WHEN b.content->>'type' = 'subnote' THEN ''
+		                WHEN b.content->>'type' = 'table'
+		                     AND jsonb_typeof(b.content->'rows') = 'array'
+		                THEN COALESCE((
+		                    SELECT string_agg(
+		                        (SELECT string_agg(c.cell, ' | ' ORDER BY c.col)
+		                         FROM jsonb_array_elements_text(r.cells)
+		                              WITH ORDINALITY AS c(cell, col)),
+		                        E'\n' ORDER BY r.pos
+		                    )
+		                    FROM jsonb_array_elements(b.content->'rows')
+		                         WITH ORDINALITY AS r(cells, pos)
+		                    WHERE jsonb_typeof(r.cells) = 'array'
+		                ), '')
 		                WHEN jsonb_typeof(b.content->'text') = 'string'
 		                    THEN b.content->>'text'
 		                ELSE ''
 		            END,
 		            'checked', COALESCE(b.content->'checked' = 'true'::jsonb, false),
+		            'rows', CASE
+		                WHEN b.content->>'type' = 'table'
+		                     AND jsonb_typeof(b.content->'rows') = 'array'
+		                THEN b.content->'rows'
+		            END,
+		            'language', CASE
+		                WHEN b.content->>'type' = 'code'
+		                     AND jsonb_typeof(b.content->'language') = 'string'
+		                THEN b.content->>'language'
+		            END,
 		            'attachment_id', visible.id
 		        ) ORDER BY ordered.position)
 		        FROM unnest(n.block_ids) WITH ORDINALITY AS ordered(id, position)

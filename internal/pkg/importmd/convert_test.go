@@ -50,9 +50,22 @@ func TestParseUsesFilenameAndPreservesUnsupportedContent(t *testing.T) {
 	require.Equal(t, "Черновик", doc.Title)
 	require.Equal(t, []Block{
 		{Type: "text", Text: "Пример один два."},
-		{Type: "text", Text: "println(1)"},
+		{Type: "code", Text: "println(1)", Language: "go"},
 	}, doc.Blocks)
-	require.Equal(t, []string{"inline_code_as_text", "code_block_as_text"}, doc.Warnings)
+	require.Equal(t, []string{"inline_code_as_text"}, doc.Warnings)
+}
+
+func TestParseTablePreservesLinkDestination(t *testing.T) {
+	source := []byte("# [План](https://example.com/plan)\n\n" +
+		"| Ресурс |\n| --- |\n| [**Spec**](https://example.com/spec) |\n")
+
+	doc, err := Parse("plan.md", source)
+	require.NoError(t, err)
+	require.Equal(t, "План", doc.Title)
+	require.Equal(t, []Block{
+		{Type: "table", Rows: [][]string{{"Ресурс"}, {"Spec (https://example.com/spec)"}}},
+	}, doc.Blocks)
+	require.Equal(t, []string{"link_as_text"}, doc.Warnings)
 }
 
 func TestParseRejectsInvalidInput(t *testing.T) {

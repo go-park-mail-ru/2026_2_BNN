@@ -1,6 +1,31 @@
 package exportpdf
 
-import "testing"
+import (
+	"strings"
+	"testing"
+
+	"bnn/internal/models"
+
+	uuid "github.com/satori/go.uuid"
+)
+
+func TestBuildDocumentIgnoresRowsOnTextBlock(t *testing.T) {
+	note := models.Note{
+		Blocks: []models.Block{
+			{Content: []byte(`{"type":"text","text":"Старый блок","rows":3}`)},
+		},
+	}
+	files, err := (&Handler{}).buildDocument(t.Context(), uuid.Nil, note)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range files {
+		if file.name == "index.html" && strings.Contains(string(file.data), "<p>Старый блок</p>") {
+			return
+		}
+	}
+	t.Fatal("text block missing from rendered document")
+}
 
 func TestRenderInline(t *testing.T) {
 	tests := []struct {

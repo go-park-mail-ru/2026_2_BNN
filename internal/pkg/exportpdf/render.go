@@ -28,10 +28,11 @@ var documentTemplate = template.Must(
 )
 
 type blockContent struct {
-	Type         string `json:"type"`
-	Text         string `json:"text"`
-	Checked      bool   `json:"checked"`
-	AttachmentID string `json:"attachmentId"`
+	Type         string          `json:"type"`
+	Text         string          `json:"text"`
+	Checked      bool            `json:"checked"`
+	AttachmentID string          `json:"attachmentId"`
+	Rows         json.RawMessage `json:"rows"`
 }
 
 type documentData struct {
@@ -116,7 +117,10 @@ func (h *Handler) buildDocument(
 			}
 		}
 
-		text := renderInline(content.Text)
+		text := content.Text
+		if content.Type != "code" {
+			text = renderInline(text)
+		}
 
 		switch content.Type {
 		case "text":
@@ -145,6 +149,33 @@ func (h *Handler) buildDocument(
 					checked +
 					`><div>` + text + `</div></div>`,
 			)
+
+		case "code":
+			body.WriteString("<pre><code>")
+			body.WriteString(html.EscapeString(text))
+			body.WriteString("</code></pre>")
+
+		case "table":
+			var rows [][]string
+			if content.Rows != nil {
+				if err := json.Unmarshal(content.Rows, &rows); err != nil {
+					return nil, fmt.Errorf("%w: decode rows for block %s: %v", errDocument, block.ID, err)
+				}
+			}
+			body.WriteString("<table>")
+			for i, row := range rows {
+				tag := "td"
+				if i == 0 {
+					tag = "th"
+				}
+
+				body.WriteString("<tr>")
+				for _, cell := range row {
+					_, _ = fmt.Fprintf(&body, "<%s>%s</%s>", tag, html.EscapeString(cell), tag)
+				}
+				body.WriteString("</tr>")
+			}
+			body.WriteString("</table>")
 
 		case "image":
 			imageCount++

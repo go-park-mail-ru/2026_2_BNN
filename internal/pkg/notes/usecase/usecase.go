@@ -104,6 +104,10 @@ func (u *Usecase) CreateNote(ctx context.Context, userID uuid.UUID, req notes.Cr
 			return models.Note{}, fmt.Errorf("%w: initial block must be a JSON object", models.ErrValidation)
 		}
 
+		if err := notes.ValidateTypedBlock(content); err != nil {
+			return models.Note{}, err
+		}
+
 		blocks = append(blocks, models.Block{
 			ID:        uuid.NewV4(),
 			Content:   content,
@@ -179,6 +183,9 @@ func (u *Usecase) UpdateNote(ctx context.Context, userID, noteID uuid.UUID, req 
 	finalBlockIDs := make([]uuid.UUID, 0, len(req.Blocks))
 
 	for _, b := range req.Blocks {
+		if err := notes.ValidateTypedBlock(b.Content); err != nil {
+			return models.Note{}, err
+		}
 		id := uuid.NewV4()
 		if b.ID != nil {
 			if !oldIDs[*b.ID] {

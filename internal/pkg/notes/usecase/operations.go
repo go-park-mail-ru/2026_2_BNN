@@ -60,6 +60,9 @@ func (u *Usecase) ApplyOperations(ctx context.Context, userID, noteID uuid.UUID,
 				return models.NoteOperationResult{}, models.ErrValidation
 			}
 			op.Content, _ = json.Marshal(content)
+			if err := notes.ValidateTypedBlock(op.Content); err != nil {
+				return models.NoteOperationResult{}, err
+			}
 			totalContentBytes += len(op.Content)
 			if len(op.Content) > notes.MaxOperationContentBytes || totalContentBytes > notes.MaxOperationsContentBytes {
 				return models.NoteOperationResult{}, models.ErrValidation

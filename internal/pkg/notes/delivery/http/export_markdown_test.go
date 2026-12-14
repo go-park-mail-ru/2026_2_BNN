@@ -27,6 +27,8 @@ func TestExportMarkdownCanBeImported(t *testing.T) {
 		{Type: "numbered", Text: "Первый шаг"},
 		{Type: "checklist", Text: "Проверить", Checked: &unchecked},
 		{Type: "checklist", Text: "Сохранить", Checked: &checked},
+		{Type: "table", Rows: [][]string{{"Имя", "Значение"}, {"x | y", " первая\nвторая "}}},
+		{Type: "code", Language: "go", Text: "  println(\"~~~~\")\n"},
 	}
 
 	note := models.Note{ID: noteID, Title: "Проверка Markdown", Role: "viewer"}
@@ -38,6 +40,11 @@ func TestExportMarkdownCanBeImported(t *testing.T) {
 			Content: content,
 		})
 	}
+	note.Blocks = append(note.Blocks, models.Block{
+		ID:      uuid.NewV4(),
+		Content: []byte(`{"type":"text","text":"Старый блок","rows":3,"language":42}`),
+	})
+	want = append(want, importmd.Block{Type: "text", Text: "Старый блок"})
 
 	uc := mocks.NewMockUsecase(gomock.NewController(t))
 	uc.EXPECT().GetNote(gomock.Any(), userID, noteID).Return(note, nil)

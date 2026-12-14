@@ -7,12 +7,15 @@ import (
 	"strings"
 
 	"bnn/internal/models"
+	"bnn/internal/pkg/notes"
 )
 
 type blockContent struct {
-	Type    string `json:"type"`
-	Text    string `json:"text"`
-	Checked bool   `json:"checked"`
+	Type     string          `json:"type"`
+	Text     string          `json:"text"`
+	Checked  bool            `json:"checked"`
+	Rows     json.RawMessage `json:"rows"`
+	Language json.RawMessage `json:"language"`
 }
 
 func Render(note models.Note) (string, error) {
@@ -31,6 +34,29 @@ func Render(note models.Note) (string, error) {
 		var content blockContent
 		if err := json.Unmarshal(block.Content, &content); err != nil {
 			return "", fmt.Errorf("decode block %s: %w", block.ID, err)
+		}
+
+		switch content.Type {
+		case "table":
+			var rows [][]string
+			if content.Rows != nil {
+				if err := json.Unmarshal(content.Rows, &rows); err != nil {
+					return "", fmt.Errorf("decode rows for block %s: %w", block.ID, err)
+				}
+			}
+			writeTable(&out, rows)
+			previousList = ""
+			continue
+		case "code":
+			var language string
+			if content.Language != nil {
+				if err := json.Unmarshal(content.Language, &language); err != nil {
+					return "", fmt.Errorf("decode language for block %s: %w", block.ID, err)
+				}
+			}
+			writeCode(&out, language, content.Text)
+			previousList = ""
+			continue
 		}
 
 		list, prefix, continuation := "", "", ""
@@ -81,6 +107,65 @@ func Render(note models.Note) (string, error) {
 	}
 
 	return out.String(), nil
+}
+
+func writeTable(out *strings.Builder, rows [][]string) {
+	if len(rows) == 0 || len(rows[0]) == 0 {
+		return
+	}
+
+	_ = out.WriteByte('\n')
+	for i, row := range rows {
+		_ = out.WriteByte('|')
+		for _, cell := range row {
+			_ = out.WriteByte(' ')
+			out.WriteString(escapeTableCell(cell))
+			out.WriteString(" |")
+		}
+		_ = out.WriteByte('\n')
+
+		if i == 0 {
+			_ = out.WriteByte('|')
+			out.WriteString(strings.Repeat(" --- |", len(row)))
+			_ = out.WriteByte('\n')
+		}
+	}
+}
+
+func escapeTableCell(cell string) string {
+	cell = normalizeNewlines(cell)
+	withoutLeading := strings.TrimLeft(cell, " \t")
+	core := strings.TrimRight(withoutLeading, " \t")
+
+	return indentEscaper.Replace(cell[:len(cell)-len(withoutLeading)]) +
+		strings.ReplaceAll(escapeText(core), "\n", "&#10;") +
+		indentEscaper.Replace(withoutLeading[len(core):])
+}
+
+func writeCode(out *strings.Builder, language, text string) {
+	if !notes.ValidCodeLanguage(language) {
+		language = ""
+	}
+
+	size, run := 3, 0
+	for _, char := range text {
+		if char == '~' {
+			run++
+			size = max(size, run+1)
+		} else {
+			run = 0
+		}
+	}
+	fence := strings.Repeat("~", size)
+
+	_ = out.WriteByte('\n')
+	out.WriteString(fence)
+	out.WriteString(language)
+	_ = out.WriteByte('\n')
+	out.WriteString(normalizeNewlines(text))
+	_ = out.WriteByte('\n')
+	out.WriteString(fence)
+	_ = out.WriteByte('\n')
 }
 
 func writeBlock(out *strings.Builder, prefix, continuation, text string) {

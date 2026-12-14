@@ -28,7 +28,7 @@ func TestImportMarkdownCreatesNoteWithBlocks(t *testing.T) {
 			[]byte(`{"type":"heading","text":"Шаги"}`),
 			[]byte(`{"type":"checklist","text":"Проверить","checked":false}`),
 			[]byte(`{"type":"checklist","text":"Сохранить","checked":true}`),
-			[]byte(`{"type":"text","text":"println(1)"}`),
+			[]byte(`{"type":"code","text":"println(1)","language":"go"}`),
 		},
 	}).Return(models.Note{ID: noteID}, nil)
 
@@ -44,7 +44,7 @@ func TestImportMarkdownCreatesNoteWithBlocks(t *testing.T) {
 	require.Equal(t, "application/json", res.Header().Get("Content-Type"))
 	require.Equal(t, "/api/notes/"+noteID.String(), res.Header().Get("Location"))
 	require.JSONEq(t,
-		`{"id":"`+noteID.String()+`","warnings":["code_block_as_text"]}`,
+		`{"id":"`+noteID.String()+`","warnings":[]}`,
 		res.Body.String(),
 	)
 }

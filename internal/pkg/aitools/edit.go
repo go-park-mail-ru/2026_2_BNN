@@ -78,6 +78,9 @@ func markdownToText(markdown string) (string, error) {
 		return "", errInternal
 	}
 
+	if content.Type == "table" {
+		return tablePlainText(blocks[0])
+	}
 	return content.Text, nil
 }
 

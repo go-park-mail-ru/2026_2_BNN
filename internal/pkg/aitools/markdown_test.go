@@ -27,11 +27,11 @@ func TestMarkdownToBlocks(t *testing.T) {
 }
 
 func TestMarkdownToBlocksWarnings(t *testing.T) {
-	blocks, warnings, err := markdownToBlocks("| a | b |\n|---|---|\n| 1 | 2 |")
+	blocks, warnings, err := markdownToBlocks("Пример `x`.")
 	require.NoError(t, err)
 	assert.Len(t, blocks, 1)
-	assert.Equal(t, []string{"table_as_text"}, warnings)
-	assert.Equal(t, "\nЧасть разметки упрощена: table_as_text", formatWarnings(warnings))
+	assert.Equal(t, []string{"inline_code_as_text"}, warnings)
+	assert.Equal(t, "\nЧасть разметки упрощена: inline_code_as_text", formatWarnings(warnings))
 	assert.Empty(t, formatWarnings(nil))
 }
 

@@ -160,9 +160,35 @@ func parseBlock(block models.Block) (blockContent, bool) {
 	if err := json.Unmarshal(block.Content, &content); err != nil {
 		return blockContent{}, false
 	}
-	content.Text = richtext.ToMarkdown(content.Text)
+	switch content.Type {
+	case "table":
+		text, err := tablePlainText(block.Content)
+		if err != nil {
+			return blockContent{}, false
+		}
+		content.Text = text
+	case "code":
+		// Preserve the original source.
+	default:
+		content.Text = richtext.ToMarkdown(content.Text)
+	}
 
 	return content, true
+}
+
+func tablePlainText(raw []byte) (string, error) {
+	var table struct {
+		Rows [][]string `json:"rows"`
+	}
+	if err := json.Unmarshal(raw, &table); err != nil {
+		return "", err
+	}
+
+	rows := make([]string, 0, len(table.Rows))
+	for _, row := range table.Rows {
+		rows = append(rows, strings.Join(row, " | "))
+	}
+	return strings.Join(rows, "\n"), nil
 }
 
 func blockSuffix(block models.Block) string {

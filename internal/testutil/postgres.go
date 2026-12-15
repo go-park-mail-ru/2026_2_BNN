@@ -15,7 +15,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Postgres creates a separate schema and never uses the application's schema.
 func Postgres(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	dsn := os.Getenv("BNN_TEST_DATABASE_URL")

@@ -17,7 +17,6 @@ var lockNoteOwnerQuery string
 //go:embed queries/read_collaborator_role.sql
 var readCollaboratorRoleQuery string
 
-// LockNoteForEdit serializes document writes with permission changes on the same note.
 func LockNoteForEdit(ctx context.Context, tx pgx.Tx, noteID, userID uuid.UUID) error {
 	var ownerID uuid.UUID
 	err := tx.QueryRow(ctx, lockNoteOwnerQuery, noteID).Scan(&ownerID)

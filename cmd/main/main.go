@@ -47,6 +47,8 @@ import (
 
 const (
 	shutdownTimeout    = 5 * time.Second
+	readHeaderTimeout  = 10 * time.Second
+	idleTimeout        = 2 * time.Minute
 	MaxRequestSize20MB = 20 << 20
 	mcpPath            = "/mcp"
 
@@ -229,8 +231,10 @@ func main() {
 	swagger.Register(router)
 
 	server := http.Server{
-		Addr:    ":5458",
-		Handler: middleware.SkipPrefix(mcpPath, corsMiddleware)(router),
+		Addr:              ":5458",
+		Handler:           middleware.SkipPrefix(mcpPath, corsMiddleware)(router),
+		ReadHeaderTimeout: readHeaderTimeout,
+		IdleTimeout:       idleTimeout,
 	}
 
 	metricsServer := metrics.NewServer(metricsAddr)

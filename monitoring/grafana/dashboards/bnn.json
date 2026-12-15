@@ -3273,7 +3273,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "time() - process_start_time_seconds{job=~\"main|auth|notes\"}",
+          "expr": "time() - process_start_time_seconds{job=~\"main|auth|notes|assistant\"}",
           "legendFormat": "{{job}}",
           "instant": true
         }
@@ -3318,7 +3318,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "go_info{job=~\"main|auth|notes\"}",
+          "expr": "go_info{job=~\"main|auth|notes|assistant\"}",
           "legendFormat": "{{job}}: {{version}}",
           "instant": true
         }
@@ -3362,7 +3362,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "rate(process_cpu_seconds_total{job=~\"main|auth|notes\"}[1m])",
+          "expr": "rate(process_cpu_seconds_total{job=~\"main|auth|notes|assistant\"}[1m])",
           "legendFormat": "{{job}}"
         }
       ]
@@ -3405,7 +3405,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "process_resident_memory_bytes{job=~\"main|auth|notes\"}",
+          "expr": "process_resident_memory_bytes{job=~\"main|auth|notes|assistant\"}",
           "legendFormat": "{{job}}"
         }
       ]
@@ -3448,7 +3448,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "go_goroutines{job=~\"main|auth|notes\"}",
+          "expr": "go_goroutines{job=~\"main|auth|notes|assistant\"}",
           "legendFormat": "{{job}}"
         }
       ]
@@ -3491,7 +3491,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "go_memstats_heap_inuse_bytes{job=~\"main|auth|notes\"}",
+          "expr": "go_memstats_heap_inuse_bytes{job=~\"main|auth|notes|assistant\"}",
           "legendFormat": "{{job}} in use"
         },
         {
@@ -3500,7 +3500,7 @@
             "uid": "prometheus"
           },
           "refId": "B",
-          "expr": "go_memstats_next_gc_bytes{job=~\"main|auth|notes\"}",
+          "expr": "go_memstats_next_gc_bytes{job=~\"main|auth|notes|assistant\"}",
           "legendFormat": "{{job}} цель следующей сборки"
         }
       ]
@@ -3543,7 +3543,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "rate(go_memstats_alloc_bytes_total{job=~\"main|auth|notes\"}[1m])",
+          "expr": "rate(go_memstats_alloc_bytes_total{job=~\"main|auth|notes|assistant\"}[1m])",
           "legendFormat": "{{job}}"
         }
       ]
@@ -3586,7 +3586,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "go_memstats_heap_objects{job=~\"main|auth|notes\"}",
+          "expr": "go_memstats_heap_objects{job=~\"main|auth|notes|assistant\"}",
           "legendFormat": "{{job}}"
         }
       ]
@@ -3629,7 +3629,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "go_gc_duration_seconds{job=~\"main|auth|notes\", quantile=\"0.5\"}",
+          "expr": "go_gc_duration_seconds{job=~\"main|auth|notes|assistant\", quantile=\"0.5\"}",
           "legendFormat": "{{job}} медиана"
         },
         {
@@ -3638,7 +3638,7 @@
             "uid": "prometheus"
           },
           "refId": "B",
-          "expr": "go_gc_duration_seconds{job=~\"main|auth|notes\", quantile=~\"1|1.0\"}",
+          "expr": "go_gc_duration_seconds{job=~\"main|auth|notes|assistant\", quantile=~\"1|1.0\"}",
           "legendFormat": "{{job}} максимум"
         }
       ]
@@ -3681,7 +3681,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "rate(go_gc_duration_seconds_count{job=~\"main|auth|notes\"}[1m])",
+          "expr": "rate(go_gc_duration_seconds_count{job=~\"main|auth|notes|assistant\"}[1m])",
           "legendFormat": "{{job}}"
         }
       ]
@@ -3724,7 +3724,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "go_threads{job=~\"main|auth|notes\"}",
+          "expr": "go_threads{job=~\"main|auth|notes|assistant\"}",
           "legendFormat": "{{job}} потоков"
         }
       ]
@@ -3767,7 +3767,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "go_memstats_stack_inuse_bytes{job=~\"main|auth|notes\"}",
+          "expr": "go_memstats_stack_inuse_bytes{job=~\"main|auth|notes|assistant\"}",
           "legendFormat": "{{job}}"
         }
       ]
@@ -3810,7 +3810,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "process_open_fds{job=~\"main|auth|notes\"}",
+          "expr": "process_open_fds{job=~\"main|auth|notes|assistant\"}",
           "legendFormat": "{{job}}"
         }
       ]

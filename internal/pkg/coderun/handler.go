@@ -2,7 +2,6 @@ package coderun
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"io"
 	"math"
@@ -21,6 +20,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/gorilla/mux"
+	"github.com/mailru/easyjson"
 	uuid "github.com/satori/go.uuid"
 	"golang.org/x/time/rate"
 )
@@ -53,32 +53,11 @@ type target struct {
 	blockID uuid.UUID
 }
 
-type startRequest struct {
-	ExpectedBlockVersion int64  `json:"expected_block_version"`
-	Stdin                string `json:"stdin"`
-}
-
 type runClaims struct {
 	jwt.RegisteredClaims
 	NoteID       string `json:"note_id"`
 	BlockID      string `json:"block_id"`
 	BlockVersion int64  `json:"block_version"`
-}
-
-type runView struct {
-	RunID         string `json:"run_id,omitempty"`
-	State         string `json:"state"`
-	BlockVersion  int64  `json:"block_version"`
-	Stdout        string `json:"stdout,omitempty"`
-	Stderr        string `json:"stderr,omitempty"`
-	CompileOutput string `json:"compile_output,omitempty"`
-	TimeSeconds   string `json:"time_seconds,omitempty"`
-}
-
-type runError struct {
-	Code                string `json:"code"`
-	CurrentBlockVersion int64  `json:"current_block_version,omitempty"`
-	RetryAfterSeconds   int    `json:"retry_after_seconds,omitempty"`
 }
 
 func NewHandler(notes NoteReader, apiKey, signKey string) *Handler {
@@ -104,12 +83,12 @@ func (h *Handler) Start(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req startRequest
-	if !utf8.Valid(body) || json.Unmarshal(body, &req) != nil || req.ExpectedBlockVersion <= 0 ||
+	if !utf8.Valid(body) || easyjson.Unmarshal(body, &req) != nil || req.ExpectedBlockVersion <= 0 ||
 		len(req.Stdin) > maxStdinBytes || strings.ContainsRune(req.Stdin, 0) {
-		writeJSON(w, http.StatusBadRequest, runError{Code: "invalid_run_request"})
+		httpjson.Write(w, r, http.StatusBadRequest, runError{Code: "invalid_run_request"})
 		return
 	}
-	if !allow(w, h.starts, target.userID) {
+	if !allow(w, r, h.starts, target.userID) {
 		return
 	}
 
@@ -131,28 +110,24 @@ func (h *Handler) Start(w http.ResponseWriter, r *http.Request) {
 
 	block := note.Blocks[index]
 	if block.Version != req.ExpectedBlockVersion {
-		writeJSON(w, http.StatusConflict, runError{
+		httpjson.Write(w, r, http.StatusConflict, runError{
 			Code:                "block_version_conflict",
 			CurrentBlockVersion: block.Version,
 		})
 		return
 	}
 
-	var content struct {
-		Type     string `json:"type"`
-		Text     string `json:"text"`
-		Language string `json:"language"`
-	}
-	if !utf8.Valid(block.Content) || json.Unmarshal(block.Content, &content) != nil ||
+	var content codeBlock
+	if !utf8.Valid(block.Content) || easyjson.Unmarshal(block.Content, &content) != nil ||
 		content.Type != "code" || strings.TrimSpace(content.Text) == "" ||
 		len(content.Text) > maxSourceBytes || strings.ContainsRune(content.Text, 0) {
-		writeJSON(w, http.StatusUnprocessableEntity, runError{Code: "invalid_code_block"})
+		httpjson.Write(w, r, http.StatusUnprocessableEntity, runError{Code: "invalid_code_block"})
 		return
 	}
 
 	id := languageID(content.Language)
 	if id == 0 {
-		writeJSON(w, http.StatusUnprocessableEntity, runError{Code: "unsupported_language"})
+		httpjson.Write(w, r, http.StatusUnprocessableEntity, runError{Code: "unsupported_language"})
 		return
 	}
 
@@ -180,7 +155,7 @@ func (h *Handler) Start(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Location", r.URL.Path+"/"+runID)
-	writeJSON(w, http.StatusAccepted, runView{
+	httpjson.Write(w, r, http.StatusAccepted, runView{
 		RunID: runID, State: "queued", BlockVersion: block.Version,
 	})
 }
@@ -213,7 +188,7 @@ func (h *Handler) Result(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
 		return
 	}
-	if !allow(w, h.polls, target.userID) {
+	if !allow(w, r, h.polls, target.userID) {
 		return
 	}
 
@@ -231,7 +206,7 @@ func (h *Handler) Result(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, runView{
+	httpjson.Write(w, r, http.StatusOK, runView{
 		State:         runState(result.Status.ID),
 		BlockVersion:  claims.BlockVersion,
 		Stdout:        string(result.Stdout),
@@ -249,7 +224,7 @@ func (h *Handler) requestTarget(w http.ResponseWriter, r *http.Request) (target,
 		return target{}, false
 	}
 	if h.runner.key == "" || len(h.signKey) < 32 {
-		writeJSON(w, http.StatusServiceUnavailable, runError{Code: "execution_disabled"})
+		httpjson.Write(w, r, http.StatusServiceUnavailable, runError{Code: "execution_disabled"})
 		return target{}, false
 	}
 
@@ -257,7 +232,7 @@ func (h *Handler) requestTarget(w http.ResponseWriter, r *http.Request) (target,
 	noteID, noteErr := uuid.FromString(vars["id"])
 	blockID, blockErr := uuid.FromString(vars["blockID"])
 	if noteErr != nil || blockErr != nil || noteID == uuid.Nil || blockID == uuid.Nil {
-		writeJSON(w, http.StatusBadRequest, runError{Code: "invalid_id"})
+		httpjson.Write(w, r, http.StatusBadRequest, runError{Code: "invalid_id"})
 		return target{}, false
 	}
 	return target{userID: userID, noteID: noteID, blockID: blockID}, true
@@ -272,7 +247,7 @@ func allowRole(w http.ResponseWriter, r *http.Request, ctx context.Context, role
 	case errors.Is(err, models.ErrForbidden):
 		w.WriteHeader(http.StatusForbidden)
 	case errors.Is(ctx.Err(), context.DeadlineExceeded), errors.Is(err, context.DeadlineExceeded):
-		writeJSON(w, http.StatusGatewayTimeout, runError{Code: "notes_timeout"})
+		httpjson.Write(w, r, http.StatusGatewayTimeout, runError{Code: "notes_timeout"})
 	case err != nil:
 		httpjson.ResponseError(w, r, err)
 	case role != notesusecase.RoleOwner && role != notesusecase.RoleEditor:
@@ -302,12 +277,12 @@ func runState(status int) string {
 	}
 }
 
-func allow(w http.ResponseWriter, limiter *ratelimit.Limiter, userID uuid.UUID) bool {
+func allow(w http.ResponseWriter, r *http.Request, limiter *ratelimit.Limiter, userID uuid.UUID) bool {
 	delay := limiter.Wait(userID)
 	if delay == 0 {
 		return true
 	}
-	writeRetry(w, http.StatusTooManyRequests, "user_rate_limited", int(math.Ceil(delay.Seconds())))
+	writeRetry(w, r, http.StatusTooManyRequests, "user_rate_limited", int(math.Ceil(delay.Seconds())))
 	return false
 }
 
@@ -316,7 +291,7 @@ func writeUpstreamError(w http.ResponseWriter, r *http.Request, err error) {
 		return
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
-		writeJSON(w, http.StatusGatewayTimeout, runError{Code: "provider_timeout"})
+		httpjson.Write(w, r, http.StatusGatewayTimeout, runError{Code: "provider_timeout"})
 		return
 	}
 
@@ -329,28 +304,22 @@ func writeUpstreamError(w http.ResponseWriter, r *http.Request, err error) {
 				return
 			}
 		case http.StatusTooManyRequests:
-			writeRetry(w, http.StatusTooManyRequests, "provider_rate_limited", apiErr.retryAfter)
+			writeRetry(w, r, http.StatusTooManyRequests, "provider_rate_limited", apiErr.retryAfter)
 			return
 		case http.StatusServiceUnavailable:
-			writeRetry(w, http.StatusServiceUnavailable, "provider_busy", apiErr.retryAfter)
+			writeRetry(w, r, http.StatusServiceUnavailable, "provider_busy", apiErr.retryAfter)
 			return
 		case http.StatusGatewayTimeout:
-			writeJSON(w, http.StatusGatewayTimeout, runError{Code: "provider_timeout"})
+			httpjson.Write(w, r, http.StatusGatewayTimeout, runError{Code: "provider_timeout"})
 			return
 		}
 	}
-	writeJSON(w, http.StatusBadGateway, runError{Code: "provider_unavailable"})
+	httpjson.Write(w, r, http.StatusBadGateway, runError{Code: "provider_unavailable"})
 }
 
-func writeRetry(w http.ResponseWriter, status int, code string, seconds int) {
+func writeRetry(w http.ResponseWriter, r *http.Request, status int, code string, seconds int) {
 	if seconds > 0 {
 		w.Header().Set("Retry-After", strconv.Itoa(seconds))
 	}
-	writeJSON(w, status, runError{Code: code, RetryAfterSeconds: seconds})
-}
-
-func writeJSON(w http.ResponseWriter, status int, value any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(value)
+	httpjson.Write(w, r, status, runError{Code: code, RetryAfterSeconds: seconds})
 }

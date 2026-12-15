@@ -271,7 +271,6 @@ func (r *Repo) UpdateNote(ctx context.Context, note models.Note, blocks []models
 	if err != nil {
 		return fmt.Errorf("update note: %w", err)
 	}
-	// Version comparison precedes all block and tag writes.
 	if tag.RowsAffected() == 0 {
 		return models.ErrNoteConflict
 	}

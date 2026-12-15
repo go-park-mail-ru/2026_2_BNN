@@ -255,5 +255,5 @@ func (brokenWriter) Write([]byte) (int, error) { return 0, errors.New("connectio
 func TestSSEWriteError(t *testing.T) {
 	s := newSSE(brokenWriter{httptest.NewRecorder()})
 	assert.Error(t, s.Delta("x"))
-	assert.Error(t, s.event("bad", func() {}))
+	assert.Error(t, s.event("done", &doneEvent))
 }

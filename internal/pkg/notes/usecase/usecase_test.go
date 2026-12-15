@@ -19,12 +19,11 @@ import (
 
 var errDB = errors.New("db is down")
 
-// Обновленный мок: теперь умеет искать по логину
 type mockAuthClient struct {
 	exists   bool
 	err      error
-	userID   uuid.UUID // ID, который вернется при поиске по логину
-	loginErr error     // Ошибка, если пользователь не найден
+	userID   uuid.UUID
+	loginErr error
 }
 
 func (m *mockAuthClient) CheckUserExists(ctx context.Context, userID uuid.UUID) (bool, error) {
@@ -585,7 +584,7 @@ func TestAddCollaborator(t *testing.T) {
 			userID: ownerID,
 			login:  "vasya",
 			authMock: &mockAuthClient{
-				userID: targetID, // auth вернет этот ID
+				userID: targetID,
 			},
 			prepare: func(repo *mocks.MockRepo) {
 				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil)
@@ -607,7 +606,7 @@ func TestAddCollaborator(t *testing.T) {
 			userID: ownerID,
 			login:  "unknown",
 			authMock: &mockAuthClient{
-				loginErr: models.ErrUserNotFound, // auth вернет ошибку
+				loginErr: models.ErrUserNotFound,
 			},
 			prepare: func(repo *mocks.MockRepo) {
 				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil)
@@ -619,7 +618,7 @@ func TestAddCollaborator(t *testing.T) {
 			userID: ownerID,
 			login:  "owner_login",
 			authMock: &mockAuthClient{
-				userID: ownerID, // auth вернет ID самого владельца
+				userID: ownerID,
 			},
 			prepare: func(repo *mocks.MockRepo) {
 				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil)

@@ -163,8 +163,6 @@ func (c *converter) convertList(list *ast.List, continuationKind string) {
 			continue
 		}
 
-		// В плотном списке Goldmark использует TextBlock,
-		// в списке с пустыми строками между пунктами — Paragraph.
 		switch part.(type) {
 		case *ast.Paragraph, *ast.TextBlock:
 			value := c.inline(part, inlineBlock)

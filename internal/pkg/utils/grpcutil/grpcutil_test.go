@@ -20,12 +20,6 @@ func TestNewServer(t *testing.T) {
 	assert.NotNil(t, server)
 }
 
-func TestNewClient(t *testing.T) {
-	conn, err := NewClient("localhost:9001")
-	require.NoError(t, err)
-	assert.NoError(t, conn.Close())
-}
-
 func TestServeListenError(t *testing.T) {
 	server := NewServer(metrics.NewGRPC(prometheus.NewRegistry()))
 	t.Cleanup(server.Stop)

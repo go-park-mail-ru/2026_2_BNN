@@ -143,7 +143,7 @@ func (h *Hub) endClient(c *Client, event string, code int, reason string) {
 	h.removeClient(c)
 	var raw []byte
 	if event != "" {
-		raw, _ = marshalEvent(event, c.noteID, &c.userID, &c.connectionID, struct{}{})
+		raw, _ = marshalEvent(event, c.noteID, &c.userID, &c.connectionID, emptyPayload{})
 	}
 	c.closeWithEvent(code, reason, raw)
 }

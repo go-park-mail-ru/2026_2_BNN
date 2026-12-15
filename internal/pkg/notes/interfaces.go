@@ -105,12 +105,11 @@ type CreateNoteRequest struct {
 }
 
 type UpdateNoteRequest struct {
-	ExpectedVersion int64
-	Title           string
-	Icon            *string
-	Blocks          []BlockInput
-	TagIDs          []uuid.UUID
-	// Если задано, заметка сохранится, только если её updated_at не менялся с этого момента.
+	ExpectedVersion   int64
+	Title             string
+	Icon              *string
+	Blocks            []BlockInput
+	TagIDs            []uuid.UUID
 	ExpectedUpdatedAt *time.Time
 }
 

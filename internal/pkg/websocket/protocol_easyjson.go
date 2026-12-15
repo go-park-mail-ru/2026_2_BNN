@@ -854,7 +854,61 @@ func (v *noteAttachmentPayload) UnmarshalJSON(data []byte) error {
 func (v *noteAttachmentPayload) UnmarshalEasyJSON(l *jlexer.Lexer) {
 	easyjsonE4425964DecodeBnnInternalPkgWebsocket3(l, v)
 }
-func easyjsonE4425964DecodeBnnInternalPkgWebsocket4(in *jlexer.Lexer, out *Selection) {
+func easyjsonE4425964DecodeBnnInternalPkgWebsocket4(in *jlexer.Lexer, out *emptyPayload) {
+	isTopLevel := in.IsStart()
+	if in.IsNull() {
+		if isTopLevel {
+			in.Consumed()
+		}
+		in.Skip()
+		return
+	}
+	in.Delim('{')
+	for !in.IsDelim('}') {
+		key := in.UnsafeFieldName(false)
+		in.WantColon()
+		switch key {
+		default:
+			in.SkipRecursive()
+		}
+		in.WantComma()
+	}
+	in.Delim('}')
+	if isTopLevel {
+		in.Consumed()
+	}
+}
+func easyjsonE4425964EncodeBnnInternalPkgWebsocket4(out *jwriter.Writer, in emptyPayload) {
+	out.RawByte('{')
+	first := true
+	_ = first
+	out.RawByte('}')
+}
+
+// MarshalJSON supports json.Marshaler interface
+func (v emptyPayload) MarshalJSON() ([]byte, error) {
+	w := jwriter.Writer{}
+	easyjsonE4425964EncodeBnnInternalPkgWebsocket4(&w, v)
+	return w.Buffer.BuildBytes(), w.Error
+}
+
+// MarshalEasyJSON supports easyjson.Marshaler interface
+func (v emptyPayload) MarshalEasyJSON(w *jwriter.Writer) {
+	easyjsonE4425964EncodeBnnInternalPkgWebsocket4(w, v)
+}
+
+// UnmarshalJSON supports json.Unmarshaler interface
+func (v *emptyPayload) UnmarshalJSON(data []byte) error {
+	r := jlexer.Lexer{Data: data}
+	easyjsonE4425964DecodeBnnInternalPkgWebsocket4(&r, v)
+	return r.Error()
+}
+
+// UnmarshalEasyJSON supports easyjson.Unmarshaler interface
+func (v *emptyPayload) UnmarshalEasyJSON(l *jlexer.Lexer) {
+	easyjsonE4425964DecodeBnnInternalPkgWebsocket4(l, v)
+}
+func easyjsonE4425964DecodeBnnInternalPkgWebsocket5(in *jlexer.Lexer, out *Selection) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -890,7 +944,7 @@ func easyjsonE4425964DecodeBnnInternalPkgWebsocket4(in *jlexer.Lexer, out *Selec
 		in.Consumed()
 	}
 }
-func easyjsonE4425964EncodeBnnInternalPkgWebsocket4(out *jwriter.Writer, in Selection) {
+func easyjsonE4425964EncodeBnnInternalPkgWebsocket5(out *jwriter.Writer, in Selection) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -910,27 +964,27 @@ func easyjsonE4425964EncodeBnnInternalPkgWebsocket4(out *jwriter.Writer, in Sele
 // MarshalJSON supports json.Marshaler interface
 func (v Selection) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjsonE4425964EncodeBnnInternalPkgWebsocket4(&w, v)
+	easyjsonE4425964EncodeBnnInternalPkgWebsocket5(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v Selection) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjsonE4425964EncodeBnnInternalPkgWebsocket4(w, v)
+	easyjsonE4425964EncodeBnnInternalPkgWebsocket5(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *Selection) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjsonE4425964DecodeBnnInternalPkgWebsocket4(&r, v)
+	easyjsonE4425964DecodeBnnInternalPkgWebsocket5(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *Selection) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjsonE4425964DecodeBnnInternalPkgWebsocket4(l, v)
+	easyjsonE4425964DecodeBnnInternalPkgWebsocket5(l, v)
 }
-func easyjsonE4425964DecodeBnnInternalPkgWebsocket5(in *jlexer.Lexer, out *PresencePayload) {
+func easyjsonE4425964DecodeBnnInternalPkgWebsocket6(in *jlexer.Lexer, out *PresencePayload) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -989,7 +1043,7 @@ func easyjsonE4425964DecodeBnnInternalPkgWebsocket5(in *jlexer.Lexer, out *Prese
 		in.Consumed()
 	}
 }
-func easyjsonE4425964EncodeBnnInternalPkgWebsocket5(out *jwriter.Writer, in PresencePayload) {
+func easyjsonE4425964EncodeBnnInternalPkgWebsocket6(out *jwriter.Writer, in PresencePayload) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -1020,27 +1074,27 @@ func easyjsonE4425964EncodeBnnInternalPkgWebsocket5(out *jwriter.Writer, in Pres
 // MarshalJSON supports json.Marshaler interface
 func (v PresencePayload) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjsonE4425964EncodeBnnInternalPkgWebsocket5(&w, v)
+	easyjsonE4425964EncodeBnnInternalPkgWebsocket6(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v PresencePayload) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjsonE4425964EncodeBnnInternalPkgWebsocket5(w, v)
+	easyjsonE4425964EncodeBnnInternalPkgWebsocket6(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *PresencePayload) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjsonE4425964DecodeBnnInternalPkgWebsocket5(&r, v)
+	easyjsonE4425964DecodeBnnInternalPkgWebsocket6(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *PresencePayload) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjsonE4425964DecodeBnnInternalPkgWebsocket5(l, v)
+	easyjsonE4425964DecodeBnnInternalPkgWebsocket6(l, v)
 }
-func easyjsonE4425964DecodeBnnInternalPkgWebsocket6(in *jlexer.Lexer, out *Participant) {
+func easyjsonE4425964DecodeBnnInternalPkgWebsocket7(in *jlexer.Lexer, out *Participant) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -1126,7 +1180,7 @@ func easyjsonE4425964DecodeBnnInternalPkgWebsocket6(in *jlexer.Lexer, out *Parti
 		in.Consumed()
 	}
 }
-func easyjsonE4425964EncodeBnnInternalPkgWebsocket6(out *jwriter.Writer, in Participant) {
+func easyjsonE4425964EncodeBnnInternalPkgWebsocket7(out *jwriter.Writer, in Participant) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -1181,27 +1235,27 @@ func easyjsonE4425964EncodeBnnInternalPkgWebsocket6(out *jwriter.Writer, in Part
 // MarshalJSON supports json.Marshaler interface
 func (v Participant) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjsonE4425964EncodeBnnInternalPkgWebsocket6(&w, v)
+	easyjsonE4425964EncodeBnnInternalPkgWebsocket7(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v Participant) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjsonE4425964EncodeBnnInternalPkgWebsocket6(w, v)
+	easyjsonE4425964EncodeBnnInternalPkgWebsocket7(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *Participant) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjsonE4425964DecodeBnnInternalPkgWebsocket6(&r, v)
+	easyjsonE4425964DecodeBnnInternalPkgWebsocket7(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *Participant) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjsonE4425964DecodeBnnInternalPkgWebsocket6(l, v)
+	easyjsonE4425964DecodeBnnInternalPkgWebsocket7(l, v)
 }
-func easyjsonE4425964DecodeBnnInternalPkgWebsocket7(in *jlexer.Lexer, out *Message) {
+func easyjsonE4425964DecodeBnnInternalPkgWebsocket8(in *jlexer.Lexer, out *Message) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -1279,7 +1333,7 @@ func easyjsonE4425964DecodeBnnInternalPkgWebsocket7(in *jlexer.Lexer, out *Messa
 		in.Consumed()
 	}
 }
-func easyjsonE4425964EncodeBnnInternalPkgWebsocket7(out *jwriter.Writer, in Message) {
+func easyjsonE4425964EncodeBnnInternalPkgWebsocket8(out *jwriter.Writer, in Message) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -1314,27 +1368,27 @@ func easyjsonE4425964EncodeBnnInternalPkgWebsocket7(out *jwriter.Writer, in Mess
 // MarshalJSON supports json.Marshaler interface
 func (v Message) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjsonE4425964EncodeBnnInternalPkgWebsocket7(&w, v)
+	easyjsonE4425964EncodeBnnInternalPkgWebsocket8(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v Message) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjsonE4425964EncodeBnnInternalPkgWebsocket7(w, v)
+	easyjsonE4425964EncodeBnnInternalPkgWebsocket8(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *Message) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjsonE4425964DecodeBnnInternalPkgWebsocket7(&r, v)
+	easyjsonE4425964DecodeBnnInternalPkgWebsocket8(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *Message) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjsonE4425964DecodeBnnInternalPkgWebsocket7(l, v)
+	easyjsonE4425964DecodeBnnInternalPkgWebsocket8(l, v)
 }
-func easyjsonE4425964DecodeBnnInternalPkgWebsocket8(in *jlexer.Lexer, out *CursorPosition) {
+func easyjsonE4425964DecodeBnnInternalPkgWebsocket9(in *jlexer.Lexer, out *CursorPosition) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -1372,7 +1426,7 @@ func easyjsonE4425964DecodeBnnInternalPkgWebsocket8(in *jlexer.Lexer, out *Curso
 		in.Consumed()
 	}
 }
-func easyjsonE4425964EncodeBnnInternalPkgWebsocket8(out *jwriter.Writer, in CursorPosition) {
+func easyjsonE4425964EncodeBnnInternalPkgWebsocket9(out *jwriter.Writer, in CursorPosition) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -1392,27 +1446,27 @@ func easyjsonE4425964EncodeBnnInternalPkgWebsocket8(out *jwriter.Writer, in Curs
 // MarshalJSON supports json.Marshaler interface
 func (v CursorPosition) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjsonE4425964EncodeBnnInternalPkgWebsocket8(&w, v)
+	easyjsonE4425964EncodeBnnInternalPkgWebsocket9(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v CursorPosition) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjsonE4425964EncodeBnnInternalPkgWebsocket8(w, v)
+	easyjsonE4425964EncodeBnnInternalPkgWebsocket9(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *CursorPosition) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjsonE4425964DecodeBnnInternalPkgWebsocket8(&r, v)
+	easyjsonE4425964DecodeBnnInternalPkgWebsocket9(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *CursorPosition) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjsonE4425964DecodeBnnInternalPkgWebsocket8(l, v)
+	easyjsonE4425964DecodeBnnInternalPkgWebsocket9(l, v)
 }
-func easyjsonE4425964DecodeBnnInternalPkgWebsocket9(in *jlexer.Lexer, out *CursorPayload) {
+func easyjsonE4425964DecodeBnnInternalPkgWebsocket10(in *jlexer.Lexer, out *CursorPayload) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -1518,7 +1572,7 @@ func easyjsonE4425964DecodeBnnInternalPkgWebsocket9(in *jlexer.Lexer, out *Curso
 		in.Consumed()
 	}
 }
-func easyjsonE4425964EncodeBnnInternalPkgWebsocket9(out *jwriter.Writer, in CursorPayload) {
+func easyjsonE4425964EncodeBnnInternalPkgWebsocket10(out *jwriter.Writer, in CursorPayload) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -1568,27 +1622,27 @@ func easyjsonE4425964EncodeBnnInternalPkgWebsocket9(out *jwriter.Writer, in Curs
 // MarshalJSON supports json.Marshaler interface
 func (v CursorPayload) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjsonE4425964EncodeBnnInternalPkgWebsocket9(&w, v)
+	easyjsonE4425964EncodeBnnInternalPkgWebsocket10(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v CursorPayload) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjsonE4425964EncodeBnnInternalPkgWebsocket9(w, v)
+	easyjsonE4425964EncodeBnnInternalPkgWebsocket10(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *CursorPayload) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjsonE4425964DecodeBnnInternalPkgWebsocket9(&r, v)
+	easyjsonE4425964DecodeBnnInternalPkgWebsocket10(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *CursorPayload) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjsonE4425964DecodeBnnInternalPkgWebsocket9(l, v)
+	easyjsonE4425964DecodeBnnInternalPkgWebsocket10(l, v)
 }
-func easyjsonE4425964DecodeBnnInternalPkgWebsocket10(in *jlexer.Lexer, out *BlockUpdatePayload) {
+func easyjsonE4425964DecodeBnnInternalPkgWebsocket11(in *jlexer.Lexer, out *BlockUpdatePayload) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -1628,7 +1682,7 @@ func easyjsonE4425964DecodeBnnInternalPkgWebsocket10(in *jlexer.Lexer, out *Bloc
 		in.Consumed()
 	}
 }
-func easyjsonE4425964EncodeBnnInternalPkgWebsocket10(out *jwriter.Writer, in BlockUpdatePayload) {
+func easyjsonE4425964EncodeBnnInternalPkgWebsocket11(out *jwriter.Writer, in BlockUpdatePayload) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -1648,27 +1702,27 @@ func easyjsonE4425964EncodeBnnInternalPkgWebsocket10(out *jwriter.Writer, in Blo
 // MarshalJSON supports json.Marshaler interface
 func (v BlockUpdatePayload) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjsonE4425964EncodeBnnInternalPkgWebsocket10(&w, v)
+	easyjsonE4425964EncodeBnnInternalPkgWebsocket11(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v BlockUpdatePayload) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjsonE4425964EncodeBnnInternalPkgWebsocket10(w, v)
+	easyjsonE4425964EncodeBnnInternalPkgWebsocket11(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *BlockUpdatePayload) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjsonE4425964DecodeBnnInternalPkgWebsocket10(&r, v)
+	easyjsonE4425964DecodeBnnInternalPkgWebsocket11(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *BlockUpdatePayload) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjsonE4425964DecodeBnnInternalPkgWebsocket10(l, v)
+	easyjsonE4425964DecodeBnnInternalPkgWebsocket11(l, v)
 }
-func easyjsonE4425964DecodeBnnInternalPkgWebsocket11(in *jlexer.Lexer, out *AccessChangedPayload) {
+func easyjsonE4425964DecodeBnnInternalPkgWebsocket12(in *jlexer.Lexer, out *AccessChangedPayload) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -1698,7 +1752,7 @@ func easyjsonE4425964DecodeBnnInternalPkgWebsocket11(in *jlexer.Lexer, out *Acce
 		in.Consumed()
 	}
 }
-func easyjsonE4425964EncodeBnnInternalPkgWebsocket11(out *jwriter.Writer, in AccessChangedPayload) {
+func easyjsonE4425964EncodeBnnInternalPkgWebsocket12(out *jwriter.Writer, in AccessChangedPayload) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -1713,23 +1767,23 @@ func easyjsonE4425964EncodeBnnInternalPkgWebsocket11(out *jwriter.Writer, in Acc
 // MarshalJSON supports json.Marshaler interface
 func (v AccessChangedPayload) MarshalJSON() ([]byte, error) {
 	w := jwriter.Writer{}
-	easyjsonE4425964EncodeBnnInternalPkgWebsocket11(&w, v)
+	easyjsonE4425964EncodeBnnInternalPkgWebsocket12(&w, v)
 	return w.Buffer.BuildBytes(), w.Error
 }
 
 // MarshalEasyJSON supports easyjson.Marshaler interface
 func (v AccessChangedPayload) MarshalEasyJSON(w *jwriter.Writer) {
-	easyjsonE4425964EncodeBnnInternalPkgWebsocket11(w, v)
+	easyjsonE4425964EncodeBnnInternalPkgWebsocket12(w, v)
 }
 
 // UnmarshalJSON supports json.Unmarshaler interface
 func (v *AccessChangedPayload) UnmarshalJSON(data []byte) error {
 	r := jlexer.Lexer{Data: data}
-	easyjsonE4425964DecodeBnnInternalPkgWebsocket11(&r, v)
+	easyjsonE4425964DecodeBnnInternalPkgWebsocket12(&r, v)
 	return r.Error()
 }
 
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *AccessChangedPayload) UnmarshalEasyJSON(l *jlexer.Lexer) {
-	easyjsonE4425964DecodeBnnInternalPkgWebsocket11(l, v)
+	easyjsonE4425964DecodeBnnInternalPkgWebsocket12(l, v)
 }

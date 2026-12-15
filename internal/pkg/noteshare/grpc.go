@@ -24,8 +24,8 @@ import (
 
 const (
 	tokenBytes    = 32
-	maxSharedFile = 10 << 20 // Тот же лимит, что при загрузке вложения.
-	maxSharedNote = 16 << 20 // С запасом до лимита gRPC в 20 МиБ.
+	maxSharedFile = 10 << 20
+	maxSharedNote = 16 << 20
 )
 
 type Server struct {

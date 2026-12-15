@@ -9,6 +9,7 @@ import (
 	"bnn/internal/models"
 	"bnn/internal/pkg/notes"
 
+	"github.com/mailru/easyjson"
 	uuid "github.com/satori/go.uuid"
 )
 
@@ -33,6 +34,8 @@ type Message struct {
 	ConnectionID *uuid.UUID      `json:"connection_id,omitempty"`
 	Payload      json.RawMessage `json:"payload,omitempty"`
 }
+
+type emptyPayload struct{}
 
 type AccessChangedPayload struct {
 	Role string `json:"role"`
@@ -110,12 +113,12 @@ type noteSnapshotPayload struct {
 	UpdatedAt    time.Time               `json:"updated_at"`
 }
 
-func marshalEvent(kind string, noteID uuid.UUID, userID, connectionID *uuid.UUID, payload any) ([]byte, error) {
-	data, err := json.Marshal(payload)
+func marshalEvent(kind string, noteID uuid.UUID, userID, connectionID *uuid.UUID, payload easyjson.Marshaler) ([]byte, error) {
+	data, err := easyjson.Marshal(payload)
 	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(Message{Type: kind, NoteID: noteID, UserID: userID, ConnectionID: connectionID, Payload: data})
+	return easyjson.Marshal(Message{Type: kind, NoteID: noteID, UserID: userID, ConnectionID: connectionID, Payload: data})
 }
 
 func marshalNoteMessage(kind string, note models.Note) ([]byte, error) {

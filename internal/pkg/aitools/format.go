@@ -168,7 +168,6 @@ func parseBlock(block models.Block) (blockContent, bool) {
 		}
 		content.Text = text
 	case "code":
-		// Preserve the original source.
 	default:
 		content.Text = richtext.ToMarkdown(content.Text)
 	}

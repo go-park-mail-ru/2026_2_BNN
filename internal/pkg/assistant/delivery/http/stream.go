@@ -1,7 +1,6 @@
 package delivery
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -10,8 +9,10 @@ import (
 	"bnn/internal/models"
 	"bnn/internal/pkg/assistant/delivery/http/api"
 	"bnn/internal/pkg/utils/ctxutil"
+	"bnn/internal/pkg/utils/httpjson"
 
 	"github.com/gorilla/mux"
+	"github.com/mailru/easyjson"
 	"github.com/samber/lo"
 	uuid "github.com/satori/go.uuid"
 )
@@ -42,6 +43,8 @@ var streamErrors = []streamError{
 	{models.ErrAITimeout, http.StatusGatewayTimeout, api.Timeout, "Ответ занял слишком много времени"},
 }
 
+var doneEvent = easyjson.RawMessage("{}")
+
 var internalStreamError = streamError{status: http.StatusInternalServerError, code: api.Internal, message: "Что-то пошло не так"}
 
 type sse struct {
@@ -68,8 +71,8 @@ func (s *sse) Confirm(calls []models.AIToolCall) error {
 	})})
 }
 
-func (s *sse) event(name string, data any) error {
-	payload, err := json.Marshal(data)
+func (s *sse) event(name string, data easyjson.Marshaler) error {
+	payload, err := easyjson.Marshal(data)
 	if err != nil {
 		return err
 	}
@@ -92,7 +95,7 @@ func (s *sse) event(name string, data any) error {
 
 func (s *sse) finish(r *http.Request, err error) {
 	if err == nil {
-		_ = s.event("done", struct{}{})
+		_ = s.event("done", &doneEvent)
 		return
 	}
 	if r.Context().Err() != nil {
@@ -112,9 +115,7 @@ func (s *sse) finish(r *http.Request, err error) {
 		return
 	}
 
-	s.w.Header().Set("Content-Type", "application/json")
-	s.w.WriteHeader(known.status)
-	_ = json.NewEncoder(s.w).Encode(body)
+	httpjson.Write(s.w, r, known.status, body)
 }
 
 func (h *Handler) SendAIMessage(w http.ResponseWriter, r *http.Request) {
@@ -124,7 +125,7 @@ func (h *Handler) SendAIMessage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var body api.AISendMessageRequest
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+	if err := easyjson.UnmarshalFromReader(r.Body, &body); err != nil {
 		newSSE(w).finish(r, fmt.Errorf("%w: %w", errBadRequest, err))
 		return
 	}
@@ -145,7 +146,7 @@ func (h *Handler) ConfirmAITools(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var body api.AIConfirmRequest
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+	if err := easyjson.UnmarshalFromReader(r.Body, &body); err != nil {
 		newSSE(w).finish(r, fmt.Errorf("%w: %w", errBadRequest, err))
 		return
 	}

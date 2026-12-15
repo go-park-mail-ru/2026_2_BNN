@@ -2,15 +2,14 @@ package noteshare
 
 import (
 	_ "embed"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
 	"strings"
-	"time"
 
 	"bnn/internal/pkg/noteshare/gen"
 	"bnn/internal/pkg/utils/ctxutil"
+	"bnn/internal/pkg/utils/httpjson"
 
 	"github.com/gorilla/mux"
 	"google.golang.org/grpc/codes"
@@ -78,11 +77,6 @@ func shareAsset(contentType string, data []byte) http.HandlerFunc {
 	}
 }
 
-type shareLinkJSON struct {
-	URL       string    `json:"url,omitempty"`
-	ExpiresAt time.Time `json:"expires_at"`
-}
-
 func (h *HTTP) manage(w http.ResponseWriter, r *http.Request) {
 	setShareHeaders(w)
 	userID, ok := ctxutil.GetUserID(r.Context())
@@ -127,10 +121,7 @@ func (h *HTTP) manage(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(struct {
-		Share *shareLinkJSON `json:"share"`
-	}{Share: result})
+	httpjson.Write(w, r, http.StatusOK, &shareResponse{Share: result})
 }
 
 func requestShareToken(r *http.Request) string {

@@ -16,7 +16,6 @@ import (
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 )
 
@@ -30,6 +29,7 @@ func NewServer(
 		grpc.MaxRecvMsgSize(maxMessageSize),
 		grpc.MaxSendMsgSize(maxMessageSize),
 		grpc.ChainUnaryInterceptor(
+			requestIDInterceptor,
 			loggingInterceptor,
 			metricsInterceptor(grpcMetrics),
 			recoveryInterceptor,
@@ -40,16 +40,6 @@ func NewServer(
 	options = append(options, extraOptions...)
 
 	return grpc.NewServer(options...)
-}
-
-func NewClient(addr string) (*grpc.ClientConn, error) {
-	return grpc.NewClient(addr,
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
-		grpc.WithDefaultCallOptions(
-			grpc.MaxCallRecvMsgSize(maxMessageSize),
-			grpc.MaxCallSendMsgSize(maxMessageSize),
-		),
-	)
 }
 
 func Serve(server *grpc.Server, addr string) error {
@@ -143,7 +133,7 @@ func metricsInterceptor(m metrics.GRPC) grpc.UnaryServerInterceptor {
 
 func streamInterceptor(m metrics.GRPC) grpc.StreamServerInterceptor {
 	return func(srv any, stream grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) (err error) {
-		ctx := stream.Context()
+		ctx := incomingRequestID(stream.Context())
 		start := time.Now()
 
 		defer func() {
@@ -164,6 +154,6 @@ func streamInterceptor(m metrics.GRPC) grpc.StreamServerInterceptor {
 			slog.InfoContext(ctx, "gRPC stream handled", "method", info.FullMethod, "code", code.String(), "duration", duration)
 		}()
 
-		return handler(srv, stream)
+		return handler(srv, requestIDStream{ServerStream: stream, ctx: ctx})
 	}
 }

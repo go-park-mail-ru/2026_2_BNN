@@ -385,30 +385,6 @@ func (h *Handler) GetNoteUpdatedAt(ctx context.Context, req *gen.GetNoteUpdatedA
 	}, nil
 }
 
-func (h *Handler) SetChecklistItem(ctx context.Context, in *gen.SetChecklistItemRequest) (*emptypb.Empty, error) {
-	userID, err := grpcconv.ParseUUID(in.GetUserId())
-	if err != nil {
-		return nil, grpcerr.ToStatus(err)
-	}
-
-	noteID, err := grpcconv.ParseUUID(in.GetNoteId())
-	if err != nil {
-		return nil, grpcerr.ToStatus(err)
-	}
-
-	blockID, err := grpcconv.ParseUUID(in.GetBlockId())
-	if err != nil {
-		return nil, grpcerr.ToStatus(err)
-	}
-
-	if err := h.uc.SetChecklistItem(ctx, userID, noteID, blockID, in.GetChecked()); err != nil {
-		return nil, grpcerr.ToStatus(err)
-	}
-
-	h.publishNoteChange(noteID)
-	return &emptypb.Empty{}, nil
-}
-
 func (h *Handler) publishNoteChange(noteID uuid.UUID) {
 	h.publishChange(&gen.NoteChange{NoteId: noteID.String()})
 }

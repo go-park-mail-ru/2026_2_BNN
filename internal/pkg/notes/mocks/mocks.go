@@ -456,20 +456,6 @@ func (mr *MockUsecaseMockRecorder) SearchNotes(ctx, userID, query, limit any) *g
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SearchNotes", reflect.TypeOf((*MockUsecase)(nil).SearchNotes), ctx, userID, query, limit)
 }
 
-// SetChecklistItem mocks base method.
-func (m *MockUsecase) SetChecklistItem(ctx context.Context, userID, noteID, blockID uuid.UUID, checked bool) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "SetChecklistItem", ctx, userID, noteID, blockID, checked)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// SetChecklistItem indicates an expected call of SetChecklistItem.
-func (mr *MockUsecaseMockRecorder) SetChecklistItem(ctx, userID, noteID, blockID, checked any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetChecklistItem", reflect.TypeOf((*MockUsecase)(nil).SetChecklistItem), ctx, userID, noteID, blockID, checked)
-}
-
 // SetHeaderPreset mocks base method.
 func (m *MockUsecase) SetHeaderPreset(ctx context.Context, userID, noteID uuid.UUID, presetID, color string) (models.Note, error) {
 	m.ctrl.T.Helper()
@@ -980,18 +966,18 @@ func (mr *MockRepoMockRecorder) RevokeInvite(ctx, userID, noteID any) *gomock.Ca
 }
 
 // RotateInvite mocks base method.
-func (m *MockRepo) RotateInvite(ctx context.Context, userID, noteID, inviteID uuid.UUID) (models.NoteInvite, error) {
+func (m *MockRepo) RotateInvite(ctx context.Context, userID, noteID, inviteID uuid.UUID, ttl time.Duration) (models.NoteInvite, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RotateInvite", ctx, userID, noteID, inviteID)
+	ret := m.ctrl.Call(m, "RotateInvite", ctx, userID, noteID, inviteID, ttl)
 	ret0, _ := ret[0].(models.NoteInvite)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // RotateInvite indicates an expected call of RotateInvite.
-func (mr *MockRepoMockRecorder) RotateInvite(ctx, userID, noteID, inviteID any) *gomock.Call {
+func (mr *MockRepoMockRecorder) RotateInvite(ctx, userID, noteID, inviteID, ttl any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RotateInvite", reflect.TypeOf((*MockRepo)(nil).RotateInvite), ctx, userID, noteID, inviteID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RotateInvite", reflect.TypeOf((*MockRepo)(nil).RotateInvite), ctx, userID, noteID, inviteID, ttl)
 }
 
 // SearchNotes mocks base method.
@@ -1007,20 +993,6 @@ func (m *MockRepo) SearchNotes(ctx context.Context, userID uuid.UUID, query stri
 func (mr *MockRepoMockRecorder) SearchNotes(ctx, userID, query, limit any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SearchNotes", reflect.TypeOf((*MockRepo)(nil).SearchNotes), ctx, userID, query, limit)
-}
-
-// UpdateBlock mocks base method.
-func (m *MockRepo) UpdateBlock(ctx context.Context, noteID uuid.UUID, block models.Block, userID uuid.UUID) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "UpdateBlock", ctx, noteID, block, userID)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// UpdateBlock indicates an expected call of UpdateBlock.
-func (mr *MockRepoMockRecorder) UpdateBlock(ctx, noteID, block, userID any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateBlock", reflect.TypeOf((*MockRepo)(nil).UpdateBlock), ctx, noteID, block, userID)
 }
 
 // UpdateHeader mocks base method.

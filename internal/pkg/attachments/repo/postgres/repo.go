@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
+	"time"
 
 	"bnn/internal/models"
 	"bnn/internal/pkg/database"
@@ -27,11 +28,17 @@ var deleteAttachmentQuery string
 var readBlockNoteIDQuery string
 
 type Repo struct {
-	db database.DB
+	db          database.DB
+	mergeWindow time.Duration
 }
 
 func NewRepo(db database.DB) *Repo {
-	return &Repo{db: db}
+	return &Repo{db: db, mergeWindow: database.DefaultMergeWindow}
+}
+
+func (r *Repo) WithMergeWindow(window time.Duration) *Repo {
+	r.mergeWindow = window
+	return r
 }
 
 func (r *Repo) CreateAttachment(ctx context.Context, attachment models.Attachment, userID uuid.UUID) error {
@@ -55,7 +62,7 @@ func (r *Repo) CreateAttachment(ctx context.Context, attachment models.Attachmen
 		}
 		return fmt.Errorf("create attachment: %w", err)
 	}
-	if err := database.RecordNoteEdit(ctx, tx, noteID, userID); err != nil {
+	if err := database.RecordNoteEdit(ctx, tx, noteID, userID, r.mergeWindow); err != nil {
 		return err
 	}
 
@@ -106,7 +113,7 @@ func (r *Repo) DeleteAttachment(ctx context.Context, id uuid.UUID, userID uuid.U
 	if tag.RowsAffected() == 0 {
 		return models.ErrAttachmentNotFound
 	}
-	if err := database.RecordNoteEdit(ctx, tx, noteID, userID); err != nil {
+	if err := database.RecordNoteEdit(ctx, tx, noteID, userID, r.mergeWindow); err != nil {
 		return err
 	}
 

@@ -9,8 +9,6 @@ import (
 	"bnn/internal/pkg/notes/delivery/http/api"
 	"bnn/internal/pkg/utils/ctxutil"
 	"bnn/internal/pkg/utils/upload"
-
-	uuid "github.com/satori/go.uuid"
 )
 
 const (
@@ -32,7 +30,7 @@ func (h *Handler) UpdateHeader(ctx context.Context, req api.UpdateHeaderRequestO
 		return api.UpdateHeader400Response{}, nil
 	}
 
-	note, err := h.uc.UpdateHeader(ctx, userID, uuid.UUID(req.Id), data, http.DetectContentType(data))
+	note, err := h.uc.UpdateHeader(ctx, userID, req.Id, data, http.DetectContentType(data))
 	if errors.Is(err, models.ErrUnsupportedFileType) {
 		return api.UpdateHeader415Response{}, nil
 	}
@@ -57,7 +55,7 @@ func (h *Handler) SetHeaderPreset(ctx context.Context, req api.SetHeaderPresetRe
 		return api.SetHeaderPreset400Response{}, nil
 	}
 
-	note, err := h.uc.SetHeaderPreset(ctx, userID, uuid.UUID(req.Id), string(req.Body.PresetId), req.Body.Color)
+	note, err := h.uc.SetHeaderPreset(ctx, userID, req.Id, string(req.Body.PresetId), req.Body.Color)
 	if errors.Is(err, models.ErrValidation) {
 		return api.SetHeaderPreset400Response{}, nil
 	}
@@ -79,7 +77,7 @@ func (h *Handler) DeleteHeader(ctx context.Context, req api.DeleteHeaderRequestO
 		return api.DeleteHeader401Response{}, nil
 	}
 
-	note, err := h.uc.DeleteHeader(ctx, userID, uuid.UUID(req.Id))
+	note, err := h.uc.DeleteHeader(ctx, userID, req.Id)
 	if errors.Is(err, models.ErrForbidden) {
 		return api.DeleteHeader403Response{}, nil
 	}

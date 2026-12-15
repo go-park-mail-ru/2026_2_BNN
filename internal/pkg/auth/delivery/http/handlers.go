@@ -16,8 +16,6 @@ import (
 
 	"github.com/samber/lo"
 	uuid "github.com/satori/go.uuid"
-
-	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 const (
@@ -191,7 +189,7 @@ func toGetCurrentUserResponse(u models.User) api.GetCurrentUser200JSONResponse {
 
 func toAPIUser(u models.User) api.User {
 	return api.User{
-		Id:            openapi_types.UUID(u.ID),
+		Id:            u.ID,
 		Login:         u.Login,
 		Avatar:        u.Avatar,
 		Is2faEnabled:  u.Is2FAEnabled,

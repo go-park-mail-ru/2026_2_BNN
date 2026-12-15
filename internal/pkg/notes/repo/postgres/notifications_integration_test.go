@@ -73,7 +73,7 @@ func TestNotificationsPersistGroupAndRespectAccess(t *testing.T) {
 	require.NoError(t, err)
 	_, err = tx.Exec(h.ctx, "UPDATE notes SET title='rolled back' WHERE id=$1", h.noteID)
 	require.NoError(t, err)
-	require.NoError(t, database.RecordNoteEdit(h.ctx, tx, h.noteID, h.editor))
+	require.NoError(t, database.RecordNoteEdit(h.ctx, tx, h.noteID, h.editor, database.DefaultMergeWindow))
 	require.NoError(t, tx.Rollback(h.ctx))
 	require.Equal(t, before, page(h.owner, ""))
 

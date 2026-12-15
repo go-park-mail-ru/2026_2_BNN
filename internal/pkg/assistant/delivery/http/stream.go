@@ -131,7 +131,7 @@ func (h *Handler) SendAIMessage(w http.ResponseWriter, r *http.Request) {
 
 	noteID := uuid.Nil
 	if body.NoteId != nil {
-		noteID = uuid.UUID(*body.NoteId)
+		noteID = *body.NoteId
 	}
 
 	stream := newSSE(w)

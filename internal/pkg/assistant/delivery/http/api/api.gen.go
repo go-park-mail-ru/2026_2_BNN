@@ -12,7 +12,7 @@ import (
 
 	"github.com/gorilla/mux"
 	"github.com/oapi-codegen/runtime"
-	openapi_types "github.com/oapi-codegen/runtime/types"
+	uuid "github.com/satori/go.uuid"
 )
 
 // ServerInterface represents all server handlers.
@@ -25,16 +25,16 @@ type ServerInterface interface {
 	CreateAIChat(w http.ResponseWriter, r *http.Request)
 	// DeleteAIChat Удалить чат вместе с сообщениями
 	// (DELETE /ai/chats/{chat_id})
-	DeleteAIChat(w http.ResponseWriter, r *http.Request, chatId openapi_types.UUID)
+	DeleteAIChat(w http.ResponseWriter, r *http.Request, chatId uuid.UUID)
 	// RenameAIChat Переименовать чат
 	// (PATCH /ai/chats/{chat_id})
-	RenameAIChat(w http.ResponseWriter, r *http.Request, chatId openapi_types.UUID)
+	RenameAIChat(w http.ResponseWriter, r *http.Request, chatId uuid.UUID)
 	// SetAIChatFullAccess Включить или выключить полный доступ в чате
 	// (PUT /ai/chats/{chat_id}/full-access)
-	SetAIChatFullAccess(w http.ResponseWriter, r *http.Request, chatId openapi_types.UUID)
+	SetAIChatFullAccess(w http.ResponseWriter, r *http.Request, chatId uuid.UUID)
 	// ListAIMessages История сообщений чата по порядку
 	// (GET /ai/chats/{chat_id}/messages)
-	ListAIMessages(w http.ResponseWriter, r *http.Request, chatId openapi_types.UUID)
+	ListAIMessages(w http.ResponseWriter, r *http.Request, chatId uuid.UUID)
 	// ListAIConnections Мои подключённые провайдеры
 	// (GET /ai/connections)
 	ListAIConnections(w http.ResponseWriter, r *http.Request)
@@ -93,7 +93,7 @@ func (siw *ServerInterfaceWrapper) DeleteAIChat(w http.ResponseWriter, r *http.R
 	_ = err
 
 	// ------------- Path parameter "chat_id" -------------
-	var chatId openapi_types.UUID
+	var chatId uuid.UUID
 
 	err = runtime.BindStyledParameterWithOptions("simple", "chat_id", mux.Vars(r)["chat_id"], &chatId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
 	if err != nil {
@@ -119,7 +119,7 @@ func (siw *ServerInterfaceWrapper) RenameAIChat(w http.ResponseWriter, r *http.R
 	_ = err
 
 	// ------------- Path parameter "chat_id" -------------
-	var chatId openapi_types.UUID
+	var chatId uuid.UUID
 
 	err = runtime.BindStyledParameterWithOptions("simple", "chat_id", mux.Vars(r)["chat_id"], &chatId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
 	if err != nil {
@@ -145,7 +145,7 @@ func (siw *ServerInterfaceWrapper) SetAIChatFullAccess(w http.ResponseWriter, r 
 	_ = err
 
 	// ------------- Path parameter "chat_id" -------------
-	var chatId openapi_types.UUID
+	var chatId uuid.UUID
 
 	err = runtime.BindStyledParameterWithOptions("simple", "chat_id", mux.Vars(r)["chat_id"], &chatId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
 	if err != nil {
@@ -171,7 +171,7 @@ func (siw *ServerInterfaceWrapper) ListAIMessages(w http.ResponseWriter, r *http
 	_ = err
 
 	// ------------- Path parameter "chat_id" -------------
-	var chatId openapi_types.UUID
+	var chatId uuid.UUID
 
 	err = runtime.BindStyledParameterWithOptions("simple", "chat_id", mux.Vars(r)["chat_id"], &chatId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
 	if err != nil {
@@ -482,7 +482,7 @@ func (response CreateAIChat422Response) VisitCreateAIChatResponse(w http.Respons
 }
 
 type DeleteAIChatRequestObject struct {
-	ChatId openapi_types.UUID `json:"chat_id"`
+	ChatId uuid.UUID `json:"chat_id"`
 }
 
 type DeleteAIChatResponseObject interface {
@@ -514,7 +514,7 @@ func (response DeleteAIChat404Response) VisitDeleteAIChatResponse(w http.Respons
 }
 
 type RenameAIChatRequestObject struct {
-	ChatId openapi_types.UUID `json:"chat_id"`
+	ChatId uuid.UUID `json:"chat_id"`
 	Body   *RenameAIChatJSONRequestBody
 }
 
@@ -561,7 +561,7 @@ func (response RenameAIChat404Response) VisitRenameAIChatResponse(w http.Respons
 }
 
 type SetAIChatFullAccessRequestObject struct {
-	ChatId openapi_types.UUID `json:"chat_id"`
+	ChatId uuid.UUID `json:"chat_id"`
 	Body   *SetAIChatFullAccessJSONRequestBody
 }
 
@@ -608,7 +608,7 @@ func (response SetAIChatFullAccess404Response) VisitSetAIChatFullAccessResponse(
 }
 
 type ListAIMessagesRequestObject struct {
-	ChatId openapi_types.UUID `json:"chat_id"`
+	ChatId uuid.UUID `json:"chat_id"`
 }
 
 type ListAIMessagesResponseObject interface {
@@ -927,7 +927,7 @@ func (sh *strictHandler) CreateAIChat(w http.ResponseWriter, r *http.Request) {
 }
 
 // DeleteAIChat operation middleware
-func (sh *strictHandler) DeleteAIChat(w http.ResponseWriter, r *http.Request, chatId openapi_types.UUID) {
+func (sh *strictHandler) DeleteAIChat(w http.ResponseWriter, r *http.Request, chatId uuid.UUID) {
 	var request DeleteAIChatRequestObject
 
 	request.ChatId = chatId
@@ -953,7 +953,7 @@ func (sh *strictHandler) DeleteAIChat(w http.ResponseWriter, r *http.Request, ch
 }
 
 // RenameAIChat operation middleware
-func (sh *strictHandler) RenameAIChat(w http.ResponseWriter, r *http.Request, chatId openapi_types.UUID) {
+func (sh *strictHandler) RenameAIChat(w http.ResponseWriter, r *http.Request, chatId uuid.UUID) {
 	var request RenameAIChatRequestObject
 
 	request.ChatId = chatId
@@ -986,7 +986,7 @@ func (sh *strictHandler) RenameAIChat(w http.ResponseWriter, r *http.Request, ch
 }
 
 // SetAIChatFullAccess operation middleware
-func (sh *strictHandler) SetAIChatFullAccess(w http.ResponseWriter, r *http.Request, chatId openapi_types.UUID) {
+func (sh *strictHandler) SetAIChatFullAccess(w http.ResponseWriter, r *http.Request, chatId uuid.UUID) {
 	var request SetAIChatFullAccessRequestObject
 
 	request.ChatId = chatId
@@ -1019,7 +1019,7 @@ func (sh *strictHandler) SetAIChatFullAccess(w http.ResponseWriter, r *http.Requ
 }
 
 // ListAIMessages operation middleware
-func (sh *strictHandler) ListAIMessages(w http.ResponseWriter, r *http.Request, chatId openapi_types.UUID) {
+func (sh *strictHandler) ListAIMessages(w http.ResponseWriter, r *http.Request, chatId uuid.UUID) {
 	var request ListAIMessagesRequestObject
 
 	request.ChatId = chatId

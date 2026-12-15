@@ -233,7 +233,7 @@ func TestApplyOperations(t *testing.T) {
 	}
 }
 
-func TestCollaboratorsUpdatesAndChecklist(t *testing.T) {
+func TestCollaboratorsAndUpdates(t *testing.T) {
 	ctx := context.Background()
 	userID, noteID, blockID := uuid.NewV4(), uuid.NewV4(), uuid.NewV4()
 	updatedAt := time.Now().UTC().Truncate(time.Microsecond)
@@ -266,22 +266,4 @@ func TestCollaboratorsUpdatesAndChecklist(t *testing.T) {
 	assert.Equal(t, codes.Internal, status.Code(err))
 	_, err = h.GetNoteUpdates(ctx, &gen.GetNoteUpdatesRequest{NoteId: "bad"})
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
-
-	checklist := &gen.SetChecklistItemRequest{UserId: userID.String(), NoteId: noteID.String(), BlockId: blockID.String(), Checked: true}
-	uc.EXPECT().SetChecklistItem(gomock.Any(), userID, noteID, blockID, true).Return(nil)
-	_, err = h.SetChecklistItem(ctx, checklist)
-	require.NoError(t, err)
-
-	uc.EXPECT().SetChecklistItem(gomock.Any(), userID, noteID, blockID, true).Return(models.ErrBlockNotFound)
-	_, err = h.SetChecklistItem(ctx, checklist)
-	assert.Equal(t, codes.NotFound, status.Code(err))
-
-	for _, req := range []*gen.SetChecklistItemRequest{
-		{UserId: "bad"},
-		{UserId: userID.String(), NoteId: "bad"},
-		{UserId: userID.String(), NoteId: noteID.String(), BlockId: "bad"},
-	} {
-		_, err = h.SetChecklistItem(ctx, req)
-		assert.Equal(t, codes.InvalidArgument, status.Code(err))
-	}
 }

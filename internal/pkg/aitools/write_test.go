@@ -3,6 +3,7 @@ package aitools
 import (
 	"context"
 	"testing"
+	"time"
 
 	"bnn/internal/models"
 	"bnn/internal/pkg/notes"
@@ -137,13 +138,58 @@ func TestAddBlocksConflict(t *testing.T) {
 	_, isErr := callTool(t, tools, "add_blocks", args)
 	assert.False(t, isErr)
 	require.Len(t, requestIDs, 2)
-	assert.NotEqual(t, requestIDs[0], requestIDs[1])
+	assert.Equal(t, requestIDs[0], requestIDs[1])
 
 	uc.EXPECT().GetNote(gomock.Any(), userID, noteID).Return(models.Note{Version: 1, OrderVersion: 1}, nil).Times(2)
 	uc.EXPECT().ApplyOperations(gomock.Any(), userID, noteID, gomock.Any()).Return(models.NoteOperationResult{}, conflict).Times(2)
 	text, isErr := callTool(t, tools, "add_blocks", args)
 	assert.True(t, isErr)
 	assert.Equal(t, errConflict.Error(), text)
+}
+
+func TestAddBlocksRepeated(t *testing.T) {
+	tools, uc, userID := newTools(t)
+	noteID := uuid.NewV4()
+	args := map[string]any{"note_id": noteID.String(), "markdown": "молоко\n\nхлеб"}
+	reused := &models.NoteOperationConflict{Code: notes.ConflictRequestReused}
+
+	var first notes.ApplyOperationsRequest
+	uc.EXPECT().GetNote(gomock.Any(), userID, noteID).Return(models.Note{Version: 1, OrderVersion: 1}, nil)
+	uc.EXPECT().ApplyOperations(gomock.Any(), userID, noteID, gomock.Any()).DoAndReturn(
+		func(_ context.Context, _, _ uuid.UUID, req notes.ApplyOperationsRequest) (models.NoteOperationResult, error) {
+			first = req
+			return models.NoteOperationResult{}, nil
+		})
+	text, isErr := callTool(t, tools, "add_blocks", args)
+	assert.False(t, isErr)
+	assert.Equal(t, "Готово: добавлено блоков: 2", text)
+
+	uc.EXPECT().GetNote(gomock.Any(), userID, noteID).Return(models.Note{Version: 2, OrderVersion: 2}, nil)
+	uc.EXPECT().ApplyOperations(gomock.Any(), userID, noteID, gomock.Any()).DoAndReturn(
+		func(_ context.Context, _, _ uuid.UUID, req notes.ApplyOperationsRequest) (models.NoteOperationResult, error) {
+			assert.Equal(t, first.RequestID, req.RequestID)
+			require.Len(t, req.Operations, 2)
+			assert.Equal(t, first.Operations[0].BlockID, req.Operations[0].BlockID)
+			assert.Equal(t, first.Operations[1].BlockID, req.Operations[1].BlockID)
+			return models.NoteOperationResult{}, reused
+		})
+	text, isErr = callTool(t, tools, "add_blocks", args)
+	assert.False(t, isErr)
+	assert.Equal(t, alreadyAdded, text)
+}
+
+func TestAddBlocksRequestID(t *testing.T) {
+	userID, noteID := uuid.NewV4(), uuid.NewV4()
+	now := time.Date(2026, 12, 15, 10, 1, 0, 0, time.UTC)
+	args := addBlocksArgs{Markdown: "молоко"}
+
+	id := addBlocksRequestID(userID, noteID, args, now)
+	assert.Equal(t, id, addBlocksRequestID(userID, noteID, args, now.Add(5*time.Minute)))
+	assert.NotEqual(t, id, addBlocksRequestID(userID, noteID, args, now.Add(addBlockWindow)))
+	assert.NotEqual(t, id, addBlocksRequestID(userID, noteID, addBlocksArgs{Markdown: "хлеб"}, now))
+	assert.NotEqual(t, id, addBlocksRequestID(userID, noteID, addBlocksArgs{Markdown: "молоко", AfterBlockID: uuid.NewV4().String()}, now))
+	assert.NotEqual(t, id, addBlocksRequestID(userID, uuid.NewV4(), args, now))
+	assert.NotEqual(t, id, addBlocksRequestID(uuid.NewV4(), noteID, args, now))
 }
 
 func TestAddBlocksErrors(t *testing.T) {

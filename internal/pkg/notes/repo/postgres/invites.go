@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 	"time"
 
@@ -10,6 +11,30 @@ import (
 	"github.com/jackc/pgx/v5"
 	uuid "github.com/satori/go.uuid"
 )
+
+//go:embed queries/lock_note_owner.sql
+var lockNoteOwnerQuery string
+
+//go:embed queries/read_active_invite.sql
+var readActiveInviteQuery string
+
+//go:embed queries/revoke_invites.sql
+var revokeInvitesQuery string
+
+//go:embed queries/create_invite.sql
+var createInviteQuery string
+
+//go:embed queries/read_invite_note.sql
+var readInviteNoteQuery string
+
+//go:embed queries/read_invite_state.sql
+var readInviteStateQuery string
+
+//go:embed queries/is_invite_denied.sql
+var isInviteDeniedQuery string
+
+//go:embed queries/add_invited_collaborator.sql
+var addInvitedCollaboratorQuery string
 
 func rollbackNoteTx(ctx context.Context, tx pgx.Tx) {
 	cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
@@ -23,7 +48,7 @@ func (r *Repo) ownedNoteTx(ctx context.Context, userID, noteID uuid.UUID) (pgx.T
 		return nil, err
 	}
 	var owner uuid.UUID
-	err = tx.QueryRow(ctx, "SELECT created_by FROM notes WHERE id=$1 FOR UPDATE", noteID).Scan(&owner)
+	err = tx.QueryRow(ctx, lockNoteOwnerQuery, noteID).Scan(&owner)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = models.ErrNoteNotFound
 	}
@@ -44,7 +69,7 @@ func (r *Repo) ReadInvite(ctx context.Context, userID, noteID uuid.UUID) (*model
 	}
 	defer rollbackNoteTx(ctx, tx)
 	var invite models.NoteInvite
-	err = tx.QueryRow(ctx, "SELECT id,note_id,role,expires_at FROM note_invites WHERE note_id=$1 AND revoked_at IS NULL AND expires_at>clock_timestamp()", noteID).
+	err = tx.QueryRow(ctx, readActiveInviteQuery, noteID).
 		Scan(&invite.ID, &invite.NoteID, &invite.Role, &invite.ExpiresAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -58,18 +83,18 @@ func (r *Repo) ReadInvite(ctx context.Context, userID, noteID uuid.UUID) (*model
 	return &invite, nil
 }
 
-func (r *Repo) RotateInvite(ctx context.Context, userID, noteID, inviteID uuid.UUID) (models.NoteInvite, error) {
+func (r *Repo) RotateInvite(ctx context.Context, userID, noteID, inviteID uuid.UUID, ttl time.Duration) (models.NoteInvite, error) {
 	tx, err := r.ownedNoteTx(ctx, userID, noteID)
 	if err != nil {
 		return models.NoteInvite{}, err
 	}
 	defer rollbackNoteTx(ctx, tx)
-	_, err = tx.Exec(ctx, "UPDATE note_invites SET revoked_at=clock_timestamp() WHERE note_id=$1 AND revoked_at IS NULL", noteID)
+	_, err = tx.Exec(ctx, revokeInvitesQuery, noteID)
 	if err != nil {
 		return models.NoteInvite{}, err
 	}
 	var invite models.NoteInvite
-	err = tx.QueryRow(ctx, "INSERT INTO note_invites(id,note_id,expires_at) VALUES($1,$2,clock_timestamp()+interval '168 hours') RETURNING id,note_id,role,expires_at", inviteID, noteID).
+	err = tx.QueryRow(ctx, createInviteQuery, inviteID, noteID, ttl).
 		Scan(&invite.ID, &invite.NoteID, &invite.Role, &invite.ExpiresAt)
 	if err != nil {
 		return models.NoteInvite{}, err
@@ -86,7 +111,7 @@ func (r *Repo) RevokeInvite(ctx context.Context, userID, noteID uuid.UUID) error
 		return err
 	}
 	defer rollbackNoteTx(ctx, tx)
-	_, err = tx.Exec(ctx, "UPDATE note_invites SET revoked_at=clock_timestamp() WHERE note_id=$1 AND revoked_at IS NULL", noteID)
+	_, err = tx.Exec(ctx, revokeInvitesQuery, noteID)
 	if err != nil {
 		return err
 	}
@@ -101,7 +126,7 @@ func (r *Repo) AcceptInvite(ctx context.Context, userID, inviteID uuid.UUID) (mo
 	defer rollbackNoteTx(ctx, tx)
 
 	var result models.NoteInviteAcceptance
-	err = tx.QueryRow(ctx, "SELECT note_id FROM note_invites WHERE id=$1", inviteID).Scan(&result.NoteID)
+	err = tx.QueryRow(ctx, readInviteNoteQuery, inviteID).Scan(&result.NoteID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return result, models.ErrNoteInviteNotFound
 	}
@@ -110,7 +135,7 @@ func (r *Repo) AcceptInvite(ctx context.Context, userID, inviteID uuid.UUID) (mo
 	}
 
 	var owner uuid.UUID
-	err = tx.QueryRow(ctx, "SELECT created_by FROM notes WHERE id=$1 FOR UPDATE", result.NoteID).Scan(&owner)
+	err = tx.QueryRow(ctx, lockNoteOwnerQuery, result.NoteID).Scan(&owner)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return result, models.ErrNoteInviteNotFound
 	}
@@ -120,7 +145,7 @@ func (r *Repo) AcceptInvite(ctx context.Context, userID, inviteID uuid.UUID) (mo
 
 	var active bool
 	var invitedRole string
-	err = tx.QueryRow(ctx, "SELECT role,revoked_at IS NULL AND expires_at>clock_timestamp() FROM note_invites WHERE id=$1 AND note_id=$2", inviteID, result.NoteID).Scan(&invitedRole, &active)
+	err = tx.QueryRow(ctx, readInviteStateQuery, inviteID, result.NoteID).Scan(&invitedRole, &active)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return result, models.ErrNoteInviteNotFound
 	}
@@ -139,14 +164,14 @@ func (r *Repo) AcceptInvite(ctx context.Context, userID, inviteID uuid.UUID) (mo
 		}
 		if errors.Is(err, pgx.ErrNoRows) {
 			var denied bool
-			err = tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM note_invite_denials WHERE invite_id=$1 AND user_id=$2)", inviteID, userID).Scan(&denied)
+			err = tx.QueryRow(ctx, isInviteDeniedQuery, inviteID, userID).Scan(&denied)
 			if err != nil {
 				return result, err
 			}
 			if denied {
 				return result, models.ErrForbidden
 			}
-			_, err = tx.Exec(ctx, "INSERT INTO note_collaborators(note_id,user_id,role) VALUES($1,$2,$3) ON CONFLICT(note_id,user_id) DO NOTHING", result.NoteID, userID, invitedRole)
+			_, err = tx.Exec(ctx, addInvitedCollaboratorQuery, result.NoteID, userID, invitedRole)
 			if err != nil {
 				return result, err
 			}

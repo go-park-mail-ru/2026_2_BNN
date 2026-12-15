@@ -7,9 +7,6 @@ import (
 	"bnn/internal/models"
 	"bnn/internal/pkg/notes/delivery/http/api"
 	"bnn/internal/pkg/utils/ctxutil"
-
-	openapi_types "github.com/oapi-codegen/runtime/types"
-	uuid "github.com/satori/go.uuid"
 )
 
 func (h *Handler) ListNotifications(ctx context.Context, req api.ListNotificationsRequestObject) (api.ListNotificationsResponseObject, error) {
@@ -37,7 +34,7 @@ func (h *Handler) ListNotifications(ctx context.Context, req api.ListNotificatio
 		result.NextCursor = &page.NextCursor
 	}
 	for _, item := range page.Items {
-		result.Items = append(result.Items, api.Notification{Id: openapi_types.UUID(item.ID), Type: api.NotificationType(item.Type), Actor: api.NotificationActor{Login: item.ActorLogin}, NoteId: openapi_types.UUID(item.NoteID), NoteTitle: item.NoteTitle, NoteAvailable: item.NoteAvailable, CreatedAt: item.CreatedAt, ReadAt: item.ReadAt})
+		result.Items = append(result.Items, api.Notification{Id: item.ID, Type: api.NotificationType(item.Type), Actor: api.NotificationActor{Login: item.ActorLogin}, NoteId: item.NoteID, NoteTitle: item.NoteTitle, NoteAvailable: item.NoteAvailable, CreatedAt: item.CreatedAt, ReadAt: item.ReadAt})
 	}
 	return api.ListNotifications200JSONResponse(result), nil
 }
@@ -47,7 +44,7 @@ func (h *Handler) ReadNotification(ctx context.Context, req api.ReadNotification
 	if !ok {
 		return api.ReadNotification401Response{}, nil
 	}
-	err := h.uc.ReadNotification(ctx, userID, uuid.UUID(req.Id))
+	err := h.uc.ReadNotification(ctx, userID, req.Id)
 	if errors.Is(err, models.ErrNotificationNotFound) {
 		return api.ReadNotification404Response{}, nil
 	}

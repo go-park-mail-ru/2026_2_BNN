@@ -549,6 +549,14 @@ func easyjson569288faDecodeBnnInternalPkgAuthDeliveryHttpApi6(in *jlexer.Lexer, 
 					in.AddError((out.CreatedAt).UnmarshalJSON(data))
 				}
 			}
+		case "expires_at":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				if data := in.Raw(); in.Ok() {
+					in.AddError((out.ExpiresAt).UnmarshalJSON(data))
+				}
+			}
 		case "id":
 			if in.IsNull() {
 				in.Skip()
@@ -587,6 +595,11 @@ func easyjson569288faEncodeBnnInternalPkgAuthDeliveryHttpApi6(out *jwriter.Write
 		const prefix string = ",\"created_at\":"
 		out.RawString(prefix[1:])
 		out.Raw((in.CreatedAt).MarshalJSON())
+	}
+	{
+		const prefix string = ",\"expires_at\":"
+		out.RawString(prefix)
+		out.Raw((in.ExpiresAt).MarshalJSON())
 	}
 	{
 		const prefix string = ",\"id\":"
@@ -643,6 +656,20 @@ func easyjson569288faDecodeBnnInternalPkgAuthDeliveryHttpApi7(in *jlexer.Lexer, 
 		key := in.UnsafeFieldName(false)
 		in.WantColon()
 		switch key {
+		case "expires_in_days":
+			if in.IsNull() {
+				in.Skip()
+				out.ExpiresInDays = nil
+			} else {
+				if out.ExpiresInDays == nil {
+					out.ExpiresInDays = new(int)
+				}
+				if in.IsNull() {
+					in.Skip()
+				} else {
+					*out.ExpiresInDays = int(in.Int())
+				}
+			}
 		case "name":
 			if in.IsNull() {
 				in.Skip()
@@ -663,9 +690,20 @@ func easyjson569288faEncodeBnnInternalPkgAuthDeliveryHttpApi7(out *jwriter.Write
 	out.RawByte('{')
 	first := true
 	_ = first
+	if in.ExpiresInDays != nil {
+		const prefix string = ",\"expires_in_days\":"
+		first = false
+		out.RawString(prefix[1:])
+		out.Int(int(*in.ExpiresInDays))
+	}
 	{
 		const prefix string = ",\"name\":"
-		out.RawString(prefix[1:])
+		if first {
+			first = false
+			out.RawString(prefix[1:])
+		} else {
+			out.RawString(prefix)
+		}
 		out.String(string(in.Name))
 	}
 	out.RawByte('}')
@@ -792,6 +830,14 @@ func easyjson569288faDecodeBnnInternalPkgAuthDeliveryHttpApi9(in *jlexer.Lexer, 
 					in.AddError((out.CreatedAt).UnmarshalJSON(data))
 				}
 			}
+		case "expires_at":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				if data := in.Raw(); in.Ok() {
+					in.AddError((out.ExpiresAt).UnmarshalJSON(data))
+				}
+			}
 		case "id":
 			if in.IsNull() {
 				in.Skip()
@@ -840,6 +886,11 @@ func easyjson569288faEncodeBnnInternalPkgAuthDeliveryHttpApi9(out *jwriter.Write
 		const prefix string = ",\"created_at\":"
 		out.RawString(prefix[1:])
 		out.Raw((in.CreatedAt).MarshalJSON())
+	}
+	{
+		const prefix string = ",\"expires_at\":"
+		out.RawString(prefix)
+		out.Raw((in.ExpiresAt).MarshalJSON())
 	}
 	{
 		const prefix string = ",\"id\":"

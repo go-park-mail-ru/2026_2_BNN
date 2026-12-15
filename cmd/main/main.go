@@ -48,6 +48,7 @@ import (
 const (
 	shutdownTimeout    = 5 * time.Second
 	MaxRequestSize20MB = 20 << 20
+	mcpPath            = "/mcp"
 
 	defaultFrontendURL   = "http://localhost:3000"
 	defaultAuthAddr      = "localhost:9001"
@@ -218,13 +219,18 @@ func main() {
 		ResponseErrorHandlerFunc: httpjson.ResponseError,
 	}), apiRouter)
 
-	router.PathPrefix("/mcp").Handler(bnnmcp.NewHandler(authService, notesService, tagsService, mcpMetrics))
+	mcpHandler, err := bnnmcp.NewHandler(authService, notesService, tagsService, mcpMetrics)
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to create MCP handler", "error", err)
+		os.Exit(1)
+	}
+	router.PathPrefix(mcpPath).Handler(middleware.MCPCORS(mcpHandler))
 
 	swagger.Register(router)
 
 	server := http.Server{
 		Addr:    ":5458",
-		Handler: corsMiddleware(router),
+		Handler: middleware.SkipPrefix(mcpPath, corsMiddleware)(router),
 	}
 
 	metricsServer := metrics.NewServer(metricsAddr)

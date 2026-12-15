@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"errors"
+	"os"
 	"testing"
 	"time"
 
@@ -10,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/pashagolub/pgxmock/v4"
+	"github.com/samber/lo"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -258,18 +260,20 @@ func TestDeleteTag(t *testing.T) {
 	})
 }
 
+var noteRecipientsQuery = string(lo.Must(os.ReadFile("../../../database/queries/read_note_recipients.sql")))
+
 func expectTagMutation(mock pgxmock.PgxPoolIface, id, owner uuid.UUID) {
 	mock.ExpectBegin()
-	mock.ExpectQuery("SELECT created_by FROM tags WHERE id=$1 FOR UPDATE").
+	mock.ExpectQuery(lockTagOwnerQuery).
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows([]string{"created_by"}).AddRow(owner))
-	mock.ExpectQuery("SELECT n.id FROM notes n JOIN note_tags nt ON nt.note_id=n.id WHERE nt.tag_id=$1 ORDER BY n.id FOR UPDATE OF n").
+	mock.ExpectQuery(lockTagNotesQuery).
 		WithArgs(id).
 		WillReturnRows(pgxmock.NewRows([]string{"id"}))
 }
 
 func expectNoTagNotifications(mock pgxmock.PgxPoolIface, owner uuid.UUID) {
-	mock.ExpectQuery("SELECT n.id,n.title,p.user_id FROM notes n CROSS JOIN LATERAL (SELECT n.created_by AS user_id UNION SELECT nc.user_id FROM note_collaborators nc WHERE nc.note_id=n.id) p WHERE n.id=ANY($1::uuid[]) AND p.user_id<>$2 ORDER BY n.id,p.user_id").
+	mock.ExpectQuery(noteRecipientsQuery).
 		WithArgs([]uuid.UUID(nil), owner).
 		WillReturnRows(pgxmock.NewRows([]string{"id", "title", "user_id"}))
 }

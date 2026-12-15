@@ -11,7 +11,6 @@ import (
 	"bnn/internal/pkg/notes/mocks"
 	"bnn/internal/pkg/utils/ctxutil"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -47,7 +46,7 @@ func TestUpdateIcon(t *testing.T) {
 				uc.EXPECT().UpdateIcon(gomock.Any(), userID, noteID, pngData, "image/png").Return(note, tt.ucErr)
 			}
 
-			req := api.UpdateIconRequestObject{Id: openapi_types.UUID(noteID), Body: tt.form(t)}
+			req := api.UpdateIconRequestObject{Id: noteID, Body: tt.form(t)}
 			resp, err := NewHandler(uc).UpdateIcon(ctxutil.WithUserID(context.Background(), userID), req)
 
 			require.NoError(t, err)
@@ -67,7 +66,7 @@ func TestSetIconPreset(t *testing.T) {
 	noteID := uuid.NewV4()
 	note := models.Note{ID: noteID, CreatedBy: userID, IconPreset: "bookmark", IconColor: "#A98BF0FF"}
 	req := api.SetIconPresetRequestObject{
-		Id:   openapi_types.UUID(noteID),
+		Id:   noteID,
 		Body: &api.SetIconPresetJSONRequestBody{Id: "bookmark", Background: "#A98BF0FF"},
 	}
 
@@ -107,7 +106,7 @@ func TestDeleteIcon(t *testing.T) {
 	userID := uuid.NewV4()
 	noteID := uuid.NewV4()
 	note := models.Note{ID: noteID, CreatedBy: userID}
-	req := api.DeleteIconRequestObject{Id: openapi_types.UUID(noteID)}
+	req := api.DeleteIconRequestObject{Id: noteID}
 
 	tests := []struct {
 		name     string

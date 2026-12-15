@@ -8,9 +8,7 @@ import (
 	"bnn/internal/pkg/auth/delivery/http/api"
 	"bnn/internal/pkg/utils/ctxutil"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
 	"github.com/samber/lo"
-	uuid "github.com/satori/go.uuid"
 )
 
 func (h *Handler) ListAPITokens(ctx context.Context, req api.ListAPITokensRequestObject) (api.ListAPITokensResponseObject, error) {
@@ -26,9 +24,10 @@ func (h *Handler) ListAPITokens(ctx context.Context, req api.ListAPITokensReques
 
 	return api.ListAPITokens200JSONResponse(lo.Map(tokens, func(t models.APIToken, _ int) api.APIToken {
 		return api.APIToken{
-			Id:         openapi_types.UUID(t.ID),
+			Id:         t.ID,
 			Name:       t.Name,
 			CreatedAt:  t.CreatedAt,
+			ExpiresAt:  t.ExpiresAt,
 			LastUsedAt: t.LastUsedAt,
 		}
 	})), nil
@@ -40,7 +39,7 @@ func (h *Handler) CreateAPIToken(ctx context.Context, req api.CreateAPITokenRequ
 		return api.CreateAPIToken401Response{}, nil
 	}
 
-	apiToken, token, err := h.uc.CreateAPIToken(ctx, userID, req.Body.Name)
+	apiToken, token, err := h.uc.CreateAPIToken(ctx, userID, req.Body.Name, lo.FromPtr(req.Body.ExpiresInDays))
 	if errors.Is(err, models.ErrValidation) {
 		return api.CreateAPIToken400Response{}, nil
 	}
@@ -52,10 +51,11 @@ func (h *Handler) CreateAPIToken(ctx context.Context, req api.CreateAPITokenRequ
 	}
 
 	return api.CreateAPIToken201JSONResponse{
-		Id:        openapi_types.UUID(apiToken.ID),
+		Id:        apiToken.ID,
 		Name:      apiToken.Name,
 		Token:     token,
 		CreatedAt: apiToken.CreatedAt,
+		ExpiresAt: apiToken.ExpiresAt,
 	}, nil
 }
 
@@ -65,7 +65,7 @@ func (h *Handler) RevokeAPIToken(ctx context.Context, req api.RevokeAPITokenRequ
 		return api.RevokeAPIToken401Response{}, nil
 	}
 
-	err := h.uc.RevokeAPIToken(ctx, userID, uuid.UUID(req.Id))
+	err := h.uc.RevokeAPIToken(ctx, userID, req.Id)
 	if errors.Is(err, models.ErrAPITokenNotFound) {
 		return api.RevokeAPIToken404Response{}, nil
 	}

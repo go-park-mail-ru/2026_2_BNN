@@ -8,9 +8,12 @@ import (
 	"unicode/utf8"
 
 	"bnn/internal/models"
+	"bnn/internal/pkg/notes"
 
+	"github.com/samber/lo"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 )
 
@@ -83,7 +86,12 @@ func TestGetNoteTool(t *testing.T) {
 
 func TestSetChecklistItemsTool(t *testing.T) {
 	tools, uc, userID := newTools(t)
-	noteID, firstID, secondID := uuid.NewV4(), uuid.NewV4(), uuid.NewV4()
+	noteID, firstID, secondID, textID := uuid.NewV4(), uuid.NewV4(), uuid.NewV4(), uuid.NewV4()
+	note := models.Note{ID: noteID, Version: 7, Blocks: []models.Block{
+		{ID: firstID, Version: 2, Content: []byte(`{"type":"checklist","text":"Молоко","checked":false}`)},
+		{ID: secondID, Version: 3, Content: []byte(`{"type":"checklist","text":"Хлеб","checked":true}`)},
+		{ID: textID, Version: 1, Content: []byte(`{"type":"text","text":"Просто текст"}`)},
+	}}
 	args := func(items ...map[string]any) map[string]any {
 		return map[string]any{"note_id": noteID.String(), "items": items}
 	}
@@ -91,42 +99,76 @@ func TestSetChecklistItemsTool(t *testing.T) {
 		return map[string]any{"block_id": id.String(), "checked": checked}
 	}
 
-	uc.EXPECT().SetChecklistItem(gomock.Any(), userID, noteID, firstID, true).Return(nil)
-	uc.EXPECT().SetChecklistItem(gomock.Any(), userID, noteID, secondID, false).Return(nil)
-	text, isErr := callTool(t, tools, "set_checklist_items", args(item(firstID, true), item(secondID, false)))
+	uc.EXPECT().GetNote(gomock.Any(), userID, noteID).Return(note, nil)
+	uc.EXPECT().ApplyOperations(gomock.Any(), userID, noteID, gomock.Any()).
+		DoAndReturn(func(_, _, _ any, req notes.ApplyOperationsRequest) (models.NoteOperationResult, error) {
+			assert.Equal(t, int64(7), req.BaseVersion)
+			assert.NotEqual(t, uuid.Nil, req.RequestID)
+			require.Len(t, req.Operations, 2)
+			assert.Equal(t, notes.NoteOperation{
+				Type: opUpdateBlock, BlockID: firstID, ExpectedBlockVersion: lo.ToPtr(int64(2)),
+				Content: []byte(`{"checked":true,"text":"Молоко","type":"checklist"}`),
+			}, req.Operations[0])
+			assert.Equal(t, notes.NoteOperation{
+				Type: opUpdateBlock, BlockID: secondID, ExpectedBlockVersion: lo.ToPtr(int64(3)),
+				Content: []byte(`{"checked":false,"text":"Хлеб","type":"checklist"}`),
+			}, req.Operations[1])
+			return models.NoteOperationResult{}, nil
+		})
+	text, isErr := callTool(t, tools, "set_checklist_items", args(item(firstID, true), item(secondID, false), item(firstID, true)))
 	assert.False(t, isErr)
 	assert.Equal(t, "Готово: изменено пунктов: 2 из 2\n"+
 		"- "+firstID.String()+": "+itemChecked+"\n"+
 		"- "+secondID.String()+": "+itemUnchecked+"\n", text)
 
-	uc.EXPECT().SetChecklistItem(gomock.Any(), userID, noteID, firstID, true).Return(models.ErrBlockNotFound)
-	uc.EXPECT().SetChecklistItem(gomock.Any(), userID, noteID, secondID, true).Return(nil)
-	text, isErr = callTool(t, tools, "set_checklist_items", args(item(firstID, true), item(secondID, true)))
+	missingID := uuid.NewV4()
+	uc.EXPECT().GetNote(gomock.Any(), userID, noteID).Return(note, nil)
+	uc.EXPECT().ApplyOperations(gomock.Any(), userID, noteID, gomock.Any()).
+		DoAndReturn(func(_, _, _ any, req notes.ApplyOperationsRequest) (models.NoteOperationResult, error) {
+			require.Len(t, req.Operations, 1)
+			assert.Equal(t, firstID, req.Operations[0].BlockID)
+			return models.NoteOperationResult{}, nil
+		})
+	text, isErr = callTool(t, tools, "set_checklist_items", args(item(missingID, true), item(textID, true), item(firstID, true)))
 	assert.False(t, isErr)
-	assert.Equal(t, "Готово: изменено пунктов: 1 из 2\n"+
-		"- "+firstID.String()+": ошибка — "+errBlockNotFound.Error()+"\n"+
-		"- "+secondID.String()+": "+itemChecked+"\n", text)
+	assert.Equal(t, "Готово: изменено пунктов: 1 из 3\n"+
+		"- "+missingID.String()+": ошибка — "+errBlockNotFound.Error()+"\n"+
+		"- "+textID.String()+": ошибка — "+errNotChecklist.Error()+"\n"+
+		"- "+firstID.String()+": "+itemChecked+"\n", text)
 
-	for err, want := range map[error]error{
-		models.ErrBlockNotFound: errBlockNotFound,
-		models.ErrValidation:    errInvalidArgs,
-		models.ErrNoteConflict:  errConflict,
-	} {
-		uc.EXPECT().SetChecklistItem(gomock.Any(), userID, noteID, firstID, true).Return(err)
-		text, isErr = callTool(t, tools, "set_checklist_items", args(item(firstID, true)))
-		assert.True(t, isErr)
-		assert.Equal(t, want.Error(), text)
-	}
+	uc.EXPECT().GetNote(gomock.Any(), userID, noteID).Return(note, nil)
+	text, isErr = callTool(t, tools, "set_checklist_items", args(item(missingID, true), item(textID, true)))
+	assert.True(t, isErr)
+	assert.Equal(t, errNotChecklist.Error(), text)
 
-	for err, want := range map[error]error{
-		models.ErrForbidden:    errForbidden,
-		models.ErrNoteNotFound: errNoteNotFound,
-	} {
-		uc.EXPECT().SetChecklistItem(gomock.Any(), userID, noteID, firstID, true).Return(err)
-		text, isErr = callTool(t, tools, "set_checklist_items", args(item(firstID, true), item(secondID, true)))
-		assert.True(t, isErr)
-		assert.Equal(t, want.Error(), text)
-	}
+	uc.EXPECT().GetNote(gomock.Any(), userID, noteID).Return(models.Note{ID: noteID, Blocks: []models.Block{{ID: firstID, Content: []byte(`не json`)}}}, nil)
+	text, isErr = callTool(t, tools, "set_checklist_items", args(item(firstID, true)))
+	assert.True(t, isErr)
+	assert.Equal(t, errNotChecklist.Error(), text)
+
+	uc.EXPECT().GetNote(gomock.Any(), userID, noteID).Return(note, nil).Times(2)
+	uc.EXPECT().ApplyOperations(gomock.Any(), userID, noteID, gomock.Any()).Return(models.NoteOperationResult{}, models.ErrNoteConflict)
+	uc.EXPECT().ApplyOperations(gomock.Any(), userID, noteID, gomock.Any()).Return(models.NoteOperationResult{}, nil)
+	text, isErr = callTool(t, tools, "set_checklist_items", args(item(firstID, true)))
+	assert.False(t, isErr)
+	assert.True(t, strings.HasPrefix(text, "Готово: изменено пунктов: 1 из 1\n"), text)
+
+	uc.EXPECT().GetNote(gomock.Any(), userID, noteID).Return(note, nil).Times(2)
+	uc.EXPECT().ApplyOperations(gomock.Any(), userID, noteID, gomock.Any()).Return(models.NoteOperationResult{}, models.ErrNoteConflict).Times(2)
+	text, isErr = callTool(t, tools, "set_checklist_items", args(item(firstID, true)))
+	assert.True(t, isErr)
+	assert.Equal(t, errConflict.Error(), text)
+
+	uc.EXPECT().GetNote(gomock.Any(), userID, noteID).Return(note, nil)
+	uc.EXPECT().ApplyOperations(gomock.Any(), userID, noteID, gomock.Any()).Return(models.NoteOperationResult{}, models.ErrForbidden)
+	text, isErr = callTool(t, tools, "set_checklist_items", args(item(firstID, true)))
+	assert.True(t, isErr)
+	assert.Equal(t, errForbidden.Error(), text)
+
+	uc.EXPECT().GetNote(gomock.Any(), userID, noteID).Return(models.Note{}, models.ErrNoteNotFound)
+	text, isErr = callTool(t, tools, "set_checklist_items", args(item(firstID, true)))
+	assert.True(t, isErr)
+	assert.Equal(t, errNoteNotFound.Error(), text)
 
 	text, isErr = callTool(t, tools, "set_checklist_items", map[string]any{"note_id": "bad", "items": []map[string]any{item(firstID, true)}})
 	assert.True(t, isErr)

@@ -14,6 +14,24 @@ import (
 	uuid "github.com/satori/go.uuid"
 )
 
+//go:embed queries/lock_note_tags.sql
+var lockNoteTagsQuery string
+
+//go:embed queries/lock_note_subtree.sql
+var lockNoteSubtreeQuery string
+
+//go:embed queries/lock_note.sql
+var lockNoteQuery string
+
+//go:embed queries/set_snapshot_transaction.sql
+var setSnapshotTransactionQuery string
+
+//go:embed queries/read_order_version.sql
+var readOrderVersionQuery string
+
+//go:embed queries/read_note_attachments.sql
+var readNoteAttachmentsQuery string
+
 //go:embed queries/insert_initial_block.sql
 var insertInitialBlockQuery string
 
@@ -74,9 +92,6 @@ var removeCollaboratorQuery string
 //go:embed queries/read_collaborator_role.sql
 var readCollaboratorRoleQuery string
 
-//go:embed queries/update_block.sql
-var updateBlockQuery string
-
 //go:embed queries/read_collaborators.sql
 var readCollaboratorsQuery string
 
@@ -84,11 +99,17 @@ var readCollaboratorsQuery string
 var denyCurrentInviteQuery string
 
 type Repo struct {
-	db database.DB
+	db          database.DB
+	mergeWindow time.Duration
 }
 
 func NewRepo(db database.DB) *Repo {
-	return &Repo{db: db}
+	return &Repo{db: db, mergeWindow: database.DefaultMergeWindow}
+}
+
+func (r *Repo) WithMergeWindow(window time.Duration) *Repo {
+	r.mergeWindow = window
+	return r
 }
 
 func (r *Repo) ReadNote(ctx context.Context, id uuid.UUID) (models.Note, error) {
@@ -164,7 +185,7 @@ func (r *Repo) CreateNote(ctx context.Context, note models.Note, blocks []models
 	}
 
 	if note.ParentNoteID != nil {
-		if err := database.RecordNoteEdit(ctx, tx, *note.ParentNoteID, note.CreatedBy); err != nil {
+		if err := database.RecordNoteEdit(ctx, tx, *note.ParentNoteID, note.CreatedBy, r.mergeWindow); err != nil {
 			return err
 		}
 	}
@@ -227,7 +248,7 @@ func (r *Repo) UpdateNote(ctx context.Context, note models.Note, blocks []models
 	for _, tag := range note.Tags {
 		tagIDsToLock = append(tagIDsToLock, tag.ID)
 	}
-	rows, err := tx.Query(ctx, "SELECT id FROM tags WHERE id IN (SELECT tag_id FROM note_tags WHERE note_id=$1) OR id=ANY($2::uuid[]) ORDER BY id FOR KEY SHARE", note.ID, tagIDsToLock)
+	rows, err := tx.Query(ctx, lockNoteTagsQuery, note.ID, tagIDsToLock)
 	if err != nil {
 		return err
 	}
@@ -281,7 +302,7 @@ func (r *Repo) UpdateNote(ctx context.Context, note models.Note, blocks []models
 	if err != nil {
 		return fmt.Errorf("create note tags: %w", err)
 	}
-	if err := database.RecordNoteEdit(ctx, tx, note.ID, userID); err != nil {
+	if err := database.RecordNoteEdit(ctx, tx, note.ID, userID, r.mergeWindow); err != nil {
 		return err
 	}
 
@@ -298,7 +319,7 @@ func (r *Repo) DeleteNote(ctx context.Context, noteID, userID uuid.UUID) error {
 	previousCount := -1
 	for previousCount != len(ids) {
 		previousCount = len(ids)
-		rows, err := tx.Query(ctx, "WITH RECURSIVE subtree AS (SELECT id FROM notes WHERE id=$1 UNION ALL SELECT n.id FROM notes n JOIN subtree s ON n.parent_note_id=s.id) SELECT n.id FROM notes n JOIN subtree s ON s.id=n.id ORDER BY n.id FOR UPDATE OF n", noteID)
+		rows, err := tx.Query(ctx, lockNoteSubtreeQuery, noteID)
 		if err != nil {
 			return err
 		}
@@ -323,7 +344,7 @@ func (r *Repo) DeleteNote(ctx context.Context, noteID, userID uuid.UUID) error {
 	if _, err := tx.Exec(ctx, deleteNoteQuery, noteID); err != nil {
 		return err
 	}
-	if err := database.RecordNoteEvents(ctx, tx, userID, events); err != nil {
+	if err := database.RecordNoteEvents(ctx, tx, userID, events, r.mergeWindow); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
@@ -387,7 +408,7 @@ func (r *Repo) AddCollaborator(ctx context.Context, noteID, userID uuid.UUID, ro
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	var existing uuid.UUID
-	if err := tx.QueryRow(ctx, "SELECT id FROM notes WHERE id=$1 FOR UPDATE", noteID).Scan(&existing); err != nil {
+	if err := tx.QueryRow(ctx, lockNoteQuery, noteID).Scan(&existing); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return models.ErrNoteNotFound
 		}
@@ -412,7 +433,7 @@ func (r *Repo) RemoveCollaborator(
 	var existing uuid.UUID
 	err = tx.QueryRow(
 		ctx,
-		"SELECT id FROM notes WHERE id=$1 FOR UPDATE",
+		lockNoteQuery,
 		noteID,
 	).Scan(&existing)
 
@@ -479,28 +500,6 @@ func (r *Repo) ReadCollaborators(ctx context.Context, noteID uuid.UUID) ([]model
 	return collaborators, rows.Err()
 }
 
-func (r *Repo) UpdateBlock(ctx context.Context, noteID uuid.UUID, block models.Block, userID uuid.UUID) error {
-	tx, err := r.db.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	if err := database.LockNoteForEdit(ctx, tx, noteID, userID); err != nil {
-		return err
-	}
-	tag, err := tx.Exec(ctx, updateBlockQuery, block.ID, noteID, block.Content, block.UpdatedAt)
-	if err != nil {
-		return fmt.Errorf("update block: %w", err)
-	}
-	if tag.RowsAffected() == 0 {
-		return models.ErrBlockNotFound
-	}
-	if err := database.RecordNoteEdit(ctx, tx, noteID, userID); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
-}
-
 func (r *Repo) ReadSnapshot(
 	ctx context.Context,
 	noteID uuid.UUID,
@@ -530,7 +529,7 @@ func (r *Repo) readSnapshot(ctx context.Context, noteID uuid.UUID, userID *uuid.
 
 	_, err = tx.Exec(
 		ctx,
-		"SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY",
+		setSnapshotTransactionQuery,
 	)
 	if err != nil {
 		return models.Note{}, fmt.Errorf("configure note snapshot: %w", err)
@@ -553,7 +552,7 @@ func (r *Repo) readSnapshotData(ctx context.Context, noteID uuid.UUID, userID *u
 	if err != nil {
 		return models.Note{}, fmt.Errorf("read snapshot note: %w", err)
 	}
-	if err := r.db.QueryRow(ctx, "SELECT order_version FROM notes WHERE id = $1", noteID).Scan(&note.OrderVersion); err != nil {
+	if err := r.db.QueryRow(ctx, readOrderVersionQuery, noteID).Scan(&note.OrderVersion); err != nil {
 		return models.Note{}, fmt.Errorf("read snapshot version: %w", err)
 	}
 	if userID != nil {
@@ -576,7 +575,7 @@ func (r *Repo) readSnapshotData(ctx context.Context, noteID uuid.UUID, userID *u
 	if err != nil {
 		return models.Note{}, fmt.Errorf("read snapshot tags: %w", err)
 	}
-	rows, err := r.db.Query(ctx, "SELECT a.id, a.block_id, a.path FROM attachments a JOIN blocks b ON b.id = a.block_id WHERE b.note_id = $1 ORDER BY a.id", noteID)
+	rows, err := r.db.Query(ctx, readNoteAttachmentsQuery, noteID)
 	if err != nil {
 		return models.Note{}, err
 	}

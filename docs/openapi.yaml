@@ -350,8 +350,8 @@ paths:
       summary: Создать токен для ИИ
       description: |
         Токен для MCP по адресу /mcp, передаётся в заголовке Authorization: Bearer <token>.
-        Срока действия нет, работает до отзыва. Сам токен есть только в этом ответе, потом его не получить.
-        Не больше 10 токенов на пользователя.
+        Работает до expires_at или до отзыва. Сам токен есть только в этом ответе, потом его не получить.
+        Не больше 10 действующих токенов на пользователя.
       security:
         - cookieAuth: []
       requestBody:
@@ -368,11 +368,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/CreatedAPIToken'
         '400':
-          description: Пустое имя, имя длиннее 64 символов или битый JSON
+          description: Пустое имя, имя длиннее 64 символов, срок не от 1 до 365 дней или битый JSON
         '401':
           description: Нет куки или она истекла
         '409':
-          description: Уже 10 токенов, сначала отозвать ненужный
+          description: Уже 10 действующих токенов, сначала отозвать ненужный
 
   /auth/api-tokens/{id}:
     parameters:
@@ -2850,7 +2850,7 @@ components:
 
     APIToken:
       type: object
-      required: [id, name, created_at, last_used_at]
+      required: [id, name, created_at, expires_at, last_used_at]
       properties:
         id:
           type: string
@@ -2865,7 +2865,11 @@ components:
           type: string
           format: date-time
           nullable: true
-          description: Когда ИИ последний раз заходил с этим токеном. null, если ещё не заходил
+          description: Когда ИИ последний раз заходил с этим токеном, с точностью до 10 минут. null, если ещё не заходил
+        expires_at:
+          type: string
+          format: date-time
+          description: После этого времени токен не работает
 
     CreateAPITokenRequest:
       type: object
@@ -2876,10 +2880,16 @@ components:
           minLength: 1
           maxLength: 64
           example: Claude Code на ноутбуке
+        expires_in_days:
+          type: integer
+          minimum: 1
+          maximum: 365
+          default: 90
+          description: Сколько дней токен будет работать. Если не передать — 90
 
     CreatedAPIToken:
       type: object
-      required: [id, name, token, created_at]
+      required: [id, name, token, created_at, expires_at]
       properties:
         id:
           type: string
@@ -2892,6 +2902,9 @@ components:
           description: Показывается один раз
           example: bnn_ABCDEFGHIJKLMNOPQRSTUVWXYZ
         created_at:
+          type: string
+          format: date-time
+        expires_at:
           type: string
           format: date-time
 

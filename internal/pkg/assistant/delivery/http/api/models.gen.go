@@ -6,7 +6,7 @@ package api
 import (
 	"time"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
+	uuid "github.com/satori/go.uuid"
 )
 
 // Defines values for AIMessageRole.
@@ -86,8 +86,8 @@ type AIChat struct {
 	CreatedAt time.Time `json:"created_at"`
 
 	// FullAccess Если true, ИИ меняет заметки без подтверждения
-	FullAccess bool               `json:"full_access"`
-	Id         openapi_types.UUID `json:"id"`
+	FullAccess bool      `json:"full_access"`
+	Id         uuid.UUID `json:"id"`
 
 	// Provider Example: openai
 	Provider string `json:"provider"`
@@ -170,10 +170,10 @@ type AIDeltaEvent struct {
 // AIMessage defines model for AIMessage.
 type AIMessage struct {
 	// Content Текст сообщения. У assistant с вызовами инструментов может быть пустым
-	Content   string             `json:"content"`
-	CreatedAt time.Time          `json:"created_at"`
-	Id        openapi_types.UUID `json:"id"`
-	Role      AIMessageRole      `json:"role"`
+	Content   string        `json:"content"`
+	CreatedAt time.Time     `json:"created_at"`
+	Id        uuid.UUID     `json:"id"`
+	Role      AIMessageRole `json:"role"`
 
 	// ToolCallId Только у tool, id вызова, на который это ответ
 	ToolCallId *string `json:"tool_call_id,omitempty"`
@@ -205,7 +205,7 @@ type AISendMessageRequest struct {
 	Content string `json:"content"`
 
 	// NoteId Заметка, которая сейчас открыта у пользователя. Не передавать, если заметка не открыта
-	NoteId *openapi_types.UUID `json:"note_id,omitempty"`
+	NoteId *uuid.UUID `json:"note_id,omitempty"`
 }
 
 // AIStreamError defines model for AIStreamError.
@@ -236,19 +236,19 @@ type AIToolCall struct {
 }
 
 // APITokenID defines model for APITokenID.
-type APITokenID = openapi_types.UUID
+type APITokenID = uuid.UUID
 
 // AttachmentID defines model for AttachmentID.
-type AttachmentID = openapi_types.UUID
+type AttachmentID = uuid.UUID
 
 // BlockID defines model for BlockID.
-type BlockID = openapi_types.UUID
+type BlockID = uuid.UUID
 
 // NoteID defines model for NoteID.
-type NoteID = openapi_types.UUID
+type NoteID = uuid.UUID
 
 // TagID defines model for TagID.
-type TagID = openapi_types.UUID
+type TagID = uuid.UUID
 
 // CreateAIChatJSONRequestBody defines body for CreateAIChat for application/json ContentType.
 type CreateAIChatJSONRequestBody = AIChatCreateRequest

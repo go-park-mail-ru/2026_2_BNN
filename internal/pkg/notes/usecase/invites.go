@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"net/url"
+	"time"
 
 	"bnn/internal/models"
 	"bnn/internal/pkg/notes"
@@ -18,11 +19,12 @@ import (
 type inviteConfig struct {
 	key      []byte
 	frontend *url.URL
+	ttl      time.Duration
 }
 
 var errInvitesUnconfigured = errors.New("note invites are not configured")
 
-func NewUsecaseWithInvites(repo notes.Repo, authClient AuthClient, secretHex, frontendURL string) (*Usecase, error) {
+func NewUsecaseWithInvites(repo notes.Repo, authClient AuthClient, secretHex, frontendURL string, ttl time.Duration) (*Usecase, error) {
 	key, err := hex.DecodeString(secretHex)
 	if err != nil || len(key) != 32 {
 		return nil, errors.New("NOTE_INVITE_SECRET must contain 32 bytes encoded as 64 hex characters")
@@ -31,8 +33,11 @@ func NewUsecaseWithInvites(repo notes.Repo, authClient AuthClient, secretHex, fr
 	if err != nil || frontend.Host == "" || (frontend.Scheme != "https" && frontend.Scheme != "http") || frontend.User != nil || frontend.RawQuery != "" || frontend.Fragment != "" {
 		return nil, errors.New("FRONTEND_URL must be an absolute HTTP(S) URL without credentials, query or fragment")
 	}
+	if ttl <= 0 {
+		return nil, errors.New("NOTE_INVITE_TTL must be positive")
+	}
 	uc := NewUsecase(repo, authClient)
-	uc.invites = &inviteConfig{key: key, frontend: frontend}
+	uc.invites = &inviteConfig{key: key, frontend: frontend, ttl: ttl}
 	return uc, nil
 }
 
@@ -88,7 +93,7 @@ func (u *Usecase) RotateInviteLink(ctx context.Context, userID, noteID uuid.UUID
 	if u.invites == nil {
 		return nil, errInvitesUnconfigured
 	}
-	invite, err := u.repo.RotateInvite(ctx, userID, noteID, uuid.NewV4())
+	invite, err := u.repo.RotateInvite(ctx, userID, noteID, uuid.NewV4(), u.invites.ttl)
 	if err != nil {
 		return nil, err
 	}

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
+	uuid "github.com/satori/go.uuid"
 )
 
 // Defines values for UserOauthProvider.
@@ -26,10 +27,13 @@ func (e UserOauthProvider) Valid() bool {
 
 // APIToken defines model for APIToken.
 type APIToken struct {
-	CreatedAt time.Time          `json:"created_at"`
-	Id        openapi_types.UUID `json:"id"`
+	CreatedAt time.Time `json:"created_at"`
 
-	// LastUsedAt Когда ИИ последний раз заходил с этим токеном. null, если ещё не заходил
+	// ExpiresAt После этого времени токен не работает
+	ExpiresAt time.Time `json:"expires_at"`
+	Id        uuid.UUID `json:"id"`
+
+	// LastUsedAt Когда ИИ последний раз заходил с этим токеном, с точностью до 10 минут. null, если ещё не заходил
 	LastUsedAt *time.Time `json:"last_used_at"`
 
 	// Name Example: Claude Code на ноутбуке
@@ -47,14 +51,18 @@ type ChangePasswordRequest struct {
 
 // CreateAPITokenRequest defines model for CreateAPITokenRequest.
 type CreateAPITokenRequest struct {
+	// ExpiresInDays Сколько дней токен будет работать. Если не передать — 90
+	ExpiresInDays *int `json:"expires_in_days,omitempty"`
+
 	// Name Example: Claude Code на ноутбуке
 	Name string `json:"name"`
 }
 
 // CreatedAPIToken defines model for CreatedAPIToken.
 type CreatedAPIToken struct {
-	CreatedAt time.Time          `json:"created_at"`
-	Id        openapi_types.UUID `json:"id"`
+	CreatedAt time.Time `json:"created_at"`
+	ExpiresAt time.Time `json:"expires_at"`
+	Id        uuid.UUID `json:"id"`
 
 	// Name Example: Claude Code на ноутбуке
 	Name string `json:"name"`
@@ -98,9 +106,9 @@ type User struct {
 	// Avatar Путь к картинке или пустая строка, если аватарки нет
 	//
 	// Example: /avatars/8e1d4c2a-6b3f-4f0e-9a1d-2c7e5b8f1a30.jpg
-	Avatar    string             `json:"avatar"`
-	CreatedAt time.Time          `json:"created_at"`
-	Id        openapi_types.UUID `json:"id"`
+	Avatar    string    `json:"avatar"`
+	CreatedAt time.Time `json:"created_at"`
+	Id        uuid.UUID `json:"id"`
 
 	// Is2faEnabled Включена ли двухфакторная аутентификация
 	Is2faEnabled bool `json:"is_2fa_enabled"`
@@ -117,19 +125,19 @@ type User struct {
 type UserOauthProvider string
 
 // APITokenID defines model for APITokenID.
-type APITokenID = openapi_types.UUID
+type APITokenID = uuid.UUID
 
 // AttachmentID defines model for AttachmentID.
-type AttachmentID = openapi_types.UUID
+type AttachmentID = uuid.UUID
 
 // BlockID defines model for BlockID.
-type BlockID = openapi_types.UUID
+type BlockID = uuid.UUID
 
 // NoteID defines model for NoteID.
-type NoteID = openapi_types.UUID
+type NoteID = uuid.UUID
 
 // TagID defines model for TagID.
-type TagID = openapi_types.UUID
+type TagID = uuid.UUID
 
 // UpdateAvatarMultipartBody defines parameters for UpdateAvatar.
 type UpdateAvatarMultipartBody struct {

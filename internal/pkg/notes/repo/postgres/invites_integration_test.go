@@ -33,7 +33,7 @@ func TestInviteHTTPThroughGRPCAndPostgres(t *testing.T) {
 	owner, noteID := seedCollaboration(t, pool)
 	member, _ := seedCollaboration(t, pool)
 	repo := postgres.NewRepo(pool)
-	uc, err := notesusecase.NewUsecaseWithInvites(repo, nil, strings.Repeat("ab", 32), "https://example.test")
+	uc, err := notesusecase.NewUsecaseWithInvites(repo, nil, strings.Repeat("ab", 32), "https://example.test", 7*24*time.Hour)
 	require.NoError(t, err)
 	conn := grpctest.Dial(t, func(s *grpcgo.Server) { gen.RegisterNotesServer(s, notesgrpc.NewHandler(uc)) })
 	handler := noteshttp.NewHandler(notesclient.NewClient(conn))

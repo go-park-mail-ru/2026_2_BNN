@@ -27,10 +27,10 @@ type Usecase interface {
 	VerifyTwoFactor(ctx context.Context, twoFactorToken, code string) (models.User, models.AuthTokens, error)
 	GetUserByLogin(ctx context.Context, login string) (uuid.UUID, error)
 
-	CreateAPIToken(ctx context.Context, userID uuid.UUID, name string) (models.APIToken, string, error)
+	CreateAPIToken(ctx context.Context, userID uuid.UUID, name string, expiresInDays int) (models.APIToken, string, error)
 	ListAPITokens(ctx context.Context, userID uuid.UUID) ([]models.APIToken, error)
 	RevokeAPIToken(ctx context.Context, userID, tokenID uuid.UUID) error
-	AuthenticateAPIToken(ctx context.Context, token string) (uuid.UUID, error)
+	AuthenticateAPIToken(ctx context.Context, token string) (models.APIToken, error)
 }
 
 type Repo interface {
@@ -56,7 +56,8 @@ type Repo interface {
 	CountAPITokens(ctx context.Context, userID uuid.UUID) (int, error)
 	ReadAPITokens(ctx context.Context, userID uuid.UUID) ([]models.APIToken, error)
 	DeleteAPIToken(ctx context.Context, userID, tokenID uuid.UUID) error
-	UseAPIToken(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
+	ReadAPIToken(ctx context.Context, tokenHash []byte) (models.APIToken, error)
+	TouchAPIToken(ctx context.Context, tokenID uuid.UUID) error
 }
 
 type Storage interface {

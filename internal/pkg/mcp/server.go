@@ -22,15 +22,20 @@ const (
 	unknownTool  = "unknown"
 )
 
-func NewServer(notesUC notes.Usecase, tagsUC tags.Usecase, m metrics.MCP) *mcp.Server {
+func NewServer(notesUC notes.Usecase, tagsUC tags.Usecase, m metrics.MCP) (*mcp.Server, error) {
+	tools, err := aitools.New(notesUC, tagsUC)
+	if err != nil {
+		return nil, err
+	}
+
 	server := mcp.NewServer(&mcp.Implementation{Name: serverName, Version: serverVersion},
 		&mcp.ServerOptions{Instructions: aitools.Instructions})
 
-	registerTools(server, aitools.New(notesUC, tagsUC))
+	registerTools(server, tools)
 	registerPrompts(server)
 	server.AddReceivingMiddleware(rateLimit(newToolLimiter(), m), toolMetrics(m))
 
-	return server
+	return server, nil
 }
 
 func toolMetrics(m metrics.MCP) mcp.Middleware {

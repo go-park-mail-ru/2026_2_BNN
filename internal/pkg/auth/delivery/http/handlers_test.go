@@ -17,7 +17,6 @@ import (
 	"bnn/internal/pkg/utils/cookies"
 	"bnn/internal/pkg/utils/ctxutil"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -251,7 +250,7 @@ func TestGetCurrentUser(t *testing.T) {
 				uc.EXPECT().GetUser(gomock.Any(), userID).Return(user, nil)
 			},
 			expected: api.GetCurrentUser200JSONResponse{
-				Id:     openapi_types.UUID(userID),
+				Id:     userID,
 				Login:  "seyran",
 				Avatar: "/avatars/a.png",
 			},

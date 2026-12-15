@@ -10,7 +10,6 @@ import (
 	"bnn/internal/pkg/notes/delivery/http/api"
 	"bnn/internal/pkg/utils/ctxutil"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
 	uuid "github.com/satori/go.uuid"
 )
 
@@ -23,13 +22,8 @@ func (h *Handler) ApplyNoteOperations(ctx context.Context, in api.ApplyNoteOpera
 		return api.ApplyNoteOperations400Response{}, nil
 	}
 	totalContentBytes := 0
-	req := notes.ApplyOperationsRequest{BaseVersion: in.Body.BaseVersion, RequestID: uuid.UUID(in.Body.RequestId), ExpectedOrderVersion: in.Body.ExpectedOrderVersion}
+	req := notes.ApplyOperationsRequest{BaseVersion: in.Body.BaseVersion, RequestID: in.Body.RequestId, ExpectedOrderVersion: in.Body.ExpectedOrderVersion}
 	for _, op := range in.Body.Operations {
-		var after *uuid.UUID
-		if op.AfterBlockId != nil {
-			id := uuid.UUID(*op.AfterBlockId)
-			after = &id
-		}
 		var content []byte
 		if op.Content != nil {
 			var err error
@@ -42,15 +36,12 @@ func (h *Handler) ApplyNoteOperations(ctx context.Context, in api.ApplyNoteOpera
 				return api.ApplyNoteOperations400Response{}, nil
 			}
 		}
-		req.Operations = append(req.Operations, notes.NoteOperation{Type: string(op.Type), BlockID: uuid.UUID(op.BlockId), ExpectedBlockVersion: op.ExpectedBlockVersion, Content: content, AfterBlockID: after})
+		req.Operations = append(req.Operations, notes.NoteOperation{Type: string(op.Type), BlockID: op.BlockId, ExpectedBlockVersion: op.ExpectedBlockVersion, Content: content, AfterBlockID: op.AfterBlockId})
 	}
-	result, err := h.uc.ApplyOperations(ctx, userID, uuid.UUID(in.Id), req)
+	result, err := h.uc.ApplyOperations(ctx, userID, in.Id, req)
 	var conflict *models.NoteOperationConflict
 	if errors.As(err, &conflict) {
-		ids := make([]openapi_types.UUID, 0, len(conflict.ConflictingBlockIDs))
-		for _, id := range conflict.ConflictingBlockIDs {
-			ids = append(ids, openapi_types.UUID(id))
-		}
+		ids := append([]uuid.UUID{}, conflict.ConflictingBlockIDs...)
 		return api.ApplyNoteOperations409JSONResponse{Code: conflict.Code, CurrentVersion: conflict.CurrentVersion, ConflictingBlockIds: ids}, nil
 	}
 	if errors.Is(err, models.ErrValidation) {
@@ -65,9 +56,6 @@ func (h *Handler) ApplyNoteOperations(ctx context.Context, in api.ApplyNoteOpera
 	if err != nil {
 		return nil, err
 	}
-	ids := make([]openapi_types.UUID, 0, len(result.AppliedBlockIDs))
-	for _, id := range result.AppliedBlockIDs {
-		ids = append(ids, openapi_types.UUID(id))
-	}
+	ids := append([]uuid.UUID{}, result.AppliedBlockIDs...)
 	return api.ApplyNoteOperations200JSONResponse{Version: result.Version, OrderVersion: result.OrderVersion, AppliedBlockIds: ids}, nil
 }

@@ -10,7 +10,6 @@ import (
 	"bnn/internal/pkg/assistant/mocks"
 	"bnn/internal/pkg/utils/ctxutil"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
 	"github.com/samber/lo"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/assert"
@@ -93,7 +92,7 @@ func TestRenameAIChat(t *testing.T) {
 	userID := uuid.NewV4()
 	chatID := uuid.NewV4()
 	chat := models.AIChat{ID: chatID, UserID: userID, Title: "Покупки", Provider: "openai"}
-	req := api.RenameAIChatRequestObject{ChatId: openapi_types.UUID(chatID), Body: &api.RenameAIChatJSONRequestBody{Title: "Покупки"}}
+	req := api.RenameAIChatRequestObject{ChatId: chatID, Body: &api.RenameAIChatJSONRequestBody{Title: "Покупки"}}
 
 	tests := []struct {
 		name   string
@@ -133,7 +132,7 @@ func TestDeleteAIChat(t *testing.T) {
 	userID := uuid.NewV4()
 	chatID := uuid.NewV4()
 	ctx := ctxutil.WithUserID(context.Background(), userID)
-	req := api.DeleteAIChatRequestObject{ChatId: openapi_types.UUID(chatID)}
+	req := api.DeleteAIChatRequestObject{ChatId: chatID}
 
 	tests := []struct {
 		name string
@@ -175,7 +174,7 @@ func TestListAIMessages(t *testing.T) {
 	userID := uuid.NewV4()
 	chatID := uuid.NewV4()
 	ctx := ctxutil.WithUserID(context.Background(), userID)
-	req := api.ListAIMessagesRequestObject{ChatId: openapi_types.UUID(chatID)}
+	req := api.ListAIMessagesRequestObject{ChatId: chatID}
 	now := time.Now().UTC()
 	messages := []models.AIMessage{
 		{ID: uuid.NewV4(), ChatID: chatID, Role: "user", Content: "что в заметке План?", CreatedAt: now},
@@ -232,7 +231,7 @@ func TestSetAIChatFullAccess(t *testing.T) {
 	chatID := uuid.NewV4()
 	ctx := ctxutil.WithUserID(context.Background(), userID)
 	chat := models.AIChat{ID: chatID, UserID: userID, Provider: "openai", FullAccess: true}
-	req := api.SetAIChatFullAccessRequestObject{ChatId: openapi_types.UUID(chatID), Body: &api.SetAIChatFullAccessJSONRequestBody{Enabled: true}}
+	req := api.SetAIChatFullAccessRequestObject{ChatId: chatID, Body: &api.SetAIChatFullAccessJSONRequestBody{Enabled: true}}
 
 	t.Run("ok", func(t *testing.T) {
 		uc := mocks.NewMockUsecase(gomock.NewController(t))

@@ -8,9 +8,6 @@ import (
 	"bnn/internal/pkg/tags"
 	"bnn/internal/pkg/tags/delivery/http/api"
 	"bnn/internal/pkg/utils/ctxutil"
-
-	openapi_types "github.com/oapi-codegen/runtime/types"
-	uuid "github.com/satori/go.uuid"
 )
 
 type Handler struct {
@@ -66,7 +63,7 @@ func (h *Handler) UpdateTag(ctx context.Context, req api.UpdateTagRequestObject)
 		return api.UpdateTag401Response{}, nil
 	}
 
-	tag, err := h.uc.UpdateTag(ctx, userID, uuid.UUID(req.Id), req.Body.Name, req.Body.Color)
+	tag, err := h.uc.UpdateTag(ctx, userID, req.Id, req.Body.Name, req.Body.Color)
 	if errors.Is(err, models.ErrValidation) {
 		return api.UpdateTag400Response{}, nil
 	}
@@ -89,7 +86,7 @@ func (h *Handler) DeleteTag(ctx context.Context, req api.DeleteTagRequestObject)
 		return api.DeleteTag401Response{}, nil
 	}
 
-	err := h.uc.DeleteTag(ctx, userID, uuid.UUID(req.Id))
+	err := h.uc.DeleteTag(ctx, userID, req.Id)
 	if errors.Is(err, models.ErrTagNotFound) {
 		return api.DeleteTag404Response{}, nil
 	}
@@ -102,7 +99,7 @@ func (h *Handler) DeleteTag(ctx context.Context, req api.DeleteTagRequestObject)
 
 func toAPITag(tag models.Tag) api.Tag {
 	return api.Tag{
-		Id:        openapi_types.UUID(tag.ID),
+		Id:        tag.ID,
 		Name:      tag.Name,
 		Color:     tag.Color,
 		CreatedAt: tag.CreatedAt,

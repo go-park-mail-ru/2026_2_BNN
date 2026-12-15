@@ -9,8 +9,6 @@ import (
 	"bnn/internal/pkg/notes/delivery/http/api"
 	"bnn/internal/pkg/utils/ctxutil"
 	"bnn/internal/pkg/utils/upload"
-
-	uuid "github.com/satori/go.uuid"
 )
 
 const (
@@ -32,7 +30,7 @@ func (h *Handler) UpdateIcon(ctx context.Context, req api.UpdateIconRequestObjec
 		return api.UpdateIcon400Response{}, nil
 	}
 
-	note, err := h.uc.UpdateIcon(ctx, userID, uuid.UUID(req.Id), data, http.DetectContentType(data))
+	note, err := h.uc.UpdateIcon(ctx, userID, req.Id, data, http.DetectContentType(data))
 	if errors.Is(err, models.ErrUnsupportedFileType) {
 		return api.UpdateIcon415Response{}, nil
 	}
@@ -57,7 +55,7 @@ func (h *Handler) SetIconPreset(ctx context.Context, req api.SetIconPresetReques
 		return api.SetIconPreset400Response{}, nil
 	}
 
-	note, err := h.uc.SetIconPreset(ctx, userID, uuid.UUID(req.Id), req.Body.Id, req.Body.Background)
+	note, err := h.uc.SetIconPreset(ctx, userID, req.Id, req.Body.Id, req.Body.Background)
 	if errors.Is(err, models.ErrValidation) {
 		return api.SetIconPreset400Response{}, nil
 	}
@@ -79,7 +77,7 @@ func (h *Handler) DeleteIcon(ctx context.Context, req api.DeleteIconRequestObjec
 		return api.DeleteIcon401Response{}, nil
 	}
 
-	note, err := h.uc.DeleteIcon(ctx, userID, uuid.UUID(req.Id))
+	note, err := h.uc.DeleteIcon(ctx, userID, req.Id)
 	if errors.Is(err, models.ErrForbidden) {
 		return api.DeleteIcon403Response{}, nil
 	}

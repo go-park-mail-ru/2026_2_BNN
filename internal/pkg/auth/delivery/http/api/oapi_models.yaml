@@ -2,6 +2,14 @@ package: api
 output: models.gen.go
 generate:
   models: true
+additional-imports:
+  - package: github.com/satori/go.uuid
+    alias: uuid
 output-options:
+  type-mapping:
+    string:
+      formats:
+        uuid:
+          type: uuid.UUID
   include-tags:
     - auth

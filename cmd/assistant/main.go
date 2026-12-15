@@ -66,7 +66,11 @@ func main() {
 	defer notesConn.Close()
 
 	notesService := notesClient.NewClient(notesConn)
-	tools := aitools.New(notesService, tagsClient.NewClient(notesConn))
+	tools, err := aitools.New(notesService, tagsClient.NewClient(notesConn))
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to create AI tools", "error", err)
+		os.Exit(1)
+	}
 
 	grpcMetrics := metrics.NewGRPC(prometheus.DefaultRegisterer)
 	server, err := grpcutil.NewMTLSServer(grpcMetrics)

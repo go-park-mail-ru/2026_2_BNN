@@ -130,11 +130,6 @@ func TestCommittedChangesAndRelatedResources(t *testing.T) {
 	assert.Empty(t, withoutFile.Attachments)
 	_, err = pool.Exec(ctx, "UPDATE blocks SET content=jsonb_set(content,'{text}','\"after\"') WHERE id=$1", blockID)
 	require.NoError(t, err)
-	stale := models.Block{ID: blockID, Content: []byte(`{"type":"checklist","text":"before","checked":true}`), UpdatedAt: time.Now()}
-	require.NoError(t, repo.UpdateBlock(ctx, id, stale, owner))
-	final, err := repo.ReadSnapshot(ctx, id)
-	require.NoError(t, err)
-	assert.JSONEq(t, `{"type":"checklist","text":"after","checked":true}`, string(final.Blocks[0].Content))
 	event, err := listener.WaitForNotification(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, id.String(), event.Payload)

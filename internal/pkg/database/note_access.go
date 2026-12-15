@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 
 	"bnn/internal/models"
@@ -10,10 +11,16 @@ import (
 	uuid "github.com/satori/go.uuid"
 )
 
+//go:embed queries/lock_note_owner.sql
+var lockNoteOwnerQuery string
+
+//go:embed queries/read_collaborator_role.sql
+var readCollaboratorRoleQuery string
+
 // LockNoteForEdit serializes document writes with permission changes on the same note.
 func LockNoteForEdit(ctx context.Context, tx pgx.Tx, noteID, userID uuid.UUID) error {
 	var ownerID uuid.UUID
-	err := tx.QueryRow(ctx, "SELECT created_by FROM notes WHERE id = $1 FOR UPDATE", noteID).Scan(&ownerID)
+	err := tx.QueryRow(ctx, lockNoteOwnerQuery, noteID).Scan(&ownerID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return models.ErrNoteNotFound
 	}
@@ -24,7 +31,7 @@ func LockNoteForEdit(ctx context.Context, tx pgx.Tx, noteID, userID uuid.UUID) e
 		return nil
 	}
 	var role string
-	err = tx.QueryRow(ctx, "SELECT role FROM note_collaborators WHERE note_id = $1 AND user_id = $2", noteID, userID).Scan(&role)
+	err = tx.QueryRow(ctx, readCollaboratorRoleQuery, noteID, userID).Scan(&role)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return models.ErrNoteNotFound
 	}

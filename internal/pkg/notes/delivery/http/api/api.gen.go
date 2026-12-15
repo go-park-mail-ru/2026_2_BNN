@@ -14,7 +14,7 @@ import (
 
 	"github.com/gorilla/mux"
 	"github.com/oapi-codegen/runtime"
-	openapi_types "github.com/oapi-codegen/runtime/types"
+	uuid "github.com/satori/go.uuid"
 )
 
 // ServerInterface represents all server handlers.
@@ -48,7 +48,7 @@ type ServerInterface interface {
 	AddCollaborator(w http.ResponseWriter, r *http.Request, id NoteID)
 	// RemoveCollaborator Удалить коллаборатора из заметки
 	// (DELETE /notes/{id}/collaborators/{user_id})
-	RemoveCollaborator(w http.ResponseWriter, r *http.Request, id NoteID, userId openapi_types.UUID)
+	RemoveCollaborator(w http.ResponseWriter, r *http.Request, id NoteID, userId uuid.UUID)
 	// RemoveFavorite Удалить заметку из избранного
 	// (DELETE /notes/{id}/favorite)
 	RemoveFavorite(w http.ResponseWriter, r *http.Request, id NoteID)
@@ -90,7 +90,7 @@ type ServerInterface interface {
 	ListNotifications(w http.ResponseWriter, r *http.Request, params ListNotificationsParams)
 	// ReadNotification Идемпотентно прочитать своё уведомление
 	// (POST /notifications/{id}/read)
-	ReadNotification(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
+	ReadNotification(w http.ResponseWriter, r *http.Request, id uuid.UUID)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -348,7 +348,7 @@ func (siw *ServerInterfaceWrapper) RemoveCollaborator(w http.ResponseWriter, r *
 	}
 
 	// ------------- Path parameter "user_id" -------------
-	var userId openapi_types.UUID
+	var userId uuid.UUID
 
 	err = runtime.BindStyledParameterWithOptions("simple", "user_id", mux.Vars(r)["user_id"], &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
 	if err != nil {
@@ -732,7 +732,7 @@ func (siw *ServerInterfaceWrapper) ReadNotification(w http.ResponseWriter, r *ht
 	_ = err
 
 	// ------------- Path parameter "id" -------------
-	var id openapi_types.UUID
+	var id uuid.UUID
 
 	err = runtime.BindStyledParameterWithOptions("simple", "id", mux.Vars(r)["id"], &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
 	if err != nil {
@@ -1359,8 +1359,8 @@ func (response AddCollaborator404Response) VisitAddCollaboratorResponse(w http.R
 }
 
 type RemoveCollaboratorRequestObject struct {
-	Id     NoteID             `json:"id"`
-	UserId openapi_types.UUID `json:"user_id"`
+	Id     NoteID    `json:"id"`
+	UserId uuid.UUID `json:"user_id"`
 }
 
 type RemoveCollaboratorResponseObject interface {
@@ -2095,7 +2095,7 @@ func (response ListNotifications401Response) VisitListNotificationsResponse(w ht
 }
 
 type ReadNotificationRequestObject struct {
-	Id openapi_types.UUID `json:"id"`
+	Id uuid.UUID `json:"id"`
 }
 
 type ReadNotificationResponseObject interface {
@@ -2509,7 +2509,7 @@ func (sh *strictHandler) AddCollaborator(w http.ResponseWriter, r *http.Request,
 }
 
 // RemoveCollaborator operation middleware
-func (sh *strictHandler) RemoveCollaborator(w http.ResponseWriter, r *http.Request, id NoteID, userId openapi_types.UUID) {
+func (sh *strictHandler) RemoveCollaborator(w http.ResponseWriter, r *http.Request, id NoteID, userId uuid.UUID) {
 	var request RemoveCollaboratorRequestObject
 
 	request.Id = id
@@ -2909,7 +2909,7 @@ func (sh *strictHandler) ListNotifications(w http.ResponseWriter, r *http.Reques
 }
 
 // ReadNotification operation middleware
-func (sh *strictHandler) ReadNotification(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+func (sh *strictHandler) ReadNotification(w http.ResponseWriter, r *http.Request, id uuid.UUID) {
 	var request ReadNotificationRequestObject
 
 	request.Id = id

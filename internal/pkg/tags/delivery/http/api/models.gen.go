@@ -6,7 +6,7 @@ package api
 import (
 	"time"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
+	uuid "github.com/satori/go.uuid"
 )
 
 // Tag defines model for Tag.
@@ -14,9 +14,9 @@ type Tag struct {
 	// Color #RRGGBBAA, последние два символа это прозрачность
 	//
 	// Example: #FF880080
-	Color     string             `json:"color"`
-	CreatedAt time.Time          `json:"created_at"`
-	Id        openapi_types.UUID `json:"id"`
+	Color     string    `json:"color"`
+	CreatedAt time.Time `json:"created_at"`
+	Id        uuid.UUID `json:"id"`
 
 	// Name Example: учёба
 	Name      string    `json:"name"`
@@ -33,19 +33,19 @@ type TagRequest struct {
 }
 
 // APITokenID defines model for APITokenID.
-type APITokenID = openapi_types.UUID
+type APITokenID = uuid.UUID
 
 // AttachmentID defines model for AttachmentID.
-type AttachmentID = openapi_types.UUID
+type AttachmentID = uuid.UUID
 
 // BlockID defines model for BlockID.
-type BlockID = openapi_types.UUID
+type BlockID = uuid.UUID
 
 // NoteID defines model for NoteID.
-type NoteID = openapi_types.UUID
+type NoteID = uuid.UUID
 
 // TagID defines model for TagID.
-type TagID = openapi_types.UUID
+type TagID = uuid.UUID
 
 // CreateTagJSONRequestBody defines body for CreateTag for application/json ContentType.
 type CreateTagJSONRequestBody = TagRequest

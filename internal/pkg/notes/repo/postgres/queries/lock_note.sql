@@ -1,0 +1,4 @@
+SELECT id
+FROM notes
+WHERE id = $1
+FOR UPDATE;

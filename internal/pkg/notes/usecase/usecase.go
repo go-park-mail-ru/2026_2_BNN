@@ -12,14 +12,13 @@ import (
 	"bnn/internal/models"
 	"bnn/internal/pkg/notes"
 
-	"github.com/samber/lo"
 	uuid "github.com/satori/go.uuid"
 )
 
 const (
-	maxInitialBlocks = 2000
-	maxTitleLength   = 255
-	maxIconLength    = 16
+	maxNoteBlocks  = 2000
+	maxTitleLength = 255
+	maxIconLength  = 16
 
 	zeroWidthJoiner   = '\u200d'
 	variationSelector = '\ufe0f'
@@ -32,12 +31,6 @@ const (
 	RoleOwner  = "owner"
 	RoleEditor = "editor"
 	RoleViewer = "viewer"
-)
-
-const (
-	blockTypeKey       = "type"
-	blockCheckedKey    = "checked"
-	blockTypeChecklist = "checklist"
 )
 
 type Usecase struct {
@@ -82,7 +75,7 @@ func (u *Usecase) CreateNote(ctx context.Context, userID uuid.UUID, req notes.Cr
 
 	now := time.Now().UTC().Truncate(time.Microsecond)
 
-	if len(req.InitialBlocks) > maxInitialBlocks {
+	if len(req.InitialBlocks) > maxNoteBlocks {
 		return models.Note{}, fmt.Errorf("%w: too many initial blocks", models.ErrValidation)
 	}
 
@@ -138,8 +131,27 @@ func (u *Usecase) CreateNote(ctx context.Context, userID uuid.UUID, req notes.Cr
 	return note, nil
 }
 
+func validateBlockSizes(blocks []notes.BlockInput) error {
+	if len(blocks) > maxNoteBlocks {
+		return fmt.Errorf("%w: too many blocks", models.ErrValidation)
+	}
+
+	total := 0
+	for _, b := range blocks {
+		total += len(b.Content)
+		if len(b.Content) > notes.MaxOperationContentBytes || total > notes.MaxOperationsContentBytes {
+			return fmt.Errorf("%w: blocks are too large", models.ErrValidation)
+		}
+	}
+
+	return nil
+}
+
 func (u *Usecase) UpdateNote(ctx context.Context, userID, noteID uuid.UUID, req notes.UpdateNoteRequest) (models.Note, error) {
 	if err := validateTitle(req.Title, req.Icon); err != nil {
+		return models.Note{}, err
+	}
+	if err := validateBlockSizes(req.Blocks); err != nil {
 		return models.Note{}, err
 	}
 	role, err := u.CheckAccess(ctx, userID, noteID)
@@ -410,41 +422,4 @@ func (u *Usecase) GetNoteUpdates(
 	}
 
 	return note.UpdatedAt, note.Blocks, nil
-}
-
-func (u *Usecase) SetChecklistItem(ctx context.Context, userID, noteID, blockID uuid.UUID, checked bool) error {
-	role, err := u.CheckAccess(ctx, userID, noteID)
-	if err != nil {
-		return err
-	}
-	if role != RoleOwner && role != RoleEditor {
-		return models.ErrForbidden
-	}
-
-	blocks, err := u.repo.ReadBlocks(ctx, noteID)
-	if err != nil {
-		return err
-	}
-
-	block, ok := lo.Find(blocks, func(b models.Block) bool { return b.ID == blockID })
-	if !ok {
-		return models.ErrBlockNotFound
-	}
-
-	var content map[string]any
-	if err := json.Unmarshal(block.Content, &content); err != nil {
-		return fmt.Errorf("decode block content: %w", err)
-	}
-	if content[blockTypeKey] != blockTypeChecklist {
-		return fmt.Errorf("%w: block is not a checklist item", models.ErrValidation)
-	}
-
-	content[blockCheckedKey] = checked
-	block.Content, err = json.Marshal(content)
-	if err != nil {
-		return fmt.Errorf("encode block content: %w", err)
-	}
-	block.UpdatedAt = time.Now().UTC()
-
-	return u.repo.UpdateBlock(ctx, noteID, block, userID)
 }

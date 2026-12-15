@@ -2,6 +2,7 @@ package aitools
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strconv"
 	"strings"
@@ -19,6 +20,8 @@ const (
 
 	maxChecklistItems = 50
 
+	checkedKey = "checked"
+
 	itemChecked   = "отмечен как сделанный"
 	itemUnchecked = "отметка снята"
 	noFavorites   = "Избранных заметок нет"
@@ -27,6 +30,7 @@ const (
 var (
 	errInvalidPage  = errors.New("limit должен быть от 1 до 100, offset не меньше 0")
 	errInvalidItems = errors.New("items должен содержать от 1 до 50 пунктов")
+	errNotChecklist = errors.New("этот блок не пункт чек-листа, отмечать можно только пункты - [ ]")
 )
 
 type listNotesArgs struct {
@@ -105,8 +109,9 @@ func setChecklistItems(uc notes.Usecase) runFunc[setChecklistItemsArgs] {
 			return "", errInvalidItems
 		}
 
-		blockIDs := make([]uuid.UUID, 0, len(args.Items))
-		for _, item := range args.Items {
+		items := lo.UniqBy(args.Items, func(item checklistItem) string { return item.BlockID })
+		blockIDs := make([]uuid.UUID, 0, len(items))
+		for _, item := range items {
 			blockID, err := uuid.FromString(item.BlockID)
 			if err != nil {
 				return "", errInvalidBlockID
@@ -114,31 +119,95 @@ func setChecklistItems(uc notes.Usecase) runFunc[setChecklistItemsArgs] {
 			blockIDs = append(blockIDs, blockID)
 		}
 
-		var b strings.Builder
-		done := 0
-		var lastErr error
-		for i, item := range args.Items {
-			err := uc.SetChecklistItem(ctx, userID, noteID, blockIDs[i], item.Checked)
-			if errors.Is(err, models.ErrNoteNotFound) || errors.Is(err, models.ErrForbidden) {
-				return "", toolError(ctx, err)
-			}
-			if err != nil {
-				lastErr = toolError(ctx, err)
-				b.WriteString("- " + item.BlockID + ": ошибка — " + lastErr.Error() + "\n")
-				continue
-			}
-
-			done++
-			b.WriteString("- " + item.BlockID + ": " + lo.Ternary(item.Checked, itemChecked, itemUnchecked) + "\n")
+		result, err := checkItems(ctx, uc, userID, noteID, items, blockIDs)
+		if errors.Is(err, models.ErrNoteConflict) {
+			result, err = checkItems(ctx, uc, userID, noteID, items, blockIDs)
+		}
+		if err != nil {
+			return "", toolError(ctx, err)
+		}
+		if result.done == 0 {
+			return "", result.lastErr
 		}
 
-		if done == 0 {
-			return "", lastErr
-		}
-
-		text := "Готово: изменено пунктов: " + strconv.Itoa(done) + " из " + strconv.Itoa(len(args.Items)) + "\n" + b.String()
+		text := "Готово: изменено пунктов: " + strconv.Itoa(result.done) + " из " + strconv.Itoa(len(items)) + "\n" + result.lines
 		return text, nil
 	}
+}
+
+type checklistResult struct {
+	lines   string
+	done    int
+	lastErr error
+}
+
+func checkItems(ctx context.Context, uc notes.Usecase, userID, noteID uuid.UUID, items []checklistItem, blockIDs []uuid.UUID) (checklistResult, error) {
+	note, err := uc.GetNote(ctx, userID, noteID)
+	if err != nil {
+		return checklistResult{}, err
+	}
+
+	var result checklistResult
+	var b strings.Builder
+	ops := make([]notes.NoteOperation, 0, len(items))
+	for i, item := range items {
+		op, err := checklistOperation(note.Blocks, blockIDs[i], item.Checked)
+		if err != nil {
+			result.lastErr = err
+			b.WriteString("- " + item.BlockID + ": ошибка — " + err.Error() + "\n")
+			continue
+		}
+
+		ops = append(ops, op)
+		b.WriteString("- " + item.BlockID + ": " + lo.Ternary(item.Checked, itemChecked, itemUnchecked) + "\n")
+	}
+
+	if len(ops) == 0 {
+		return result, nil
+	}
+
+	_, err = uc.ApplyOperations(ctx, userID, noteID, notes.ApplyOperationsRequest{
+		BaseVersion: note.Version,
+		RequestID:   uuid.NewV4(),
+		Operations:  ops,
+	})
+	if err != nil {
+		return checklistResult{}, err
+	}
+
+	result.lines = b.String()
+	result.done = len(ops)
+	return result, nil
+}
+
+func checklistOperation(blocks []models.Block, blockID uuid.UUID, checked bool) (notes.NoteOperation, error) {
+	block, ok := lo.Find(blocks, func(b models.Block) bool { return b.ID == blockID })
+	if !ok {
+		return notes.NoteOperation{}, errBlockNotFound
+	}
+
+	var content map[string]json.RawMessage
+	if err := json.Unmarshal(block.Content, &content); err != nil {
+		return notes.NoteOperation{}, errNotChecklist
+	}
+
+	var blockType string
+	if err := json.Unmarshal(content[typeKey], &blockType); err != nil || blockType != blockChecklist {
+		return notes.NoteOperation{}, errNotChecklist
+	}
+
+	content[checkedKey] = lo.Ternary(checked, json.RawMessage("true"), json.RawMessage("false"))
+	newContent, err := json.Marshal(content)
+	if err != nil {
+		return notes.NoteOperation{}, errInternal
+	}
+
+	return notes.NoteOperation{
+		Type:                 opUpdateBlock,
+		BlockID:              block.ID,
+		ExpectedBlockVersion: &block.Version,
+		Content:              newContent,
+	}, nil
 }
 
 func listFavorites(uc notes.Usecase) runFunc[struct{}] {

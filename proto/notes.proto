@@ -50,7 +50,6 @@ service Notes {
   rpc AddCollaborator(AddCollaboratorRequest) returns (google.protobuf.Empty);
   rpc RemoveCollaborator(RemoveCollaboratorRequest) returns (google.protobuf.Empty);
   rpc GetCollaborators(NoteRequest) returns (CollaboratorsResponse);
-  rpc SetChecklistItem(SetChecklistItemRequest) returns (google.protobuf.Empty);
   rpc WatchNoteChanges(google.protobuf.Empty) returns (stream NoteChange);
   rpc GetNotesByTag(GetNotesByTagRequest) returns (NotesResponse);
   rpc GetChildNotes(NoteRequest) returns (NotesResponse);
@@ -248,13 +247,6 @@ message Collaborator {
 
 message CollaboratorsResponse {
   repeated Collaborator collaborators = 1;
-}
-
-message SetChecklistItemRequest {
-  string user_id = 1;
-  string note_id = 2;
-  string block_id = 3;
-  bool checked = 4;
 }
 
 message NoteChange {

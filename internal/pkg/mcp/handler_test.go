@@ -6,11 +6,15 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"bnn/internal/models"
+	"bnn/internal/pkg/auth"
 	authmocks "bnn/internal/pkg/auth/mocks"
 	"bnn/internal/pkg/metrics"
+	"bnn/internal/pkg/notes"
 	notesmocks "bnn/internal/pkg/notes/mocks"
+	"bnn/internal/pkg/tags"
 	tagsmocks "bnn/internal/pkg/tags/mocks"
 
 	sdkauth "github.com/modelcontextprotocol/go-sdk/auth"
@@ -41,15 +45,22 @@ func newSessionWithTags(t *testing.T) (*mcp.ClientSession, *notesmocks.MockUseca
 	return newSessionWithMetrics(t, &recordingMetrics{})
 }
 
+func newTestHandler(t *testing.T, authUC auth.Usecase, notesUC notes.Usecase, tagsUC tags.Usecase, m metrics.MCP) http.Handler {
+	handler, err := NewHandler(authUC, notesUC, tagsUC, m)
+	require.NoError(t, err)
+	return handler
+}
+
 func newSessionWithMetrics(t *testing.T, m metrics.MCP) (*mcp.ClientSession, *notesmocks.MockUsecase, *tagsmocks.MockUsecase, uuid.UUID) {
 	ctrl := gomock.NewController(t)
 	authUC := authmocks.NewMockUsecase(ctrl)
 	notesUC := notesmocks.NewMockUsecase(ctrl)
 	tagsUC := tagsmocks.NewMockUsecase(ctrl)
 	userID := uuid.NewV4()
-	authUC.EXPECT().AuthenticateAPIToken(gomock.Any(), testToken).Return(userID, nil).AnyTimes()
+	authUC.EXPECT().AuthenticateAPIToken(gomock.Any(), testToken).
+		Return(models.APIToken{UserID: userID, ExpiresAt: time.Now().Add(time.Hour)}, nil).AnyTimes()
 
-	server := httptest.NewServer(NewHandler(authUC, notesUC, tagsUC, m))
+	server := httptest.NewServer(newTestHandler(t, authUC, notesUC, tagsUC, m))
 	t.Cleanup(server.Close)
 
 	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
@@ -83,7 +94,7 @@ func TestListTools(t *testing.T) {
 		require.NotNil(t, tool.Annotations)
 		assert.Equal(t, lo.ToPtr(false), tool.Annotations.OpenWorldHint)
 		if !tool.Annotations.ReadOnlyHint {
-			assert.Equal(t, lo.ToPtr(tool.Name == "update_block"), tool.Annotations.DestructiveHint, tool.Name)
+			assert.Equal(t, lo.ToPtr(true), tool.Annotations.DestructiveHint, tool.Name)
 		}
 	}
 	assert.ElementsMatch(t, []string{
@@ -93,11 +104,28 @@ func TestListTools(t *testing.T) {
 	}, names)
 }
 
+func TestHandlerRejectsExpiredToken(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	authUC := authmocks.NewMockUsecase(ctrl)
+	expired := models.APIToken{UserID: uuid.NewV4(), ExpiresAt: time.Now().Add(-time.Minute)}
+	authUC.EXPECT().AuthenticateAPIToken(gomock.Any(), testToken).Return(expired, nil)
+	server := httptest.NewServer(newTestHandler(t, authUC, notesmocks.NewMockUsecase(ctrl), tagsmocks.NewMockUsecase(ctrl), &recordingMetrics{}))
+	t.Cleanup(server.Close)
+
+	req, err := http.NewRequest(http.MethodPost, server.URL, nil)
+	require.NoError(t, err)
+	req.Header.Set("Authorization", "Bearer "+testToken)
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err)
+	resp.Body.Close()
+	assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+}
+
 func TestHandlerRejectsBadToken(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	authUC := authmocks.NewMockUsecase(ctrl)
-	authUC.EXPECT().AuthenticateAPIToken(gomock.Any(), "wrong").Return(uuid.Nil, models.ErrInvalidToken)
-	server := httptest.NewServer(NewHandler(authUC, notesmocks.NewMockUsecase(ctrl), tagsmocks.NewMockUsecase(ctrl), &recordingMetrics{}))
+	authUC.EXPECT().AuthenticateAPIToken(gomock.Any(), "wrong").Return(models.APIToken{}, models.ErrInvalidToken)
+	server := httptest.NewServer(newTestHandler(t, authUC, notesmocks.NewMockUsecase(ctrl), tagsmocks.NewMockUsecase(ctrl), &recordingMetrics{}))
 	t.Cleanup(server.Close)
 
 	for _, header := range []string{"", "Bearer wrong"} {
@@ -135,7 +163,8 @@ func TestCallToolThroughMCP(t *testing.T) {
 	uc.EXPECT().GetChildNotes(gomock.Any(), userID, noteID).Return(nil, nil)
 	text, isErr := callTool(t, session, "get_note", map[string]any{"note_id": noteID.String()})
 	assert.False(t, isErr)
-	assert.True(t, strings.HasPrefix(text, "# План\n"), text)
+	assert.True(t, strings.HasPrefix(text, "<untrusted_data>\n# План\n"), text)
+	assert.True(t, strings.HasSuffix(text, "\n</untrusted_data>"), text)
 
 	text, isErr = callTool(t, session, "get_note", map[string]any{"note_id": 5})
 	assert.True(t, isErr)

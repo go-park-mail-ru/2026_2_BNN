@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
+	"time"
 
 	"bnn/internal/models"
 
@@ -14,6 +15,12 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	uuid "github.com/satori/go.uuid"
 )
+
+//go:embed queries/lock_tag_owner.sql
+var lockTagOwnerQuery string
+
+//go:embed queries/lock_tag_notes.sql
+var lockTagNotesQuery string
 
 const tagNameConstraint = "tags_created_by_name_key"
 
@@ -33,11 +40,17 @@ var updateTagQuery string
 var deleteTagQuery string
 
 type Repo struct {
-	db database.DB
+	db          database.DB
+	mergeWindow time.Duration
 }
 
 func NewRepo(db database.DB) *Repo {
-	return &Repo{db: db}
+	return &Repo{db: db, mergeWindow: database.DefaultMergeWindow}
+}
+
+func (r *Repo) WithMergeWindow(window time.Duration) *Repo {
+	r.mergeWindow = window
+	return r
 }
 
 func (r *Repo) ReadTags(ctx context.Context, userID uuid.UUID) ([]models.Tag, error) {
@@ -111,7 +124,7 @@ func (r *Repo) UpdateTag(ctx context.Context, tag models.Tag) error {
 	if err != nil {
 		return err
 	}
-	if err := database.RecordNoteEvents(ctx, tx, owner, events); err != nil {
+	if err := database.RecordNoteEvents(ctx, tx, owner, events, r.mergeWindow); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
@@ -136,7 +149,7 @@ func (r *Repo) DeleteTag(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return err
 	}
-	if err := database.RecordNoteEvents(ctx, tx, owner, events); err != nil {
+	if err := database.RecordNoteEvents(ctx, tx, owner, events, r.mergeWindow); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
@@ -144,14 +157,14 @@ func (r *Repo) DeleteTag(ctx context.Context, id uuid.UUID) error {
 
 func lockTagNotes(ctx context.Context, tx pgx.Tx, id uuid.UUID) (uuid.UUID, []uuid.UUID, error) {
 	var owner uuid.UUID
-	err := tx.QueryRow(ctx, "SELECT created_by FROM tags WHERE id=$1 FOR UPDATE", id).Scan(&owner)
+	err := tx.QueryRow(ctx, lockTagOwnerQuery, id).Scan(&owner)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return owner, nil, models.ErrTagNotFound
 	}
 	if err != nil {
 		return owner, nil, err
 	}
-	rows, err := tx.Query(ctx, "SELECT n.id FROM notes n JOIN note_tags nt ON nt.note_id=n.id WHERE nt.tag_id=$1 ORDER BY n.id FOR UPDATE OF n", id)
+	rows, err := tx.Query(ctx, lockTagNotesQuery, id)
 	if err != nil {
 		return owner, nil, err
 	}

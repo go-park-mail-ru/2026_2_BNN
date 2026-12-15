@@ -11,7 +11,6 @@ import (
 	"bnn/internal/pkg/notes/mocks"
 	"bnn/internal/pkg/utils/ctxutil"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -36,7 +35,7 @@ func TestListNotifications(t *testing.T) {
 		page, ok := resp.(api.ListNotifications200JSONResponse)
 		require.True(t, ok)
 		require.Len(t, page.Items, 1)
-		assert.Equal(t, openapi_types.UUID(item.ID), page.Items[0].Id)
+		assert.Equal(t, item.ID, page.Items[0].Id)
 		assert.Equal(t, "liza", page.Items[0].Actor.Login)
 		assert.Equal(t, int64(1), page.UnreadCount)
 		require.NotNil(t, page.NextCursor)
@@ -70,7 +69,7 @@ func TestListNotifications(t *testing.T) {
 func TestReadNotification(t *testing.T) {
 	userID := uuid.NewV4()
 	id := uuid.NewV4()
-	req := api.ReadNotificationRequestObject{Id: openapi_types.UUID(id)}
+	req := api.ReadNotificationRequestObject{Id: id}
 
 	tests := []struct {
 		name     string

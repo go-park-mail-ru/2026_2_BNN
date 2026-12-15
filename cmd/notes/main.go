@@ -43,6 +43,8 @@ const (
 	shutdownTimeout    = 5 * time.Second
 	defaultAuthAddr    = "localhost:9001"
 	defaultFrontendURL = "http://localhost:3000"
+	defaultInviteTTL   = 7 * 24 * time.Hour
+	defaultShareTTL    = 7 * 24 * time.Hour
 )
 
 func main() {
@@ -107,10 +109,12 @@ func main() {
 		os.Exit(1)
 	}
 
-	repo := notesRepo.NewRepo(db)
+	mergeWindow := env.Duration("NOTIFICATION_MERGE_WINDOW", database.DefaultMergeWindow)
+	repo := notesRepo.NewRepo(db).WithMergeWindow(mergeWindow)
 	notesUC, err := notesUsecase.NewUsecaseWithInvites(
 		repo, authService,
 		env.Must("NOTE_INVITE_SECRET"), lo.CoalesceOrEmpty(os.Getenv("FRONTEND_URL"), defaultFrontendURL),
+		env.Duration("NOTE_INVITE_TTL", defaultInviteTTL),
 	)
 
 	if err != nil {
@@ -121,15 +125,15 @@ func main() {
 	notesUC.SetIconStorage(iconStorage)
 	notesHandler := notesGrpc.NewHandler(notesUC)
 	notesGen.RegisterNotesServer(server, notesHandler)
-	sharegen.RegisterNoteSharesServer(server, noteshare.NewServer(repo, attachmentsStorage))
+	sharegen.RegisterNoteSharesServer(server, noteshare.NewServer(repo, attachmentsStorage, env.Duration("NOTE_SHARE_TTL", defaultShareTTL)))
 
 	go notesHandler.ListenNoteChanges(ctx, env.Must("DATABASE_URL"))
 
-	attachmentsUC := attachmentsUsecase.NewUsecase(attachmentsRepo.NewRepo(db), attachmentsStorage, notesUC)
+	attachmentsUC := attachmentsUsecase.NewUsecase(attachmentsRepo.NewRepo(db).WithMergeWindow(mergeWindow), attachmentsStorage, notesUC)
 	attachmentsGen.RegisterAttachmentsServer(server, attachmentsGrpc.NewHandler(attachmentsUC))
 
 	tagsGen.RegisterTagsServer(server, tagsGrpc.NewHandler(
-		tagsUsecase.NewUsecase(tagsRepo.NewRepo(db)),
+		tagsUsecase.NewUsecase(tagsRepo.NewRepo(db).WithMergeWindow(mergeWindow)),
 	))
 
 	metricsServer := metrics.NewServer(metricsAddr)

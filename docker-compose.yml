@@ -104,6 +104,9 @@ services:
       S3_NOTE_ICONS_BUCKET: note-icons
       NOTE_INVITE_SECRET: ${NOTE_INVITE_SECRET:?NOTE_INVITE_SECRET is not set}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      NOTE_INVITE_TTL: ${NOTE_INVITE_TTL:-168h}
+      NOTE_SHARE_TTL: ${NOTE_SHARE_TTL:-168h}
+      NOTIFICATION_MERGE_WINDOW: ${NOTIFICATION_MERGE_WINDOW:-5m}
     restart: unless-stopped
 
   assistant:

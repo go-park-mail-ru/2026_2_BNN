@@ -8,7 +8,7 @@ info:
     На POST, PUT и DELETE (кроме signup, signin, refresh, logout и 2fa/verify) нужен заголовок
     X-CSRF-Token со значением куки bnn_csrf. Кука ставится при входе и обновляется при refresh.
     Без заголовка или с другим значением ответ 403.
-    У ошибок нет тела, кроме структурированного ответа 409 ручки операций над блоками.
+    У ошибки может быть пустое тело. Для операций над блоками и запуска кода см. описания ответов.
 
 servers:
  - url: /api
@@ -29,6 +29,8 @@ tags:
     description: Экспорт заметок
   - name: imports
     description: Импорт заметок
+  - name: code-runs
+    description: Асинхронный запуск кода из заметок
 
 paths:
   /auth/signup:
@@ -1207,6 +1209,156 @@ paths:
         '404':
           description: Тега нет или он чужой
 
+  /notes/{id}/blocks/{blockID}/runs:
+    post:
+      tags: [code-runs]
+      operationId: StartCodeRun
+      summary: Запустить сохранённый блок кода
+      description: |
+        Доступно владельцу и редактору. Дождитесь сохранения блока и передайте его версию.
+        Бэкенд передаёт текст блока и stdin в OnlineCompiler.io. Поддерживаются Python,
+        JavaScript, Go и C++. Максимальный размер исходного кода составляет 100 000 байт.
+        Два запроса можно отправить подряд, затем доступен один запуск каждые 6 секунд.
+        После 202 запрашивайте результат по Location. Повторный POST создаёт новый запуск.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/NoteID'
+        - $ref: '#/components/parameters/CodeRunBlockID'
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: Значение cookie bnn_csrf.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartCodeRunRequest'
+      responses:
+        '202':
+          description: Задание принято
+          headers:
+            Location:
+              description: Относительный путь для GET с префиксом /api.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeRunAccepted'
+        '400':
+          description: Некорректный UUID (invalid_id) или параметры запуска (invalid_run_request)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeRunError'
+              example: {code: invalid_run_request}
+        '401':
+          description: Нет активной сессии
+        '403':
+          description: Нужна роль owner или editor и корректный X-CSRF-Token.
+        '404':
+          description: Заметка или блок не найдены
+        '409':
+          description: Блок изменён. Получите актуальную версию и подтвердите повторный запуск.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, current_block_version]
+                properties:
+                  code:
+                    type: string
+                    enum: [block_version_conflict]
+                  current_block_version:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                    example: 8
+        '413':
+          description: Тело запроса превышает 400 КиБ
+        '422':
+          description: Некорректный или пустой блок кода (invalid_code_block) либо неподдерживаемый язык (unsupported_language)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeRunError'
+              example: {code: unsupported_language}
+        '429':
+          $ref: '#/components/responses/CodeRunLimited'
+        '500':
+          description: Внутренняя ошибка сервера
+        '502':
+          $ref: '#/components/responses/CodeRunUnavailable'
+        '503':
+          $ref: '#/components/responses/CodeRunDisabledOrBusy'
+        '504':
+          $ref: '#/components/responses/CodeRunTimeout'
+
+  /notes/{id}/blocks/{blockID}/runs/{runID}:
+    get:
+      tags: [code-runs]
+      operationId: GetCodeRun
+      summary: Получить статус и результат запуска
+      description: |
+        Только инициатор запуска с текущей ролью owner или editor может получить результат.
+        Для queued и running повторите GET через 2 секунды. Остальные состояния конечные.
+        Ошибки программы возвращаются с HTTP 200. Версия соответствует запущенному коду.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/NoteID'
+        - $ref: '#/components/parameters/CodeRunBlockID'
+        - name: runID
+          in: path
+          required: true
+          description: Значение run_id из ответа 202. Действует 15 минут.
+          schema:
+            type: string
+            maxLength: 1024
+      responses:
+        '200':
+          description: Текущее состояние или итог выполнения
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeRunResult'
+              examples:
+                running:
+                  value: {state: running, block_version: 7}
+                succeeded:
+                  value: {state: succeeded, block_version: 7, stdout: "42\n", time_seconds: "0.02"}
+                compileError:
+                  value: {state: compile_error, block_version: 7, compile_output: "error: expected ';'"}
+                runtimeError:
+                  value: {state: runtime_error, block_version: 7, stderr: "ZeroDivisionError: division by zero"}
+        '400':
+          description: Некорректный UUID заметки или блока
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeRunError'
+              example: {code: invalid_id}
+        '401':
+          description: Нет активной сессии
+        '403':
+          description: Нет права редактировать заметку
+        '404':
+          description: Заметка или результат не найдены, run_id истёк либо принадлежит другому пользователю, блоку или заметке
+        '429':
+          $ref: '#/components/responses/CodeRunLimited'
+        '500':
+          description: Внутренняя ошибка сервера
+        '502':
+          $ref: '#/components/responses/CodeRunUnavailable'
+        '503':
+          $ref: '#/components/responses/CodeRunDisabledOrBusy'
+        '504':
+          $ref: '#/components/responses/CodeRunTimeout'
+
   /notes/import/markdown:
     post:
       tags: [imports]
@@ -1615,6 +1767,17 @@ paths:
             - `error`: ошибка после начала потока, данные — AIStreamError
             - `done`: ответ закончен, данные — пустой объект
             Если ошибка случилась до первого события, вместо потока приходит обычный ответ с кодом ошибки и телом AIStreamError
+
+            ```text
+            event: message
+            data: {"id":"...","role":"user","content":"Что в заметке?","created_at":"..."}
+
+            event: delta
+            data: {"text":"В заметке "}
+
+            event: done
+            data: {}
+            ```
           content:
             text/event-stream:
               schema:
@@ -1624,15 +1787,7 @@ paths:
                   - $ref: '#/components/schemas/AIDeltaEvent'
                   - $ref: '#/components/schemas/AIConfirmEvent'
                   - $ref: '#/components/schemas/AIStreamError'
-              example: |
-                event: message
-                data: {"id":"...","role":"user","content":"Что в заметке?","created_at":"..."}
-
-                event: delta
-                data: {"text":"В заметке "}
-
-                event: done
-                data: {}
+              example: {text: "В заметке "}
         '400':
           description: Неверный id или тело запроса
           content:
@@ -1715,6 +1870,17 @@ paths:
             - `error`: ошибка после начала потока, данные — AIStreamError
             - `done`: ответ закончен, данные — пустой объект
             Если ошибка случилась до первого события, вместо потока приходит обычный ответ с кодом ошибки и телом AIStreamError
+
+            ```text
+            event: message
+            data: {"id":"...","role":"user","content":"Что в заметке?","created_at":"..."}
+
+            event: delta
+            data: {"text":"В заметке "}
+
+            event: done
+            data: {}
+            ```
           content:
             text/event-stream:
               schema:
@@ -1724,15 +1890,7 @@ paths:
                   - $ref: '#/components/schemas/AIDeltaEvent'
                   - $ref: '#/components/schemas/AIConfirmEvent'
                   - $ref: '#/components/schemas/AIStreamError'
-              example: |
-                event: message
-                data: {"id":"...","role":"user","content":"Что в заметке?","created_at":"..."}
-
-                event: delta
-                data: {"text":"В заметке "}
-
-                event: done
-                data: {}
+              example: {text: "В заметке "}
         '400':
           description: Неверный id или тело запроса
           content:
@@ -1799,6 +1957,13 @@ components:
       schema:
         type: string
         format: uuid
+    CodeRunBlockID:
+      name: blockID
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     BlockID:
       name: id
       in: path
@@ -1828,7 +1993,128 @@ components:
         type: string
         format: uuid
 
+  headers:
+    CodeRunRetryAfter:
+      description: Время ожидания в секундах, если известно.
+      schema:
+        type: integer
+        minimum: 1
+
+  responses:
+    CodeRunLimited:
+      description: Превышен лимит пользователя (user_rate_limited) или провайдера (provider_rate_limited)
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/CodeRunRetryAfter'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CodeRunError'
+          example: {code: user_rate_limited, retry_after_seconds: 5}
+    CodeRunUnavailable:
+      description: Ошибка обращения к провайдеру
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CodeRunError'
+          example: {code: provider_unavailable}
+    CodeRunDisabledOrBusy:
+      description: Запуск отключён (execution_disabled) или провайдер занят (provider_busy)
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/CodeRunRetryAfter'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CodeRunError'
+          example: {code: provider_busy, retry_after_seconds: 10}
+    CodeRunTimeout:
+      description: Истекло время запроса к сервису заметок (notes_timeout) или провайдеру (provider_timeout)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CodeRunError'
+          example: {code: provider_timeout}
+
   schemas:
+
+    StartCodeRunRequest:
+      type: object
+      required: [expected_block_version]
+      properties:
+        expected_block_version:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Поле version сохранённого блока.
+          example: 7
+        stdin:
+          type: string
+          description: Стандартный ввод в UTF-8 до 65 536 байт без нулевого символа.
+          example: "6 7\n"
+
+    CodeRunAccepted:
+      type: object
+      required: [run_id, state, block_version]
+      properties:
+        run_id:
+          type: string
+          description: Идентификатор для запроса результата. Передавайте без изменений.
+        state:
+          type: string
+          enum: [queued]
+        block_version:
+          type: integer
+          format: int64
+          minimum: 1
+          example: 7
+
+    CodeRunResult:
+      type: object
+      required: [state, block_version]
+      properties:
+        state:
+          type: string
+          enum: [queued, running, succeeded, timed_out, compile_error, runtime_error, failed]
+        block_version:
+          type: integer
+          format: int64
+          minimum: 1
+        stdout:
+          type: string
+          description: Стандартный вывод программы.
+        stderr:
+          type: string
+          description: Поток ошибок программы.
+        compile_output:
+          type: string
+          description: Диагностика компилятора.
+        time_seconds:
+          type: string
+          description: Время выполнения в секундах по данным провайдера.
+
+    CodeRunError:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          enum:
+            - invalid_id
+            - invalid_run_request
+            - invalid_code_block
+            - unsupported_language
+            - user_rate_limited
+            - provider_rate_limited
+            - provider_unavailable
+            - execution_disabled
+            - provider_busy
+            - notes_timeout
+            - provider_timeout
+        retry_after_seconds:
+          type: integer
+          minimum: 1
+          description: Пауза перед повторным запросом при 429 или 503, если известна.
 
     AIProvider:
       type: object

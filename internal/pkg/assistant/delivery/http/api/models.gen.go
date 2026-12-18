@@ -6,6 +6,8 @@ package api
 import (
 	"time"
 
+	"bnn/internal/pkg/importmd"
+
 	uuid "github.com/satori/go.uuid"
 )
 
@@ -169,7 +171,10 @@ type AIDeltaEvent struct {
 
 // AIMessage defines model for AIMessage.
 type AIMessage struct {
-	// Content Текст сообщения. У assistant с вызовами инструментов может быть пустым
+	// Blocks Только у assistant с непустым content. Тот же текст, разобранный на блоки так же, как при импорте Markdown. Если разобрать не удалось, поля нет — показывайте content
+	Blocks *[]AIMessageBlock `json:"blocks,omitempty"`
+
+	// Content Текст сообщения в Markdown. У assistant с вызовами инструментов может быть пустым
 	Content   string        `json:"content"`
 	CreatedAt time.Time     `json:"created_at"`
 	Id        uuid.UUID     `json:"id"`
@@ -184,6 +189,9 @@ type AIMessage struct {
 
 // AIMessageRole defines model for AIMessage.Role.
 type AIMessageRole string
+
+// AIMessageBlock defines model for AIMessageBlock.
+type AIMessageBlock = importmd.Block
 
 // AIProvider defines model for AIProvider.
 type AIProvider struct {

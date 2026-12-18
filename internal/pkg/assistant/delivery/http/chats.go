@@ -6,6 +6,7 @@ import (
 
 	"bnn/internal/models"
 	"bnn/internal/pkg/assistant/delivery/http/api"
+	"bnn/internal/pkg/importmd"
 	"bnn/internal/pkg/utils/ctxutil"
 
 	"github.com/samber/lo"
@@ -139,6 +140,12 @@ func toAPIMessage(m models.AIMessage) api.AIMessage {
 	}
 	if m.ToolCallID != "" {
 		msg.ToolCallId = lo.ToPtr(m.ToolCallID)
+	}
+
+	if msg.Role == api.Assistant && m.Content != "" {
+		if blocks, _, err := importmd.ParseText(m.Content); err == nil && len(blocks) > 0 {
+			msg.Blocks = &blocks
+		}
 	}
 
 	return msg

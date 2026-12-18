@@ -8,9 +8,7 @@ import (
 	"bnn/internal/pkg/assistant/delivery/http/api"
 	"bnn/internal/pkg/utils/ctxutil"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
 	"github.com/samber/lo"
-	uuid "github.com/satori/go.uuid"
 )
 
 func (h *Handler) ListAIChats(ctx context.Context, _ api.ListAIChatsRequestObject) (api.ListAIChatsResponseObject, error) {
@@ -52,7 +50,7 @@ func (h *Handler) RenameAIChat(ctx context.Context, req api.RenameAIChatRequestO
 		return api.RenameAIChat401Response{}, nil
 	}
 
-	chat, err := h.uc.RenameChat(ctx, userID, uuid.UUID(req.ChatId), req.Body.Title)
+	chat, err := h.uc.RenameChat(ctx, userID, req.ChatId, req.Body.Title)
 	switch {
 	case errors.Is(err, models.ErrValidation):
 		return api.RenameAIChat400Response{}, nil
@@ -71,7 +69,7 @@ func (h *Handler) DeleteAIChat(ctx context.Context, req api.DeleteAIChatRequestO
 		return api.DeleteAIChat401Response{}, nil
 	}
 
-	err := h.uc.DeleteChat(ctx, userID, uuid.UUID(req.ChatId))
+	err := h.uc.DeleteChat(ctx, userID, req.ChatId)
 	if errors.Is(err, models.ErrAIChatNotFound) {
 		return api.DeleteAIChat404Response{}, nil
 	}
@@ -88,7 +86,7 @@ func (h *Handler) ListAIMessages(ctx context.Context, req api.ListAIMessagesRequ
 		return api.ListAIMessages401Response{}, nil
 	}
 
-	list, err := h.uc.ListMessages(ctx, userID, uuid.UUID(req.ChatId))
+	list, err := h.uc.ListMessages(ctx, userID, req.ChatId)
 	if errors.Is(err, models.ErrAIChatNotFound) {
 		return api.ListAIMessages404Response{}, nil
 	}
@@ -105,7 +103,7 @@ func (h *Handler) SetAIChatFullAccess(ctx context.Context, req api.SetAIChatFull
 		return api.SetAIChatFullAccess401Response{}, nil
 	}
 
-	chat, err := h.uc.SetChatFullAccess(ctx, userID, uuid.UUID(req.ChatId), req.Body.Enabled)
+	chat, err := h.uc.SetChatFullAccess(ctx, userID, req.ChatId, req.Body.Enabled)
 	if errors.Is(err, models.ErrAIChatNotFound) {
 		return api.SetAIChatFullAccess404Response{}, nil
 	}
@@ -118,7 +116,7 @@ func (h *Handler) SetAIChatFullAccess(ctx context.Context, req api.SetAIChatFull
 
 func toAPIChat(c models.AIChat) api.AIChat {
 	return api.AIChat{
-		Id:         openapi_types.UUID(c.ID),
+		Id:         c.ID,
 		Title:      c.Title,
 		Provider:   c.Provider,
 		FullAccess: c.FullAccess,
@@ -129,7 +127,7 @@ func toAPIChat(c models.AIChat) api.AIChat {
 
 func toAPIMessage(m models.AIMessage) api.AIMessage {
 	msg := api.AIMessage{
-		Id:        openapi_types.UUID(m.ID),
+		Id:        m.ID,
 		Role:      api.AIMessageRole(m.Role),
 		Content:   m.Content,
 		CreatedAt: m.CreatedAt,

@@ -949,3 +949,47 @@ func TestHandleOAuthCallbackUnknownProvider(t *testing.T) {
 
 	assert.ErrorIs(t, err, models.ErrValidation)
 }
+
+func TestSignInTooManyAttempts(t *testing.T) {
+	hash, err := hashPassword("password123")
+	require.NoError(t, err)
+	user := models.User{ID: uuid.NewV4(), Login: "seyran", PasswordHash: hash}
+
+	ctrl := gomock.NewController(t)
+	repo := mocks.NewMockRepo(ctrl)
+	repo.EXPECT().ReadUserByLogin(gomock.Any(), "seyran").Return(user, nil).Times(attemptBurst + 1)
+
+	u := NewUsecase(repo, nil, nil, secret)
+	for range attemptBurst {
+		_, _, err := u.SignIn(context.Background(), "seyran", "wrongpassword")
+		require.ErrorIs(t, err, models.ErrInvalidCredentials)
+	}
+
+	_, _, err = u.SignIn(context.Background(), "seyran", "password123")
+	assert.ErrorIs(t, err, models.ErrTooManyAttempts)
+}
+
+func TestTwoFactorTooManyAttempts(t *testing.T) {
+	userID := uuid.NewV4()
+	user := models.User{ID: userID, Is2FAEnabled: true, TOTPSecret: "JBSWY3DPEHPK3PXP"}
+
+	ctrl := gomock.NewController(t)
+	repo := mocks.NewMockRepo(ctrl)
+	repo.EXPECT().ReadUserByID(gomock.Any(), userID).Return(user, nil).AnyTimes()
+
+	u := NewUsecase(repo, nil, nil, secret)
+	for range attemptBurst {
+		require.ErrorIs(t, u.Disable2FA(context.Background(), userID, "000000"), models.ErrInvalidCode)
+	}
+
+	assert.ErrorIs(t, u.Disable2FA(context.Background(), userID, "000000"), models.ErrTooManyAttempts)
+	assert.ErrorIs(t, u.Enable2FA(context.Background(), userID, "000000"), models.ErrTooManyAttempts)
+
+	token, err := u.newToken(userID, uuid.Nil, twoFactorAudience, time.Now().Add(time.Minute))
+	require.NoError(t, err)
+	_, _, err = u.VerifyTwoFactor(context.Background(), token, "000000")
+	assert.ErrorIs(t, err, models.ErrTooManyAttempts)
+
+	_, err = u.ChangePassword(context.Background(), userID, "password123", "newpassword123")
+	assert.ErrorIs(t, err, models.ErrTooManyAttempts)
+}

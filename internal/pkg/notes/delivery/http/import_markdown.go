@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"log/slog"
 	"net/http"
+	"net/url"
 	"path"
 	"strings"
 
@@ -94,18 +94,10 @@ func (h *Handler) ImportMarkdown(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result := struct {
-		ID       string   `json:"id"`
-		Warnings []string `json:"warnings"`
-	}{
+	location := url.URL{Path: "/api/notes"}
+	w.Header().Set("Location", location.JoinPath(note.ID.String()).String())
+	httpjson.Write(w, r, http.StatusCreated, importResult{
 		ID:       note.ID.String(),
 		Warnings: doc.Warnings,
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Location", "/api/notes/"+result.ID)
-	w.WriteHeader(http.StatusCreated)
-	if err := json.NewEncoder(w).Encode(result); err != nil {
-		slog.WarnContext(ctx, "Failed to write Markdown import response", "error", err)
-	}
+	})
 }

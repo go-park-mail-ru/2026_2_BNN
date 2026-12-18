@@ -40,7 +40,6 @@ type Usecase interface {
 	GetCollaborators(ctx context.Context, userID, noteID uuid.UUID) ([]models.Collaborator, error)
 	GetNoteUpdatedAt(ctx context.Context, noteID uuid.UUID) (time.Time, error)
 	CheckAccess(ctx context.Context, userID, noteID uuid.UUID) (string, error)
-	SetChecklistItem(ctx context.Context, userID, noteID, blockID uuid.UUID, checked bool) error
 	GetNoteUpdates(ctx context.Context, noteID uuid.UUID, since *time.Time) (time.Time, []models.Block, error)
 
 	GetNotesByTag(ctx context.Context, userID uuid.UUID, tag string, limit, offset int64) ([]models.Note, error)
@@ -56,7 +55,7 @@ type Repo interface {
 	ReadNotifications(ctx context.Context, userID uuid.UUID, limit, before int64) (models.NotificationPage, error)
 	MarkNotificationRead(ctx context.Context, userID, notificationID uuid.UUID) error
 	ReadInvite(ctx context.Context, userID, noteID uuid.UUID) (*models.NoteInvite, error)
-	RotateInvite(ctx context.Context, userID, noteID, inviteID uuid.UUID) (models.NoteInvite, error)
+	RotateInvite(ctx context.Context, userID, noteID, inviteID uuid.UUID, ttl time.Duration) (models.NoteInvite, error)
 	RevokeInvite(ctx context.Context, userID, noteID uuid.UUID) error
 	AcceptInvite(ctx context.Context, userID, inviteID uuid.UUID) (models.NoteInviteAcceptance, error)
 	ReadAccessibleSnapshot(ctx context.Context, userID, noteID uuid.UUID) (models.Note, error)
@@ -84,8 +83,6 @@ type Repo interface {
 	ReadCollaboratorRole(ctx context.Context, noteID, userID uuid.UUID) (string, error)
 	ReadCollaborators(ctx context.Context, noteID uuid.UUID) ([]models.Collaborator, error)
 
-	UpdateBlock(ctx context.Context, noteID uuid.UUID, block models.Block, userID uuid.UUID) error
-
 	ReadNotesByTag(ctx context.Context, userID uuid.UUID, tag string, limit, offset int64) ([]models.Note, error)
 	ReadChildNotes(ctx context.Context, userID, noteID uuid.UUID) ([]models.Note, error)
 	SearchNotes(ctx context.Context, userID uuid.UUID, query string, limit int64) ([]models.Note, error)
@@ -108,12 +105,11 @@ type CreateNoteRequest struct {
 }
 
 type UpdateNoteRequest struct {
-	ExpectedVersion int64
-	Title           string
-	Icon            *string
-	Blocks          []BlockInput
-	TagIDs          []uuid.UUID
-	// Если задано, заметка сохранится, только если её updated_at не менялся с этого момента.
+	ExpectedVersion   int64
+	Title             string
+	Icon              *string
+	Blocks            []BlockInput
+	TagIDs            []uuid.UUID
 	ExpectedUpdatedAt *time.Time
 }
 
@@ -125,6 +121,8 @@ type BlockInput struct {
 const (
 	MaxOperationContentBytes  = 1 << 20
 	MaxOperationsContentBytes = 2 << 20
+
+	ConflictRequestReused = "note_operation_request_reused"
 )
 
 type ApplyOperationsRequest struct {

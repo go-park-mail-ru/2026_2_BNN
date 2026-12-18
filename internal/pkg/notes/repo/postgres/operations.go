@@ -3,6 +3,7 @@ package postgres
 import (
 	"bytes"
 	"context"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"sort"
@@ -15,6 +16,27 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	uuid "github.com/satori/go.uuid"
 )
+
+//go:embed queries/read_note_versions.sql
+var readNoteVersionsQuery string
+
+//go:embed queries/read_operation_request.sql
+var readOperationRequestQuery string
+
+//go:embed queries/delete_note_block.sql
+var deleteNoteBlockQuery string
+
+//go:embed queries/insert_block.sql
+var insertBlockQuery string
+
+//go:embed queries/update_block_content.sql
+var updateBlockContentQuery string
+
+//go:embed queries/update_note_block_ids.sql
+var updateNoteBlockIdsQuery string
+
+//go:embed queries/save_operation_request.sql
+var saveOperationRequestQuery string
 
 func operationConflict(code string, version int64, ids ...uuid.UUID) *models.NoteOperationConflict {
 	unique := map[uuid.UUID]bool{}
@@ -65,14 +87,14 @@ func (r *Repo) ApplyOperations(ctx context.Context, userID, noteID uuid.UUID, re
 		return result, err
 	}
 	var current, orderVersion int64
-	if err := tx.QueryRow(ctx, "SELECT version,order_version FROM notes WHERE id=$1", noteID).Scan(&current, &orderVersion); err != nil {
+	if err := tx.QueryRow(ctx, readNoteVersionsQuery, noteID).Scan(&current, &orderVersion); err != nil {
 		return result, err
 	}
 	var storedHash, storedResult []byte
-	err = tx.QueryRow(ctx, "SELECT request_hash,response FROM note_operation_requests WHERE note_id=$1 AND user_id=$2 AND request_id=$3", noteID, userID, req.RequestID).Scan(&storedHash, &storedResult)
+	err = tx.QueryRow(ctx, readOperationRequestQuery, noteID, userID, req.RequestID).Scan(&storedHash, &storedResult)
 	if err == nil {
 		if !bytes.Equal(hash, storedHash) {
-			return result, operationConflict("note_operation_request_reused", current)
+			return result, operationConflict(notes.ConflictRequestReused, current)
 		}
 		if err := json.Unmarshal(storedResult, &result); err != nil {
 			return result, err
@@ -168,7 +190,7 @@ func (r *Repo) ApplyOperations(ctx context.Context, userID, noteID uuid.UUID, re
 	}
 	for _, block := range initial {
 		if _, exists := blocks[block.ID]; !exists {
-			if _, err := tx.Exec(ctx, "DELETE FROM blocks WHERE id=$1 AND note_id=$2", block.ID, noteID); err != nil {
+			if _, err := tx.Exec(ctx, deleteNoteBlockQuery, block.ID, noteID); err != nil {
 				return result, err
 			}
 		}
@@ -177,9 +199,9 @@ func (r *Repo) ApplyOperations(ctx context.Context, userID, noteID uuid.UUID, re
 		block := blocks[id]
 		var err error
 		if _, existed := original[id]; !existed {
-			_, err = tx.Exec(ctx, "INSERT INTO blocks(id,note_id,content) VALUES($1,$2,$3)", id, noteID, []byte(block.Content))
+			_, err = tx.Exec(ctx, insertBlockQuery, id, noteID, []byte(block.Content))
 		} else if !bytes.Equal(original[id].Content, block.Content) {
-			_, err = tx.Exec(ctx, "UPDATE blocks SET content=$3,updated_at=clock_timestamp() WHERE id=$1 AND note_id=$2", id, noteID, []byte(block.Content))
+			_, err = tx.Exec(ctx, updateBlockContentQuery, id, noteID, []byte(block.Content))
 		}
 		if err != nil {
 			var pgErr *pgconn.PgError
@@ -189,18 +211,18 @@ func (r *Repo) ApplyOperations(ctx context.Context, userID, noteID uuid.UUID, re
 			return result, err
 		}
 	}
-	err = tx.QueryRow(ctx, "UPDATE notes SET block_ids=$2,updated_at=clock_timestamp() WHERE id=$1 RETURNING version,order_version", noteID, order).Scan(&result.Version, &result.OrderVersion)
+	err = tx.QueryRow(ctx, updateNoteBlockIdsQuery, noteID, order).Scan(&result.Version, &result.OrderVersion)
 	if err != nil {
 		return result, err
 	}
-	if err := database.RecordNoteEdit(ctx, tx, noteID, userID); err != nil {
+	if err := database.RecordNoteEdit(ctx, tx, noteID, userID, r.mergeWindow); err != nil {
 		return result, err
 	}
 	payload, err := json.Marshal(result)
 	if err != nil {
 		return result, err
 	}
-	if _, err := tx.Exec(ctx, "INSERT INTO note_operation_requests(note_id,user_id,request_id,request_hash,response) VALUES($1,$2,$3,$4,$5)", noteID, userID, req.RequestID, hash, payload); err != nil {
+	if _, err := tx.Exec(ctx, saveOperationRequestQuery, noteID, userID, req.RequestID, hash, payload); err != nil {
 		return result, err
 	}
 	if err := tx.Commit(ctx); err != nil {

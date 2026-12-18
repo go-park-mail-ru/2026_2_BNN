@@ -15,7 +15,6 @@ func ValidCodeLanguage(language string) bool {
 	return codeLanguagePattern.MatchString(language)
 }
 
-// ValidateTypedBlock validates the payload of table and code blocks.
 func ValidateTypedBlock(raw []byte) error {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &fields); err != nil {

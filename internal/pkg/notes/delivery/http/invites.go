@@ -7,9 +7,6 @@ import (
 	"bnn/internal/models"
 	"bnn/internal/pkg/notes/delivery/http/api"
 	"bnn/internal/pkg/utils/ctxutil"
-
-	openapi_types "github.com/oapi-codegen/runtime/types"
-	uuid "github.com/satori/go.uuid"
 )
 
 func toAPIInviteLink(link *models.NoteInviteLink) api.InviteLinkResponse {
@@ -25,7 +22,7 @@ func (h *Handler) GetInviteLink(ctx context.Context, req api.GetInviteLinkReques
 	if !ok {
 		return api.GetInviteLink401Response{}, nil
 	}
-	link, err := h.uc.GetInviteLink(ctx, userID, uuid.UUID(req.Id))
+	link, err := h.uc.GetInviteLink(ctx, userID, req.Id)
 	if errors.Is(err, models.ErrForbidden) {
 		return api.GetInviteLink403Response{}, nil
 	}
@@ -43,7 +40,7 @@ func (h *Handler) RotateInviteLink(ctx context.Context, req api.RotateInviteLink
 	if !ok {
 		return api.RotateInviteLink401Response{}, nil
 	}
-	link, err := h.uc.RotateInviteLink(ctx, userID, uuid.UUID(req.Id))
+	link, err := h.uc.RotateInviteLink(ctx, userID, req.Id)
 	if errors.Is(err, models.ErrForbidden) {
 		return api.RotateInviteLink403Response{}, nil
 	}
@@ -61,7 +58,7 @@ func (h *Handler) RevokeInviteLink(ctx context.Context, req api.RevokeInviteLink
 	if !ok {
 		return api.RevokeInviteLink401Response{}, nil
 	}
-	err := h.uc.RevokeInviteLink(ctx, userID, uuid.UUID(req.Id))
+	err := h.uc.RevokeInviteLink(ctx, userID, req.Id)
 	if errors.Is(err, models.ErrForbidden) {
 		return api.RevokeInviteLink403Response{}, nil
 	}
@@ -92,5 +89,5 @@ func (h *Handler) AcceptNoteInvite(ctx context.Context, req api.AcceptNoteInvite
 	if err != nil {
 		return nil, err
 	}
-	return api.AcceptNoteInvite200JSONResponse{NoteId: openapi_types.UUID(result.NoteID), Role: api.NoteInviteAcceptanceRole(result.Role)}, nil
+	return api.AcceptNoteInvite200JSONResponse{NoteId: result.NoteID, Role: api.NoteInviteAcceptanceRole(result.Role)}, nil
 }

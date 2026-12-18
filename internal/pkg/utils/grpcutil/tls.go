@@ -78,6 +78,8 @@ func NewMTLSClient(
 	return grpc.NewClient(
 		addr,
 		grpc.WithTransportCredentials(credentials.NewTLS(config)),
+		grpc.WithChainUnaryInterceptor(requestIDClientInterceptor),
+		grpc.WithChainStreamInterceptor(requestIDStreamClientInterceptor),
 		grpc.WithDefaultCallOptions(
 			grpc.MaxCallRecvMsgSize(maxMessageSize),
 			grpc.MaxCallSendMsgSize(maxMessageSize),

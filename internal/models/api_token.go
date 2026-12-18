@@ -12,5 +12,6 @@ type APIToken struct {
 	Name       string
 	TokenHash  []byte
 	CreatedAt  time.Time
+	ExpiresAt  time.Time
 	LastUsedAt *time.Time
 }

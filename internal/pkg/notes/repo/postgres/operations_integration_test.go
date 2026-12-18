@@ -71,12 +71,10 @@ func TestBlockOperationsMergeConflictAndReplay(t *testing.T) {
 	require.Equal(t, afterDelete.Version, h.snapshot().Version)
 	require.Equal(t, string(afterDelete.Blocks[0].Content), string(h.snapshot().Blocks[0].Content))
 
-	// Content updates remain compatible with an intervening order change.
 	compatible := operationRequest(current, updateOperation(current.Blocks[0], "after reorder"))
 	compatible.ExpectedOrderVersion = nil
 	require.Equal(t, 200, h.call(http.MethodPost, path, h.owner, compatible).Code)
 
-	// Reusing a deleted ID creates a different block revision.
 	latest := h.snapshot()
 	recreate := operationRequest(latest, notes.NoteOperation{Type: "insert_block", BlockID: initial.Blocks[1].ID, Content: []byte("{\"text\":\"recreated\"}")})
 	require.Equal(t, 200, h.call(http.MethodPost, path, h.owner, recreate).Code)

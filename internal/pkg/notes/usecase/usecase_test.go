@@ -19,12 +19,11 @@ import (
 
 var errDB = errors.New("db is down")
 
-// Обновленный мок: теперь умеет искать по логину
 type mockAuthClient struct {
 	exists   bool
 	err      error
-	userID   uuid.UUID // ID, который вернется при поиске по логину
-	loginErr error     // Ошибка, если пользователь не найден
+	userID   uuid.UUID
+	loginErr error
 }
 
 func (m *mockAuthClient) CheckUserExists(ctx context.Context, userID uuid.UUID) (bool, error) {
@@ -525,6 +524,31 @@ func TestGetNote_CheckAccess(t *testing.T) {
 	}
 }
 
+func TestUpdateNoteBlockLimits(t *testing.T) {
+	block := func(size int) notes.BlockInput {
+		return notes.BlockInput{Content: []byte(`{"type":"text","text":"` + strings.Repeat("a", size) + `"}`)}
+	}
+
+	tests := []struct {
+		name   string
+		blocks []notes.BlockInput
+	}{
+		{name: "one block too large", blocks: []notes.BlockInput{block(notes.MaxOperationContentBytes)}},
+		{name: "all blocks too large", blocks: []notes.BlockInput{block(notes.MaxOperationContentBytes / 2), block(notes.MaxOperationContentBytes / 2), block(notes.MaxOperationContentBytes / 2), block(notes.MaxOperationContentBytes / 2), block(100)}},
+		{name: "too many blocks", blocks: make([]notes.BlockInput, maxNoteBlocks+1)},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			repo := mocks.NewMockRepo(gomock.NewController(t))
+			req := notes.UpdateNoteRequest{ExpectedVersion: 1, Title: "t", Blocks: tt.blocks}
+
+			_, err := NewUsecase(repo, &mockAuthClient{exists: true}).UpdateNote(context.Background(), uuid.NewV4(), uuid.NewV4(), req)
+			assert.ErrorIs(t, err, models.ErrValidation)
+		})
+	}
+}
+
 func TestUpdateNote_ViewerCannotEdit(t *testing.T) {
 	userID := uuid.NewV4()
 	noteID := uuid.NewV4()
@@ -560,7 +584,7 @@ func TestAddCollaborator(t *testing.T) {
 			userID: ownerID,
 			login:  "vasya",
 			authMock: &mockAuthClient{
-				userID: targetID, // auth вернет этот ID
+				userID: targetID,
 			},
 			prepare: func(repo *mocks.MockRepo) {
 				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil)
@@ -582,7 +606,7 @@ func TestAddCollaborator(t *testing.T) {
 			userID: ownerID,
 			login:  "unknown",
 			authMock: &mockAuthClient{
-				loginErr: models.ErrUserNotFound, // auth вернет ошибку
+				loginErr: models.ErrUserNotFound,
 			},
 			prepare: func(repo *mocks.MockRepo) {
 				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil)
@@ -594,7 +618,7 @@ func TestAddCollaborator(t *testing.T) {
 			userID: ownerID,
 			login:  "owner_login",
 			authMock: &mockAuthClient{
-				userID: ownerID, // auth вернет ID самого владельца
+				userID: ownerID,
 			},
 			prepare: func(repo *mocks.MockRepo) {
 				repo.EXPECT().ReadNote(gomock.Any(), noteID).Return(own, nil)

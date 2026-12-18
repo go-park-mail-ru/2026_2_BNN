@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 
 	"bnn/internal/models"
 	"bnn/internal/pkg/notes"
@@ -16,7 +17,7 @@ import (
 )
 
 func TestInviteTokenAndConfiguration(t *testing.T) {
-	uc, err := NewUsecaseWithInvites(nil, nil, strings.Repeat("ab", 32), "https://example.test")
+	uc, err := NewUsecaseWithInvites(nil, nil, strings.Repeat("ab", 32), "https://example.test", time.Hour)
 	require.NoError(t, err)
 	id := uuid.NewV4()
 	token := uc.inviteToken(id)
@@ -24,7 +25,7 @@ func TestInviteTokenAndConfiguration(t *testing.T) {
 	got, err := uc.inviteID(token)
 	require.NoError(t, err)
 	require.Equal(t, id, got)
-	other, err := NewUsecaseWithInvites(nil, nil, strings.Repeat("cd", 32), "https://example.test")
+	other, err := NewUsecaseWithInvites(nil, nil, strings.Repeat("cd", 32), "https://example.test", time.Hour)
 	require.NoError(t, err)
 	_, err = other.inviteID(token)
 	require.ErrorIs(t, err, models.ErrNoteInviteNotFound)
@@ -32,10 +33,25 @@ func TestInviteTokenAndConfiguration(t *testing.T) {
 		_, err := uc.inviteID(invalid)
 		require.ErrorIs(t, err, models.ErrNoteInviteNotFound)
 	}
-	_, err = NewUsecaseWithInvites(nil, nil, "short", "https://example.test")
+	_, err = NewUsecaseWithInvites(nil, nil, "short", "https://example.test", time.Hour)
 	require.Error(t, err)
-	_, err = NewUsecaseWithInvites(nil, nil, strings.Repeat("ab", 32), "https://user:password@example.test")
+	_, err = NewUsecaseWithInvites(nil, nil, strings.Repeat("ab", 32), "https://user:password@example.test", time.Hour)
 	require.Error(t, err)
+	_, err = NewUsecaseWithInvites(nil, nil, strings.Repeat("ab", 32), "https://example.test", 0)
+	require.Error(t, err)
+}
+
+func TestRotateInviteLinkUsesTTL(t *testing.T) {
+	repo := mocks.NewMockRepo(gomock.NewController(t))
+	uc, err := NewUsecaseWithInvites(repo, nil, strings.Repeat("ab", 32), "https://example.test", 3*time.Hour)
+	require.NoError(t, err)
+	userID, noteID := uuid.NewV4(), uuid.NewV4()
+	invite := models.NoteInvite{ID: uuid.NewV4(), NoteID: noteID, Role: "viewer", ExpiresAt: time.Now().Add(3 * time.Hour)}
+	repo.EXPECT().RotateInvite(gomock.Any(), userID, noteID, gomock.Any(), 3*time.Hour).Return(invite, nil)
+
+	link, err := uc.RotateInviteLink(context.Background(), userID, noteID)
+	require.NoError(t, err)
+	require.Equal(t, invite.ExpiresAt, link.ExpiresAt)
 }
 
 func TestOperationValidationAndCanonicalBody(t *testing.T) {

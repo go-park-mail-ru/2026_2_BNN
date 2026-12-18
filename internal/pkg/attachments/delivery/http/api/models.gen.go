@@ -5,12 +5,13 @@ package api
 
 import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
+	uuid "github.com/satori/go.uuid"
 )
 
 // Attachment defines model for Attachment.
 type Attachment struct {
-	BlockId openapi_types.UUID `json:"block_id"`
-	Id      openapi_types.UUID `json:"id"`
+	BlockId uuid.UUID `json:"block_id"`
+	Id      uuid.UUID `json:"id"`
 
 	// Url Откуда скачать файл
 	//
@@ -19,19 +20,19 @@ type Attachment struct {
 }
 
 // APITokenID defines model for APITokenID.
-type APITokenID = openapi_types.UUID
+type APITokenID = uuid.UUID
 
 // AttachmentID defines model for AttachmentID.
-type AttachmentID = openapi_types.UUID
+type AttachmentID = uuid.UUID
 
 // BlockID defines model for BlockID.
-type BlockID = openapi_types.UUID
+type BlockID = uuid.UUID
 
 // NoteID defines model for NoteID.
-type NoteID = openapi_types.UUID
+type NoteID = uuid.UUID
 
 // TagID defines model for TagID.
-type TagID = openapi_types.UUID
+type TagID = uuid.UUID
 
 // UploadAttachmentMultipartBody defines parameters for UploadAttachment.
 type UploadAttachmentMultipartBody struct {

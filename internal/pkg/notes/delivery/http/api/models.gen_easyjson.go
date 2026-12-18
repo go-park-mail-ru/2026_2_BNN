@@ -4,10 +4,10 @@ package api
 
 import (
 	json "encoding/json"
-	uuid "github.com/google/uuid"
 	easyjson "github.com/mailru/easyjson"
 	jlexer "github.com/mailru/easyjson/jlexer"
 	jwriter "github.com/mailru/easyjson/jwriter"
+	go_uuid "github.com/satori/go.uuid"
 	time "time"
 )
 
@@ -102,7 +102,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi(in *jlexer.Lexer, 
 				out.TagIds = nil
 			} else {
 				if out.TagIds == nil {
-					out.TagIds = new([]uuid.UUID)
+					out.TagIds = new([]go_uuid.UUID)
 				}
 				if in.IsNull() {
 					in.Skip()
@@ -111,15 +111,15 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi(in *jlexer.Lexer, 
 					in.Delim('[')
 					if *out.TagIds == nil {
 						if !in.IsDelim(']') {
-							*out.TagIds = make([]uuid.UUID, 0, 4)
+							*out.TagIds = make([]go_uuid.UUID, 0, 4)
 						} else {
-							*out.TagIds = []uuid.UUID{}
+							*out.TagIds = []go_uuid.UUID{}
 						}
 					} else {
 						*out.TagIds = (*out.TagIds)[:0]
 					}
 					for !in.IsDelim(']') {
-						var v2 uuid.UUID
+						var v2 go_uuid.UUID
 						if in.IsNull() {
 							in.Skip()
 						} else {
@@ -860,15 +860,15 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi7(in *jlexer.Lexer,
 				in.Delim('[')
 				if out.AppliedBlockIds == nil {
 					if !in.IsDelim(']') {
-						out.AppliedBlockIds = make([]uuid.UUID, 0, 4)
+						out.AppliedBlockIds = make([]go_uuid.UUID, 0, 4)
 					} else {
-						out.AppliedBlockIds = []uuid.UUID{}
+						out.AppliedBlockIds = []go_uuid.UUID{}
 					}
 				} else {
 					out.AppliedBlockIds = (out.AppliedBlockIds)[:0]
 				}
 				for !in.IsDelim(']') {
-					var v10 uuid.UUID
+					var v10 go_uuid.UUID
 					if in.IsNull() {
 						in.Skip()
 					} else {
@@ -987,15 +987,15 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi8(in *jlexer.Lexer,
 				in.Delim('[')
 				if out.ConflictingBlockIds == nil {
 					if !in.IsDelim(']') {
-						out.ConflictingBlockIds = make([]uuid.UUID, 0, 4)
+						out.ConflictingBlockIds = make([]go_uuid.UUID, 0, 4)
 					} else {
-						out.ConflictingBlockIds = []uuid.UUID{}
+						out.ConflictingBlockIds = []go_uuid.UUID{}
 					}
 				} else {
 					out.ConflictingBlockIds = (out.ConflictingBlockIds)[:0]
 				}
 				for !in.IsDelim(']') {
-					var v13 uuid.UUID
+					var v13 go_uuid.UUID
 					if in.IsNull() {
 						in.Skip()
 					} else {
@@ -1100,7 +1100,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi9(in *jlexer.Lexer,
 				out.AfterBlockId = nil
 			} else {
 				if out.AfterBlockId == nil {
-					out.AfterBlockId = new(uuid.UUID)
+					out.AfterBlockId = new(go_uuid.UUID)
 				}
 				if in.IsNull() {
 					in.Skip()
@@ -1877,7 +1877,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi14(in *jlexer.Lexer
 				out.ParentNoteId = nil
 			} else {
 				if out.ParentNoteId == nil {
-					out.ParentNoteId = new(uuid.UUID)
+					out.ParentNoteId = new(go_uuid.UUID)
 				}
 				if in.IsNull() {
 					in.Skip()
@@ -2595,7 +2595,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi20(in *jlexer.Lexer
 				out.ParentNoteId = nil
 			} else {
 				if out.ParentNoteId == nil {
-					out.ParentNoteId = new(uuid.UUID)
+					out.ParentNoteId = new(go_uuid.UUID)
 				}
 				if in.IsNull() {
 					in.Skip()
@@ -2936,7 +2936,7 @@ func easyjson569288faDecodeBnnInternalPkgNotesDeliveryHttpApi23(in *jlexer.Lexer
 				out.Id = nil
 			} else {
 				if out.Id == nil {
-					out.Id = new(uuid.UUID)
+					out.Id = new(go_uuid.UUID)
 				}
 				if in.IsNull() {
 					in.Skip()

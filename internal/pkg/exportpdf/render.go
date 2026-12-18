@@ -351,7 +351,6 @@ func (h *Handler) readImage(
 	}, nil
 }
 
-// Преобразует сохранённые Unicode-маркеры в безопасный HTML
 func renderInline(text string) string {
 	type mark struct {
 		open  rune

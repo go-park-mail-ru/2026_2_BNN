@@ -3,43 +3,28 @@ package coderun
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/mailru/easyjson"
 	uuid "github.com/satori/go.uuid"
 )
 
 const (
-	submissionsURL = "https://api.onlinecompiler.io/api/judge0/submissions"
-	maxReplyBytes  = 1 << 20
+	submissionsHost = "api.onlinecompiler.io"
+	submissionsPath = "/api/judge0/submissions"
+	maxReplyBytes   = 1 << 20
 )
 
 type onlineCompiler struct {
 	key  string
 	http *http.Client
-}
-
-type submitRequest struct {
-	LanguageID    int    `json:"language_id"`
-	SourceCode    []byte `json:"source_code"`
-	Stdin         []byte `json:"stdin,omitempty"`
-	WallTimeLimit int    `json:"wall_time_limit"`
-}
-
-type submission struct {
-	Status struct {
-		ID int `json:"id"`
-	} `json:"status"`
-	Stdout        []byte `json:"stdout"`
-	Stderr        []byte `json:"stderr"`
-	CompileOutput []byte `json:"compile_output"`
-	Time          string `json:"time"`
 }
 
 type upstreamError struct {
@@ -64,7 +49,7 @@ func newOnlineCompiler(key string) *onlineCompiler {
 }
 
 func (c *onlineCompiler) submit(ctx context.Context, languageID int, source, stdin string) (uuid.UUID, error) {
-	data, err := json.Marshal(submitRequest{
+	data, err := easyjson.Marshal(submitRequest{
 		LanguageID:    languageID,
 		SourceCode:    []byte(source),
 		Stdin:         []byte(stdin),
@@ -74,10 +59,8 @@ func (c *onlineCompiler) submit(ctx context.Context, languageID int, source, std
 		return uuid.Nil, err
 	}
 
-	var created struct {
-		Token string `json:"token"`
-	}
-	err = c.request(ctx, http.MethodPost, submissionsURL+"?base64_encoded=true",
+	var created submitResponse
+	err = c.request(ctx, http.MethodPost, submissionsEndpoint("", nil),
 		bytes.NewReader(data), http.StatusCreated, &created)
 	if err != nil {
 		return uuid.Nil, err
@@ -91,8 +74,9 @@ func (c *onlineCompiler) submit(ctx context.Context, languageID int, source, std
 }
 
 func (c *onlineCompiler) result(ctx context.Context, token uuid.UUID) (submission, error) {
-	endpoint := submissionsURL + "/" + token.String() +
-		"?base64_encoded=true&fields=status,stdout,stderr,compile_output,time"
+	endpoint := submissionsEndpoint(token.String(), url.Values{
+		"fields": {"status,stdout,stderr,compile_output,time"},
+	})
 	var result submission
 	err := c.request(ctx, http.MethodGet, endpoint, nil, http.StatusOK, &result)
 	if err == nil && (result.Status.ID < 1 || result.Status.ID > 14) {
@@ -101,7 +85,20 @@ func (c *onlineCompiler) result(ctx context.Context, token uuid.UUID) (submissio
 	return result, err
 }
 
-func (c *onlineCompiler) request(ctx context.Context, method, endpoint string, body io.Reader, expected int, target any) error {
+func submissionsEndpoint(token string, query url.Values) string {
+	endpoint := url.URL{Scheme: "https", Host: submissionsHost, Path: submissionsPath}
+	if token != "" {
+		endpoint = *endpoint.JoinPath(token)
+	}
+	if query == nil {
+		query = url.Values{}
+	}
+	query.Set("base64_encoded", "true")
+	endpoint.RawQuery = query.Encode()
+	return endpoint.String()
+}
+
+func (c *onlineCompiler) request(ctx context.Context, method, endpoint string, body io.Reader, expected int, target easyjson.Unmarshaler) error {
 	req, err := http.NewRequestWithContext(ctx, method, endpoint, body)
 	if err != nil {
 		return err
@@ -129,7 +126,7 @@ func (c *onlineCompiler) request(ctx context.Context, method, endpoint string, b
 	if len(raw) > maxReplyBytes {
 		return errors.New("OnlineCompiler response too large")
 	}
-	return json.Unmarshal(raw, target)
+	return easyjson.Unmarshal(raw, target)
 }
 
 func languageID(language string) int {

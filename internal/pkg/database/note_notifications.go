@@ -2,12 +2,39 @@ package database
 
 import (
 	"context"
+	_ "embed"
 	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	uuid "github.com/satori/go.uuid"
 )
+
+const DefaultMergeWindow = 5 * time.Minute
+
+//go:embed queries/read_note_recipients.sql
+var readNoteRecipientsQuery string
+
+//go:embed queries/read_notification_lock_keys.sql
+var readNotificationLockKeysQuery string
+
+//go:embed queries/advisory_xact_lock.sql
+var advisoryXactLockQuery string
+
+//go:embed queries/read_user_login.sql
+var readUserLoginQuery string
+
+//go:embed queries/read_last_notification.sql
+var readLastNotificationQuery string
+
+//go:embed queries/read_notification_note.sql
+var readNotificationNoteQuery string
+
+//go:embed queries/merge_notification.sql
+var mergeNotificationQuery string
+
+//go:embed queries/create_notification.sql
+var createNotificationQuery string
 
 type NoteEvent struct {
 	NoteID     uuid.UUID
@@ -17,7 +44,7 @@ type NoteEvent struct {
 }
 
 func CaptureNoteEvents(ctx context.Context, tx pgx.Tx, ids []uuid.UUID, actor uuid.UUID, kind string) ([]NoteEvent, error) {
-	rows, err := tx.Query(ctx, "SELECT n.id,n.title,p.user_id FROM notes n CROSS JOIN LATERAL (SELECT n.created_by AS user_id UNION SELECT nc.user_id FROM note_collaborators nc WHERE nc.note_id=n.id) p WHERE n.id=ANY($1::uuid[]) AND p.user_id<>$2 ORDER BY n.id,p.user_id", ids, actor)
+	rows, err := tx.Query(ctx, readNoteRecipientsQuery, ids, actor)
 	if err != nil {
 		return nil, err
 	}
@@ -42,7 +69,7 @@ func LockNotifications(ctx context.Context, tx pgx.Tx, ids []uuid.UUID) error {
 	if len(ids) == 0 {
 		return nil
 	}
-	rows, err := tx.Query(ctx, "SELECT DISTINCT hashtextextended('bnn-notifications:'||id::text,0) AS key FROM unnest($1::uuid[]) ids(id) ORDER BY key", ids)
+	rows, err := tx.Query(ctx, readNotificationLockKeysQuery, ids)
 	if err != nil {
 		return err
 	}
@@ -60,14 +87,14 @@ func LockNotifications(ctx context.Context, tx pgx.Tx, ids []uuid.UUID) error {
 		return err
 	}
 	for _, key := range keys {
-		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock($1)", key); err != nil {
+		if _, err := tx.Exec(ctx, advisoryXactLockQuery, key); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func RecordNoteEvents(ctx context.Context, tx pgx.Tx, actor uuid.UUID, events []NoteEvent) error {
+func RecordNoteEvents(ctx context.Context, tx pgx.Tx, actor uuid.UUID, events []NoteEvent, mergeWindow time.Duration) error {
 	var ids []uuid.UUID
 	for _, event := range events {
 		ids = append(ids, event.Recipients...)
@@ -79,7 +106,7 @@ func RecordNoteEvents(ctx context.Context, tx pgx.Tx, actor uuid.UUID, events []
 		return err
 	}
 	var login string
-	if err := tx.QueryRow(ctx, "SELECT login FROM users WHERE id=$1", actor).Scan(&login); err != nil {
+	if err := tx.QueryRow(ctx, readUserLoginQuery, actor).Scan(&login); err != nil {
 		return err
 	}
 	for _, event := range events {
@@ -88,7 +115,7 @@ func RecordNoteEvents(ctx context.Context, tx pgx.Tx, actor uuid.UUID, events []
 			var kind string
 			var sameActor, withinWindow bool
 			var readAt *time.Time
-			err := tx.QueryRow(ctx, "SELECT id,type,actor_id IS NOT DISTINCT FROM $2,read_at,created_at>=clock_timestamp()-interval '5 minutes' FROM note_notifications WHERE user_id=$1 ORDER BY sequence DESC LIMIT 1 FOR UPDATE", recipient, actor).
+			err := tx.QueryRow(ctx, readLastNotificationQuery, recipient, actor, mergeWindow).
 				Scan(&previousID, &kind, &sameActor, &readAt, &withinWindow)
 			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 				return err
@@ -96,15 +123,15 @@ func RecordNoteEvents(ctx context.Context, tx pgx.Tx, actor uuid.UUID, events []
 			merge := false
 			if err == nil && event.Kind == "note_edited" && kind == "note_edited" && sameActor && readAt == nil && withinWindow {
 				var previousNote uuid.UUID
-				if err := tx.QueryRow(ctx, "SELECT note_id FROM note_notifications WHERE id=$1", previousID).Scan(&previousNote); err != nil {
+				if err := tx.QueryRow(ctx, readNotificationNoteQuery, previousID).Scan(&previousNote); err != nil {
 					return err
 				}
 				merge = previousNote == event.NoteID
 			}
 			if merge {
-				_, err = tx.Exec(ctx, "UPDATE note_notifications SET sequence=nextval(pg_get_serial_sequence('note_notifications','sequence')),note_title=$2,actor_login=$3,created_at=clock_timestamp() WHERE id=$1", previousID, event.Title, login)
+				_, err = tx.Exec(ctx, mergeNotificationQuery, previousID, event.Title, login)
 			} else {
-				_, err = tx.Exec(ctx, "INSERT INTO note_notifications(user_id,type,actor_id,actor_login,note_id,note_title) VALUES($1,$2,$3,$4,$5,$6)", recipient, event.Kind, actor, login, event.NoteID, event.Title)
+				_, err = tx.Exec(ctx, createNotificationQuery, recipient, event.Kind, actor, login, event.NoteID, event.Title)
 			}
 			if err != nil {
 				return err
@@ -114,10 +141,10 @@ func RecordNoteEvents(ctx context.Context, tx pgx.Tx, actor uuid.UUID, events []
 	return nil
 }
 
-func RecordNoteEdit(ctx context.Context, tx pgx.Tx, noteID, actor uuid.UUID) error {
+func RecordNoteEdit(ctx context.Context, tx pgx.Tx, noteID, actor uuid.UUID, mergeWindow time.Duration) error {
 	events, err := CaptureNoteEvents(ctx, tx, []uuid.UUID{noteID}, actor, "note_edited")
 	if err != nil {
 		return err
 	}
-	return RecordNoteEvents(ctx, tx, actor, events)
+	return RecordNoteEvents(ctx, tx, actor, events, mergeWindow)
 }

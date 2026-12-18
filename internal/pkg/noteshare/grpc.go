@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"io"
 	"net/http"
+	"time"
 
 	"bnn/internal/pkg/attachments"
 	attachmentgen "bnn/internal/pkg/attachments/delivery/grpc/gen"
@@ -23,18 +24,19 @@ import (
 
 const (
 	tokenBytes    = 32
-	maxSharedFile = 10 << 20 // Тот же лимит, что при загрузке вложения.
-	maxSharedNote = 16 << 20 // С запасом до лимита gRPC в 20 МиБ.
+	maxSharedFile = 10 << 20
+	maxSharedNote = 16 << 20
 )
 
 type Server struct {
 	gen.UnimplementedNoteSharesServer
 	repo  *notespg.Repo
 	files attachments.FileRepo
+	ttl   time.Duration
 }
 
-func NewServer(repo *notespg.Repo, files attachments.FileRepo) *Server {
-	return &Server{repo: repo, files: files}
+func NewServer(repo *notespg.Repo, files attachments.FileRepo, ttl time.Duration) *Server {
+	return &Server{repo: repo, files: files, ttl: ttl}
 }
 
 func ownerIDs(in *gen.ShareOwnerRequest) (uuid.UUID, uuid.UUID, error) {
@@ -76,7 +78,7 @@ func (s *Server) RotateShare(
 	}
 	hash := sha256.Sum256(raw)
 
-	expires, err := s.repo.RotateShare(ctx, userID, noteID, hash[:])
+	expires, err := s.repo.RotateShare(ctx, userID, noteID, hash[:], s.ttl)
 	if err != nil {
 		return nil, grpcerr.ToStatus(err)
 	}

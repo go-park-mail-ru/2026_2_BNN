@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"strings"
+	"time"
 
 	"bnn/internal/models"
 	"bnn/internal/pkg/notes"
@@ -12,7 +14,11 @@ import (
 	uuid "github.com/satori/go.uuid"
 )
 
-const opInsertBlock = "insert_block"
+const (
+	opInsertBlock  = "insert_block"
+	addBlockWindow = 10 * time.Minute
+	alreadyAdded   = "Эти блоки уже добавлены таким же вызовом за последние минуты, повторно не добавляю"
+)
 
 var (
 	errInvalidParentID     = errors.New("parent_note_id должен быть id заметки из list_notes")
@@ -82,9 +88,13 @@ func addBlocks(uc notes.Usecase) runFunc[addBlocksArgs] {
 			return "", err
 		}
 
-		err = insertBlocks(ctx, uc, userID, noteID, afterID, blocks)
-		if errors.Is(err, models.ErrNoteConflict) {
-			err = insertBlocks(ctx, uc, userID, noteID, afterID, blocks)
+		requestID := addBlocksRequestID(userID, noteID, args, time.Now())
+		err = insertBlocks(ctx, uc, userID, noteID, afterID, blocks, requestID)
+		if errors.Is(err, models.ErrNoteConflict) && !requestReused(err) {
+			err = insertBlocks(ctx, uc, userID, noteID, afterID, blocks, requestID)
+		}
+		if requestReused(err) {
+			return alreadyAdded, nil
 		}
 		if err != nil {
 			return "", toolError(ctx, err)
@@ -95,7 +105,18 @@ func addBlocks(uc notes.Usecase) runFunc[addBlocksArgs] {
 	}
 }
 
-func insertBlocks(ctx context.Context, uc notes.Usecase, userID, noteID uuid.UUID, afterID *uuid.UUID, blocks [][]byte) error {
+func addBlocksRequestID(userID, noteID uuid.UUID, args addBlocksArgs, now time.Time) uuid.UUID {
+	window := strconv.FormatInt(now.Unix()/int64(addBlockWindow/time.Second), 10)
+	name := strings.Join([]string{userID.String(), noteID.String(), args.AfterBlockID, window, args.Markdown}, "\n")
+	return uuid.NewV5(uuid.NamespaceOID, name)
+}
+
+func requestReused(err error) bool {
+	var conflict *models.NoteOperationConflict
+	return errors.As(err, &conflict) && conflict.Code == notes.ConflictRequestReused
+}
+
+func insertBlocks(ctx context.Context, uc notes.Usecase, userID, noteID uuid.UUID, afterID *uuid.UUID, blocks [][]byte, requestID uuid.UUID) error {
 	note, err := uc.GetNote(ctx, userID, noteID)
 	if err != nil {
 		return err
@@ -110,8 +131,8 @@ func insertBlocks(ctx context.Context, uc notes.Usecase, userID, noteID uuid.UUI
 	}
 
 	ops := make([]notes.NoteOperation, 0, len(blocks))
-	for _, content := range blocks {
-		id := uuid.NewV4()
+	for i, content := range blocks {
+		id := uuid.NewV5(requestID, strconv.Itoa(i))
 		ops = append(ops, notes.NoteOperation{
 			Type:         opInsertBlock,
 			BlockID:      id,
@@ -123,7 +144,7 @@ func insertBlocks(ctx context.Context, uc notes.Usecase, userID, noteID uuid.UUI
 
 	_, err = uc.ApplyOperations(ctx, userID, noteID, notes.ApplyOperationsRequest{
 		BaseVersion:          note.Version,
-		RequestID:            uuid.NewV4(),
+		RequestID:            requestID,
 		ExpectedOrderVersion: &note.OrderVersion,
 		Operations:           ops,
 	})

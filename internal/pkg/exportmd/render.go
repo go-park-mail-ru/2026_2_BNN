@@ -92,7 +92,6 @@ func Render(note models.Note) (string, error) {
 		case "subnote":
 			text = withLabel("Дочерняя заметка", text)
 		default:
-			// Старые текстовые блоки могут не иметь поля type.
 			if strings.TrimSpace(text) == "" {
 				continue
 			}

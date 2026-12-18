@@ -11,7 +11,6 @@ import (
 	"bnn/internal/pkg/notes/mocks"
 	"bnn/internal/pkg/utils/ctxutil"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -22,7 +21,7 @@ func TestGetInviteLink(t *testing.T) {
 	userID := uuid.NewV4()
 	noteID := uuid.NewV4()
 	link := &models.NoteInviteLink{URL: "https://example.test/invite/abc", Role: "editor", ExpiresAt: time.Now().UTC()}
-	req := api.GetInviteLinkRequestObject{Id: openapi_types.UUID(noteID)}
+	req := api.GetInviteLinkRequestObject{Id: noteID}
 
 	tests := []struct {
 		name     string
@@ -53,7 +52,7 @@ func TestRotateInviteLink(t *testing.T) {
 	userID := uuid.NewV4()
 	noteID := uuid.NewV4()
 	link := &models.NoteInviteLink{URL: "https://example.test/invite/new", Role: "viewer", ExpiresAt: time.Now().UTC()}
-	req := api.RotateInviteLinkRequestObject{Id: openapi_types.UUID(noteID)}
+	req := api.RotateInviteLinkRequestObject{Id: noteID}
 
 	tests := []struct {
 		name     string
@@ -81,7 +80,7 @@ func TestRotateInviteLink(t *testing.T) {
 func TestRevokeInviteLink(t *testing.T) {
 	userID := uuid.NewV4()
 	noteID := uuid.NewV4()
-	req := api.RevokeInviteLinkRequestObject{Id: openapi_types.UUID(noteID)}
+	req := api.RevokeInviteLinkRequestObject{Id: noteID}
 
 	tests := []struct {
 		name     string
@@ -116,7 +115,7 @@ func TestAcceptNoteInvite(t *testing.T) {
 		ucErr    error
 		expected api.AcceptNoteInviteResponseObject
 	}{
-		{name: "ok", expected: api.AcceptNoteInvite200JSONResponse{NoteId: openapi_types.UUID(noteID), Role: api.NoteInviteAcceptanceRole("editor")}},
+		{name: "ok", expected: api.AcceptNoteInvite200JSONResponse{NoteId: noteID, Role: api.NoteInviteAcceptanceRole("editor")}},
 		{name: "forbidden", ucErr: models.ErrForbidden, expected: api.AcceptNoteInvite403Response{}},
 		{name: "not found", ucErr: models.ErrNoteInviteNotFound, expected: api.AcceptNoteInvite404Response{}},
 		{name: "gone", ucErr: models.ErrNoteInviteGone, expected: api.AcceptNoteInvite410Response{}},

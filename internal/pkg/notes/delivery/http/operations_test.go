@@ -12,7 +12,6 @@ import (
 	"bnn/internal/pkg/notes/mocks"
 	"bnn/internal/pkg/utils/ctxutil"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -23,20 +22,20 @@ func TestApplyNoteOperations(t *testing.T) {
 	userID := uuid.NewV4()
 	noteID := uuid.NewV4()
 	blockID := uuid.NewV4()
-	afterID := openapi_types.UUID(uuid.NewV4())
+	afterID := uuid.NewV4()
 	requestID := uuid.NewV4()
 	orderVersion := int64(2)
 	content := api.BlockContent{"type": "text", "text": "Привет"}
 
 	body := &api.ApplyNoteOperationsJSONRequestBody{
 		BaseVersion:          3,
-		RequestId:            openapi_types.UUID(requestID),
+		RequestId:            requestID,
 		ExpectedOrderVersion: &orderVersion,
 		Operations: []api.NoteOperation{
-			{Type: api.InsertBlock, BlockId: openapi_types.UUID(blockID), AfterBlockId: &afterID, Content: &content},
+			{Type: api.InsertBlock, BlockId: blockID, AfterBlockId: &afterID, Content: &content},
 		},
 	}
-	req := api.ApplyNoteOperationsRequestObject{Id: openapi_types.UUID(noteID), Body: body}
+	req := api.ApplyNoteOperationsRequestObject{Id: noteID, Body: body}
 
 	tests := []struct {
 		name     string
@@ -47,12 +46,12 @@ func TestApplyNoteOperations(t *testing.T) {
 		{
 			name:     "ok",
 			result:   models.NoteOperationResult{Version: 4, OrderVersion: 3, AppliedBlockIDs: []uuid.UUID{blockID}},
-			expected: api.ApplyNoteOperations200JSONResponse{Version: 4, OrderVersion: 3, AppliedBlockIds: []openapi_types.UUID{openapi_types.UUID(blockID)}},
+			expected: api.ApplyNoteOperations200JSONResponse{Version: 4, OrderVersion: 3, AppliedBlockIds: []uuid.UUID{blockID}},
 		},
 		{
 			name:     "conflict",
 			ucErr:    &models.NoteOperationConflict{Code: "version_conflict", CurrentVersion: 5, ConflictingBlockIDs: []uuid.UUID{blockID}},
-			expected: api.ApplyNoteOperations409JSONResponse{Code: "version_conflict", CurrentVersion: 5, ConflictingBlockIds: []openapi_types.UUID{openapi_types.UUID(blockID)}},
+			expected: api.ApplyNoteOperations409JSONResponse{Code: "version_conflict", CurrentVersion: 5, ConflictingBlockIds: []uuid.UUID{blockID}},
 		},
 		{name: "validation", ucErr: models.ErrValidation, expected: api.ApplyNoteOperations400Response{}},
 		{name: "forbidden", ucErr: models.ErrForbidden, expected: api.ApplyNoteOperations403Response{}},
@@ -69,7 +68,7 @@ func TestApplyNoteOperations(t *testing.T) {
 					assert.Equal(t, requestID, in.RequestID)
 					assert.Equal(t, "insert_block", in.Operations[0].Type)
 					assert.Equal(t, blockID, in.Operations[0].BlockID)
-					assert.Equal(t, uuid.UUID(afterID), *in.Operations[0].AfterBlockID)
+					assert.Equal(t, afterID, *in.Operations[0].AfterBlockID)
 					assert.JSONEq(t, `{"type":"text","text":"Привет"}`, string(in.Operations[0].Content))
 					return tt.result, tt.ucErr
 				})

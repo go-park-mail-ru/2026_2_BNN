@@ -30,7 +30,7 @@ func annotations(tool aitools.Tool) *mcp.ToolAnnotations {
 	}
 
 	return &mcp.ToolAnnotations{
-		DestructiveHint: lo.ToPtr(tool.Destructive),
+		DestructiveHint: lo.ToPtr(true),
 		IdempotentHint:  tool.Idempotent,
 		OpenWorldHint:   lo.ToPtr(false),
 	}

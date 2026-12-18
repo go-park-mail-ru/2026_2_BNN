@@ -33,6 +33,8 @@ tags:
     description: Асинхронный запуск кода из заметок
   - name: calendar
     description: Личный календарь заметок, напоминания и подписки Web Push
+  - name: shares
+    description: Публичная ссылка на заметку только для чтения
 
 paths:
   /calendar:
@@ -246,6 +248,8 @@ paths:
           description: Аккаунт создан через GitHub, войти можно только через GitHub
         '413':
           description: Тело запроса больше 4096 байт
+        '429':
+          description: Слишком много попыток. Повторите через несколько секунд
 
   /auth/refresh:
     post:
@@ -313,6 +317,8 @@ paths:
           description: Неверный старый пароль
         '413':
           description: Тело запроса больше 4096 байт
+        '429':
+          description: Слишком много попыток. Повторите через несколько секунд
 
   /auth/avatar:
     put:
@@ -391,6 +397,8 @@ paths:
           description: Нет куки или она истекла
         '403':
           description: Неверный код
+        '429':
+          description: Слишком много попыток. Повторите через несколько секунд
 
   /auth/2fa/disable:
     post:
@@ -412,6 +420,8 @@ paths:
           description: Нет куки или она истекла
         '403':
           description: Неверный код или 2FA не включена
+        '429':
+          description: Слишком много попыток. Повторите через несколько секунд
 
   /auth/2fa/verify:
     post:
@@ -438,6 +448,8 @@ paths:
           description: Нет куки bnn_2fa или прошло больше 5 минут, нужно войти заново
         '403':
           description: Неверный код
+        '429':
+          description: Слишком много попыток. Повторите через несколько секунд
 
 
   /auth/github/login:
@@ -510,8 +522,8 @@ paths:
       summary: Создать токен для ИИ
       description: |
         Токен для MCP по адресу /mcp, передаётся в заголовке Authorization: Bearer <token>.
-        Срока действия нет, работает до отзыва. Сам токен есть только в этом ответе, потом его не получить.
-        Не больше 10 токенов на пользователя.
+        Работает до expires_at или до отзыва. Сам токен есть только в этом ответе, потом его не получить.
+        Не больше 10 действующих токенов на пользователя.
       security:
         - cookieAuth: []
       requestBody:
@@ -528,11 +540,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/CreatedAPIToken'
         '400':
-          description: Пустое имя, имя длиннее 64 символов или битый JSON
+          description: Пустое имя, имя длиннее 64 символов, срок не от 1 до 365 дней или битый JSON
         '401':
           description: Нет куки или она истекла
         '409':
-          description: Уже 10 токенов, сначала отозвать ненужный
+          description: Уже 10 действующих токенов, сначала отозвать ненужный
 
   /auth/api-tokens/{id}:
     parameters:
@@ -1100,6 +1112,121 @@ paths:
           description: Ссылка недействительна или заметка удалена
         '410':
           description: Ссылка просрочена или отозвана
+
+  /notes/{id}/share-link:
+    parameters:
+      - $ref: '#/components/parameters/NoteID'
+    get:
+      tags: [shares]
+      operationId: GetShareLink
+      summary: Получить срок действия публичной ссылки
+      description: Сам токен после выпуска не хранится, поэтому url приходит только в ответе POST.
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Ссылка или share null
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareLinkResponse'
+        '400':
+          description: Неверный ID
+        '401':
+          description: Не авторизован
+        '403':
+          description: Требуется владелец
+        '404':
+          description: Заметка не найдена
+    post:
+      tags: [shares]
+      operationId: RotateShareLink
+      summary: Выпустить или перевыпустить публичную ссылку
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Новая ссылка; старая перестаёт работать
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareLinkResponse'
+        '400':
+          description: Неверный ID
+        '401':
+          description: Не авторизован
+        '403':
+          description: Требуется владелец или отсутствует CSRF
+        '404':
+          description: Заметка не найдена
+    delete:
+      tags: [shares]
+      operationId: RevokeShareLink
+      summary: Отключить публичную ссылку
+      security:
+        - cookieAuth: []
+      responses:
+        '204':
+          description: Ссылка отключена
+        '400':
+          description: Неверный ID
+        '401':
+          description: Не авторизован
+        '403':
+          description: Требуется владелец или отсутствует CSRF
+        '404':
+          description: Заметка не найдена
+
+  /public/shared-note:
+    get:
+      tags: [shares]
+      operationId: GetSharedNote
+      summary: Прочитать заметку по публичной ссылке
+      description: Токен из фрагмента ссылки /share#token передаётся в заголовке Authorization. Куки не нужны.
+      security:
+        - shareToken: []
+      responses:
+        '200':
+          description: Заметка только для чтения
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Токен не передан, неверный, отозван или истёк
+        '429':
+          description: Слишком много запросов
+
+  /public/shared-note/attachments/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [shares]
+      operationId: GetSharedAttachment
+      summary: Скачать вложение заметки по публичной ссылке
+      security:
+        - shareToken: []
+      responses:
+        '200':
+          description: Файл вложения
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Неверный ID вложения
+        '404':
+          description: Токен или вложение не найдены
+        '413':
+          description: Файл слишком большой
+        '429':
+          description: Слишком много запросов
 
   /notifications:
     get:
@@ -2108,6 +2235,9 @@ components:
       type: apiKey
       in: cookie
       name: bnn_access
+    shareToken:
+      type: http
+      scheme: bearer
 
   parameters:
     NoteID:
@@ -2600,6 +2730,21 @@ components:
           nullable: true
           allOf:
             - $ref: '#/components/schemas/NoteInviteLink'
+    ShareLinkResponse:
+      type: object
+      required: [share]
+      properties:
+        share:
+          type: object
+          nullable: true
+          required: [expires_at]
+          properties:
+            url:
+              type: string
+              description: Есть только в ответе POST.
+            expires_at:
+              type: string
+              format: date-time
     NoteInviteAcceptance:
       type: object
       required: [note_id, role]
@@ -3090,7 +3235,7 @@ components:
 
     APIToken:
       type: object
-      required: [id, name, created_at, last_used_at]
+      required: [id, name, created_at, expires_at, last_used_at]
       properties:
         id:
           type: string
@@ -3105,7 +3250,11 @@ components:
           type: string
           format: date-time
           nullable: true
-          description: Когда ИИ последний раз заходил с этим токеном. null, если ещё не заходил
+          description: Когда ИИ последний раз заходил с этим токеном, с точностью до 10 минут. null, если ещё не заходил
+        expires_at:
+          type: string
+          format: date-time
+          description: После этого времени токен не работает
 
     CreateAPITokenRequest:
       type: object
@@ -3116,10 +3265,16 @@ components:
           minLength: 1
           maxLength: 64
           example: Claude Code на ноутбуке
+        expires_in_days:
+          type: integer
+          minimum: 1
+          maximum: 365
+          default: 90
+          description: Сколько дней токен будет работать. Если не передать — 90
 
     CreatedAPIToken:
       type: object
-      required: [id, name, token, created_at]
+      required: [id, name, token, created_at, expires_at]
       properties:
         id:
           type: string
@@ -3132,6 +3287,9 @@ components:
           description: Показывается один раз
           example: bnn_ABCDEFGHIJKLMNOPQRSTUVWXYZ
         created_at:
+          type: string
+          format: date-time
+        expires_at:
           type: string
           format: date-time
 

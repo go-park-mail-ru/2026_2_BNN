@@ -7,6 +7,7 @@ import (
 	"time"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
+	uuid "github.com/satori/go.uuid"
 )
 
 // Defines values for AddCollaboratorRequestRole.
@@ -225,15 +226,15 @@ type ApplyOperationsRequest struct {
 	BaseVersion int64 `json:"base_version"`
 
 	// ExpectedOrderVersion Обязательна для insert/delete/move
-	ExpectedOrderVersion *int64             `json:"expected_order_version,omitempty"`
-	Operations           []NoteOperation    `json:"operations"`
-	RequestId            openapi_types.UUID `json:"request_id"`
+	ExpectedOrderVersion *int64          `json:"expected_order_version,omitempty"`
+	Operations           []NoteOperation `json:"operations"`
+	RequestId            uuid.UUID       `json:"request_id"`
 }
 
 // Attachment defines model for Attachment.
 type Attachment struct {
-	BlockId openapi_types.UUID `json:"block_id"`
-	Id      openapi_types.UUID `json:"id"`
+	BlockId uuid.UUID `json:"block_id"`
+	Id      uuid.UUID `json:"id"`
 
 	// Url Откуда скачать файл
 	//
@@ -246,11 +247,11 @@ type Block struct {
 	// Content Произвольный JSON блока
 	//
 	// Example: {"text":"Привет","type":"text"}
-	Content   BlockContent       `json:"content"`
-	CreatedAt time.Time          `json:"created_at"`
-	Id        openapi_types.UUID `json:"id"`
-	UpdatedAt time.Time          `json:"updated_at"`
-	Version   int64              `json:"version"`
+	Content   BlockContent `json:"content"`
+	CreatedAt time.Time    `json:"created_at"`
+	Id        uuid.UUID    `json:"id"`
+	UpdatedAt time.Time    `json:"updated_at"`
+	Version   int64        `json:"version"`
 }
 
 // BlockContent Произвольный JSON блока
@@ -266,7 +267,7 @@ type BlockInput struct {
 	Content BlockContent `json:"content"`
 
 	// Id Нет у нового блока
-	Id *openapi_types.UUID `json:"id,omitempty"`
+	Id *uuid.UUID `json:"id,omitempty"`
 }
 
 // Collaborator defines model for Collaborator.
@@ -274,9 +275,9 @@ type Collaborator struct {
 	AvatarUrl *string `json:"avatar_url"`
 
 	// Login Example: anna
-	Login  string             `json:"login"`
-	Role   CollaboratorRole   `json:"role"`
-	UserId openapi_types.UUID `json:"user_id"`
+	Login  string           `json:"login"`
+	Role   CollaboratorRole `json:"role"`
+	UserId uuid.UUID        `json:"user_id"`
 }
 
 // CollaboratorRole defines model for Collaborator.Role.
@@ -292,7 +293,7 @@ type CreateNoteRequest struct {
 	Icon *string `json:"icon,omitempty"`
 
 	// ParentNoteId Если заметка вложенная
-	ParentNoteId *openapi_types.UUID `json:"parent_note_id,omitempty"`
+	ParentNoteId *uuid.UUID `json:"parent_note_id,omitempty"`
 
 	// Title Example: Новая заметка
 	Title *string `json:"title,omitempty"`
@@ -335,9 +336,9 @@ type Note struct {
 	Blocks *[]Block `json:"blocks,omitempty"`
 
 	// Cover Шапка заметки. null, если шапки нет
-	Cover     *NoteCover         `json:"cover"`
-	CreatedAt time.Time          `json:"created_at"`
-	CreatedBy openapi_types.UUID `json:"created_by"`
+	Cover     *NoteCover `json:"cover"`
+	CreatedAt time.Time  `json:"created_at"`
+	CreatedBy uuid.UUID  `json:"created_by"`
 
 	// Header Путь к картинке шапки, например /headers/<uuid>.webp. Нет в ответе, если пустой
 	//
@@ -345,8 +346,8 @@ type Note struct {
 	Header *string `json:"header,omitempty"`
 
 	// Icon Эмодзи. Нет в ответе, если пустой
-	Icon *string            `json:"icon,omitempty"`
-	Id   openapi_types.UUID `json:"id"`
+	Icon *string   `json:"icon,omitempty"`
+	Id   uuid.UUID `json:"id"`
 
 	// NoteIcon Стандартная иконка или картинка. null, если их нет
 	NoteIcon *NoteIcon `json:"note_icon"`
@@ -355,7 +356,7 @@ type Note struct {
 	OrderVersion *int64 `json:"order_version,omitempty"`
 
 	// ParentNoteId Есть только у вложенных заметок
-	ParentNoteId *openapi_types.UUID `json:"parent_note_id,omitempty"`
+	ParentNoteId *uuid.UUID `json:"parent_note_id,omitempty"`
 
 	// Role Роль текущего пользователя в ответе на одну заметку.
 	Role *string `json:"role,omitempty"`
@@ -417,7 +418,7 @@ type NoteIconKind string
 
 // NoteInviteAcceptance defines model for NoteInviteAcceptance.
 type NoteInviteAcceptance struct {
-	NoteId openapi_types.UUID       `json:"note_id"`
+	NoteId uuid.UUID                `json:"note_id"`
 	Role   NoteInviteAcceptanceRole `json:"role"`
 }
 
@@ -437,8 +438,8 @@ type NoteInviteLinkRole string
 // NoteOperation defines model for NoteOperation.
 type NoteOperation struct {
 	// AfterBlockId Для insert/move; null или отсутствие означает начало
-	AfterBlockId *openapi_types.UUID `json:"after_block_id,omitempty"`
-	BlockId      openapi_types.UUID  `json:"block_id"`
+	AfterBlockId *uuid.UUID `json:"after_block_id,omitempty"`
+	BlockId      uuid.UUID  `json:"block_id"`
 
 	// Content Произвольный JSON блока
 	//
@@ -455,28 +456,28 @@ type NoteOperationType string
 
 // NoteOperationConflict defines model for NoteOperationConflict.
 type NoteOperationConflict struct {
-	Code                string               `json:"code"`
-	ConflictingBlockIds []openapi_types.UUID `json:"conflicting_block_ids"`
-	CurrentVersion      int64                `json:"current_version"`
+	Code                string      `json:"code"`
+	ConflictingBlockIds []uuid.UUID `json:"conflicting_block_ids"`
+	CurrentVersion      int64       `json:"current_version"`
 }
 
 // NoteOperationResult defines model for NoteOperationResult.
 type NoteOperationResult struct {
-	AppliedBlockIds []openapi_types.UUID `json:"applied_block_ids"`
-	OrderVersion    int64                `json:"order_version"`
-	Version         int64                `json:"version"`
+	AppliedBlockIds []uuid.UUID `json:"applied_block_ids"`
+	OrderVersion    int64       `json:"order_version"`
+	Version         int64       `json:"version"`
 }
 
 // Notification defines model for Notification.
 type Notification struct {
-	Actor         NotificationActor  `json:"actor"`
-	CreatedAt     time.Time          `json:"created_at"`
-	Id            openapi_types.UUID `json:"id"`
-	NoteAvailable bool               `json:"note_available"`
-	NoteId        openapi_types.UUID `json:"note_id"`
-	NoteTitle     string             `json:"note_title"`
-	ReadAt        *time.Time         `json:"read_at"`
-	Type          NotificationType   `json:"type"`
+	Actor         NotificationActor `json:"actor"`
+	CreatedAt     time.Time         `json:"created_at"`
+	Id            uuid.UUID         `json:"id"`
+	NoteAvailable bool              `json:"note_available"`
+	NoteId        uuid.UUID         `json:"note_id"`
+	NoteTitle     string            `json:"note_title"`
+	ReadAt        *time.Time        `json:"read_at"`
+	Type          NotificationType  `json:"type"`
 }
 
 // NotificationType defines model for Notification.Type.
@@ -499,9 +500,9 @@ type Tag struct {
 	// Color #RRGGBBAA, последние два символа это прозрачность
 	//
 	// Example: #FF880080
-	Color     string             `json:"color"`
-	CreatedAt time.Time          `json:"created_at"`
-	Id        openapi_types.UUID `json:"id"`
+	Color     string    `json:"color"`
+	CreatedAt time.Time `json:"created_at"`
+	Id        uuid.UUID `json:"id"`
 
 	// Name Example: учёба
 	Name      string    `json:"name"`
@@ -522,26 +523,26 @@ type UpdateNoteRequest struct {
 	Icon            *string `json:"icon,omitempty"`
 
 	// TagIds Нет поля — теги не меняются, пустой массив — снять все теги
-	TagIds *[]openapi_types.UUID `json:"tag_ids,omitempty"`
+	TagIds *[]uuid.UUID `json:"tag_ids,omitempty"`
 
 	// Title Example: Новая заметка
 	Title string `json:"title"`
 }
 
 // APITokenID defines model for APITokenID.
-type APITokenID = openapi_types.UUID
+type APITokenID = uuid.UUID
 
 // AttachmentID defines model for AttachmentID.
-type AttachmentID = openapi_types.UUID
+type AttachmentID = uuid.UUID
 
 // BlockID defines model for BlockID.
-type BlockID = openapi_types.UUID
+type BlockID = uuid.UUID
 
 // NoteID defines model for NoteID.
-type NoteID = openapi_types.UUID
+type NoteID = uuid.UUID
 
 // TagID defines model for TagID.
-type TagID = openapi_types.UUID
+type TagID = uuid.UUID
 
 // ListNotesParams defines parameters for ListNotes.
 type ListNotesParams struct {

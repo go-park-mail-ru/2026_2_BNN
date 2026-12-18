@@ -526,6 +526,14 @@ func (response Disable2FA403Response) VisitDisable2FAResponse(w http.ResponseWri
 	return nil
 }
 
+type Disable2FA429Response struct {
+}
+
+func (response Disable2FA429Response) VisitDisable2FAResponse(w http.ResponseWriter) error {
+	w.WriteHeader(429)
+	return nil
+}
+
 type Enable2FARequestObject struct {
 	Body *Enable2FAJSONRequestBody
 }
@@ -563,6 +571,14 @@ type Enable2FA403Response struct {
 
 func (response Enable2FA403Response) VisitEnable2FAResponse(w http.ResponseWriter) error {
 	w.WriteHeader(403)
+	return nil
+}
+
+type Enable2FA429Response struct {
+}
+
+func (response Enable2FA429Response) VisitEnable2FAResponse(w http.ResponseWriter) error {
+	w.WriteHeader(429)
 	return nil
 }
 
@@ -652,6 +668,14 @@ type Verify2FA403Response struct {
 
 func (response Verify2FA403Response) VisitVerify2FAResponse(w http.ResponseWriter) error {
 	w.WriteHeader(403)
+	return nil
+}
+
+type Verify2FA429Response struct {
+}
+
+func (response Verify2FA429Response) VisitVerify2FAResponse(w http.ResponseWriter) error {
+	w.WriteHeader(429)
 	return nil
 }
 
@@ -975,6 +999,14 @@ func (response ChangePassword413Response) VisitChangePasswordResponse(w http.Res
 	return nil
 }
 
+type ChangePassword429Response struct {
+}
+
+func (response ChangePassword429Response) VisitChangePasswordResponse(w http.ResponseWriter) error {
+	w.WriteHeader(429)
+	return nil
+}
+
 type RefreshRequestObject struct {
 }
 
@@ -1057,6 +1089,14 @@ type SignIn413Response struct {
 
 func (response SignIn413Response) VisitSignInResponse(w http.ResponseWriter) error {
 	w.WriteHeader(413)
+	return nil
+}
+
+type SignIn429Response struct {
+}
+
+func (response SignIn429Response) VisitSignInResponse(w http.ResponseWriter) error {
+	w.WriteHeader(429)
 	return nil
 }
 

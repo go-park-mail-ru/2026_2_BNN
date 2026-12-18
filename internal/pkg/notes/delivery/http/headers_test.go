@@ -12,7 +12,6 @@ import (
 	"bnn/internal/pkg/notes/mocks"
 	"bnn/internal/pkg/utils/ctxutil"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -62,7 +61,7 @@ func TestUpdateHeader(t *testing.T) {
 				uc.EXPECT().UpdateHeader(gomock.Any(), userID, noteID, pngData, "image/png").Return(note, tt.ucErr)
 			}
 
-			req := api.UpdateHeaderRequestObject{Id: openapi_types.UUID(noteID), Body: tt.form(t)}
+			req := api.UpdateHeaderRequestObject{Id: noteID, Body: tt.form(t)}
 			resp, err := NewHandler(uc).UpdateHeader(ctxutil.WithUserID(context.Background(), userID), req)
 
 			require.NoError(t, err)
@@ -75,7 +74,7 @@ func TestDeleteHeader(t *testing.T) {
 	userID := uuid.NewV4()
 	noteID := uuid.NewV4()
 	note := models.Note{ID: noteID, CreatedBy: userID}
-	req := api.DeleteHeaderRequestObject{Id: openapi_types.UUID(noteID)}
+	req := api.DeleteHeaderRequestObject{Id: noteID}
 
 	tests := []struct {
 		name     string
@@ -105,7 +104,7 @@ func TestSetHeaderPreset(t *testing.T) {
 	noteID := uuid.NewV4()
 	note := models.Note{ID: noteID, CreatedBy: userID, CoverPreset: "lagoon", CoverColor: "#73B0FFFF"}
 	req := api.SetHeaderPresetRequestObject{
-		Id:   openapi_types.UUID(noteID),
+		Id:   noteID,
 		Body: &api.SetHeaderPresetJSONRequestBody{PresetId: "lagoon", Color: "#73B0FFFF"},
 	}
 

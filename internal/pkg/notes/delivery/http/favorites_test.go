@@ -10,7 +10,6 @@ import (
 	"bnn/internal/pkg/notes/mocks"
 	"bnn/internal/pkg/utils/ctxutil"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -20,7 +19,7 @@ import (
 func TestAddFavorite(t *testing.T) {
 	userID := uuid.NewV4()
 	noteID := uuid.NewV4()
-	req := api.AddFavoriteRequestObject{Id: openapi_types.UUID(noteID)}
+	req := api.AddFavoriteRequestObject{Id: noteID}
 
 	tests := []struct {
 		name     string
@@ -47,7 +46,7 @@ func TestAddFavorite(t *testing.T) {
 func TestRemoveFavorite(t *testing.T) {
 	userID := uuid.NewV4()
 	noteID := uuid.NewV4()
-	req := api.RemoveFavoriteRequestObject{Id: openapi_types.UUID(noteID)}
+	req := api.RemoveFavoriteRequestObject{Id: noteID}
 
 	tests := []struct {
 		name     string
@@ -84,7 +83,7 @@ func TestListFavorites(t *testing.T) {
 	list, ok := resp.(api.ListFavorites200JSONResponse)
 	require.True(t, ok)
 	require.Len(t, list, 1)
-	assert.Equal(t, openapi_types.UUID(note.ID), list[0].Id)
+	assert.Equal(t, note.ID, list[0].Id)
 	assert.Equal(t, note.Title, list[0].Title)
 }
 

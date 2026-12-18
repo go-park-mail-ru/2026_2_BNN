@@ -155,7 +155,7 @@ func (r *Repo) changeNoteTag(ctx context.Context, userID, noteID uuid.UUID, tag,
 		return fmt.Errorf("change note tag: %w", err)
 	}
 	if result.RowsAffected() > 0 {
-		if err := database.RecordNoteEdit(ctx, tx, noteID, userID); err != nil {
+		if err := database.RecordNoteEdit(ctx, tx, noteID, userID, r.mergeWindow); err != nil {
 			return err
 		}
 	}

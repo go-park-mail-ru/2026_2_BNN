@@ -107,6 +107,9 @@ services:
       CALENDAR_VAPID_PUBLIC_KEY: ${CALENDAR_VAPID_PUBLIC_KEY:-}
       CALENDAR_VAPID_PRIVATE_KEY: ${CALENDAR_VAPID_PRIVATE_KEY:-}
       CALENDAR_VAPID_CONTACT: ${CALENDAR_VAPID_CONTACT:-}
+      NOTE_INVITE_TTL: ${NOTE_INVITE_TTL:-168h}
+      NOTE_SHARE_TTL: ${NOTE_SHARE_TTL:-168h}
+      NOTIFICATION_MERGE_WINDOW: ${NOTIFICATION_MERGE_WINDOW:-5m}
     restart: unless-stopped
 
   assistant:
@@ -222,7 +225,7 @@ services:
     restart: unless-stopped
 
   nginx:
-    image: nginx:latest
+    image: nginx:1.31.11
     container_name: nginx
     depends_on:
       - backend

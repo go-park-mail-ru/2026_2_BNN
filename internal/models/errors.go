@@ -22,6 +22,7 @@ var (
 	ErrOAuthAccount         = errors.New("account registered via oauth")
 	ErrInvalidCode          = errors.New("invalid 2fa code")
 	ErrTwoFactorEnabled     = errors.New("2fa already enabled")
+	ErrTooManyAttempts      = errors.New("too many attempts")
 	ErrForbidden            = errors.New("forbidden")
 	ErrNoteConflict         = errors.New("note was changed by someone else")
 	ErrAPITokenNotFound     = errors.New("api token not found")

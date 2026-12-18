@@ -192,7 +192,6 @@ func TestNoteChangesReachAllWebSocketConnections(t *testing.T) {
 			current.Blocks = []models.Block{}
 			current.Tags = []models.Tag{}
 			current.Version++
-			// Keeping the timestamp proves delivery is driven by the event, not the polling fallback.
 			return current, nil
 		})
 	uc.EXPECT().AddCollaborator(gomock.Any(), ownerID, noteID, "editor", "viewer").

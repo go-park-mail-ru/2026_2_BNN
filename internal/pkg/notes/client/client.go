@@ -284,16 +284,6 @@ func (c *Client) GetCollaborators(ctx context.Context, userID, noteID uuid.UUID)
 	return convert.CollaboratorsFromProto(resp.GetCollaborators())
 }
 
-func (c *Client) SetChecklistItem(ctx context.Context, userID, noteID, blockID uuid.UUID, checked bool) error {
-	_, err := c.client.SetChecklistItem(ctx, &gen.SetChecklistItemRequest{
-		UserId:  userID.String(),
-		NoteId:  noteID.String(),
-		BlockId: blockID.String(),
-		Checked: checked,
-	})
-	return grpcerr.FromStatus(err)
-}
-
 func fullNoteFromProto(n *gen.Note) (models.Note, error) {
 	note, err := convert.NoteFromProto(n)
 	if err != nil {

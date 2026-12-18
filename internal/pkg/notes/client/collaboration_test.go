@@ -142,10 +142,10 @@ func TestClientApplyOperations(t *testing.T) {
 	assert.ErrorIs(t, err, models.ErrForbidden)
 }
 
-func TestClientUpdatesAndChecklist(t *testing.T) {
+func TestClientUpdates(t *testing.T) {
 	c, uc := newClient(t)
 	ctx := context.Background()
-	userID, noteID, blockID := uuid.NewV4(), uuid.NewV4(), uuid.NewV4()
+	noteID, blockID := uuid.NewV4(), uuid.NewV4()
 	updatedAt := time.Now().UTC().Truncate(time.Microsecond)
 
 	uc.EXPECT().GetNoteUpdates(gomock.Any(), noteID, gomock.Not(gomock.Nil())).
@@ -159,10 +159,4 @@ func TestClientUpdatesAndChecklist(t *testing.T) {
 	uc.EXPECT().GetNoteUpdates(gomock.Any(), noteID, gomock.Nil()).Return(time.Time{}, nil, models.ErrNoteNotFound)
 	_, _, err = c.GetNoteUpdates(ctx, noteID, nil)
 	assert.ErrorIs(t, err, models.ErrNoteNotFound)
-
-	uc.EXPECT().SetChecklistItem(gomock.Any(), userID, noteID, blockID, true).Return(nil)
-	require.NoError(t, c.SetChecklistItem(ctx, userID, noteID, blockID, true))
-
-	uc.EXPECT().SetChecklistItem(gomock.Any(), userID, noteID, blockID, false).Return(models.ErrForbidden)
-	assert.ErrorIs(t, c.SetChecklistItem(ctx, userID, noteID, blockID, false), models.ErrForbidden)
 }

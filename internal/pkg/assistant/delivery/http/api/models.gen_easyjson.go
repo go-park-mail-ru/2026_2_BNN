@@ -4,10 +4,10 @@ package api
 
 import (
 	json "encoding/json"
-	uuid "github.com/google/uuid"
 	easyjson "github.com/mailru/easyjson"
 	jlexer "github.com/mailru/easyjson/jlexer"
 	jwriter "github.com/mailru/easyjson/jwriter"
+	go_uuid "github.com/satori/go.uuid"
 )
 
 // suppress unused package warning
@@ -207,7 +207,7 @@ func easyjson569288faDecodeBnnInternalPkgAssistantDeliveryHttpApi2(in *jlexer.Le
 				out.NoteId = nil
 			} else {
 				if out.NoteId == nil {
-					out.NoteId = new(uuid.UUID)
+					out.NoteId = new(go_uuid.UUID)
 				}
 				if in.IsNull() {
 					in.Skip()

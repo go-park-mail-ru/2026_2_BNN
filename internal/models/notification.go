@@ -6,6 +6,8 @@ import (
 	uuid "github.com/satori/go.uuid"
 )
 
+const NotificationTypeReminder = "note_reminder"
+
 type Notification struct {
 	ID            uuid.UUID
 	Type          string

@@ -10,6 +10,9 @@ import (
 	"syscall"
 	"time"
 
+	"bnn/internal/pkg/calendar"
+	calendarGen "bnn/internal/pkg/calendar/gen"
+
 	assistantClient "bnn/internal/pkg/assistant/client"
 	assistantDelivery "bnn/internal/pkg/assistant/delivery/http"
 	assistantapi "bnn/internal/pkg/assistant/delivery/http/api"
@@ -163,6 +166,11 @@ func main() {
 	apiRouter := router.PathPrefix("/api").Subrouter()
 	apiRouter.Use(authHandler.Middleware)
 	apiRouter.Use(middleware.MaxBytesMiddleware(MaxRequestSize20MB))
+
+	calendar.RegisterHTTP(
+		apiRouter,
+		calendarGen.NewCalendarClient(notesConn),
+	)
 
 	shareHTTP.RegisterOwner(apiRouter)
 	apiRouter.HandleFunc(

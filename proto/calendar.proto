@@ -1,0 +1,88 @@
+syntax = "proto3";
+
+package bnn.calendar.v1;
+
+option go_package = "bnn/internal/pkg/calendar/gen";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+service Calendar {
+  rpc List(ListRequest) returns (ListResponse);
+  rpc Get(NoteRequest) returns (NoteResponse);
+  rpc Put(PutRequest) returns (Event);
+  rpc Delete(NoteRequest) returns (google.protobuf.Empty);
+
+  rpc PushConfig(google.protobuf.Empty) returns (PushConfigResponse);
+
+  rpc Subscribe(SubscribeRequest)
+      returns (google.protobuf.Empty);
+
+  rpc Unsubscribe(UnsubscribeRequest)
+      returns (google.protobuf.Empty);
+}
+
+message ListRequest {
+  string user_id = 1;
+
+  google.protobuf.Timestamp from = 2;
+  google.protobuf.Timestamp to = 3;
+}
+
+message ListResponse {
+  repeated Event items = 1;
+}
+
+message NoteRequest {
+  string user_id = 1;
+  string note_id = 2;
+}
+
+message NoteResponse {
+  Event event = 1;
+  repeated Reminder reminders = 2;
+}
+
+message PutRequest {
+  string user_id = 1;
+  string note_id = 2;
+  google.protobuf.Timestamp scheduled_at = 3;
+
+  optional int32 remind_before_minutes = 4;
+  bool keep_reminder_offset = 5;
+}
+
+message Event {
+  string note_id = 1;
+  string note_title = 2;
+  string note_icon = 3;
+  google.protobuf.Timestamp scheduled_at = 4;
+  optional int32 remind_before_minutes = 5;
+
+  google.protobuf.Timestamp remind_at = 6;
+
+  google.protobuf.Timestamp reminded_at = 7;
+}
+
+message Reminder {
+  string id = 1;
+  google.protobuf.Timestamp created_at = 2;
+  google.protobuf.Timestamp read_at = 3;
+}
+
+message PushConfigResponse {
+  bool enabled = 1;
+  string public_key = 2;
+}
+
+message SubscribeRequest {
+  string user_id = 1;
+  string endpoint = 2;
+  string client_public_key = 3;
+  string auth_secret = 4;
+}
+
+message UnsubscribeRequest {
+  string user_id = 1;
+  string endpoint = 2;
+}

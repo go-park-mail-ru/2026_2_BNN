@@ -5,7 +5,7 @@ info:
   description: |
     Авторизация через куки bnn_access (15 мин) и bnn_refresh (30 дней).
     На 401 вызвать /auth/refresh и повторить запрос. Если refresh тоже 401, то на страницу входа.
-    На POST, PUT и DELETE (кроме signup, signin, refresh, logout и 2fa/verify) нужен заголовок
+    На POST, PUT, PATCH и DELETE (кроме signup, signin, refresh, logout и 2fa/verify) нужен заголовок
     X-CSRF-Token со значением куки bnn_csrf. Кука ставится при входе и обновляется при refresh.
     Без заголовка или с другим значением ответ 403.
     У ошибки может быть пустое тело. Для операций над блоками и запуска кода см. описания ответов.
@@ -31,8 +31,168 @@ tags:
     description: Импорт заметок
   - name: code-runs
     description: Асинхронный запуск кода из заметок
+  - name: calendar
+    description: Личный календарь заметок, напоминания и подписки Web Push
 
 paths:
+  /calendar:
+    get:
+      tags: [calendar]
+      operationId: ListCalendarEvents
+      summary: События личного календаря за период
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Начало периода включительно.
+          schema: {type: string, format: date-time}
+        - name: to
+          in: query
+          required: true
+          description: Конец периода исключительно. Период до 62 суток.
+          schema: {type: string, format: date-time}
+      responses:
+        '200':
+          description: События по возрастанию даты и идентификатора заметки
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/CalendarEvent'}
+        '400': {$ref: '#/components/responses/CalendarError'}
+        '401': {description: Требуется авторизация}
+        default: {$ref: '#/components/responses/CalendarError'}
+  /notes/{id}/schedule:
+    parameters:
+      - $ref: '#/components/parameters/NoteID'
+    get:
+      tags: [calendar]
+      operationId: GetNoteSchedule
+      summary: Расписание заметки и история напоминаний
+      security: [{cookieAuth: []}]
+      responses:
+        '200':
+          description: Расписание и до 20 последних напоминаний
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NoteCalendarSchedule'}
+        '400': {$ref: '#/components/responses/CalendarError'}
+        '401': {description: Требуется авторизация}
+        '404': {$ref: '#/components/responses/CalendarError'}
+        default: {$ref: '#/components/responses/CalendarError'}
+    put:
+      tags: [calendar]
+      operationId: PutNoteSchedule
+      summary: Создать или заменить расписание и настройку напоминания
+      security: [{cookieAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PutNoteScheduleRequest'}
+      responses:
+        '200': {$ref: '#/components/responses/CalendarEvent'}
+        '400': {$ref: '#/components/responses/CalendarError'}
+        '401': {description: Требуется авторизация}
+        '403': {description: Требуется действительный X-CSRF-Token}
+        '404': {$ref: '#/components/responses/CalendarError'}
+        '413': {$ref: '#/components/responses/CalendarError'}
+        default: {$ref: '#/components/responses/CalendarError'}
+    patch:
+      tags: [calendar]
+      operationId: MoveNoteSchedule
+      summary: Перенести событие с сохранением настройки напоминания
+      security: [{cookieAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MoveNoteScheduleRequest'}
+      responses:
+        '200': {$ref: '#/components/responses/CalendarEvent'}
+        '400': {$ref: '#/components/responses/CalendarError'}
+        '401': {description: Требуется авторизация}
+        '403': {description: Требуется действительный X-CSRF-Token}
+        '404': {$ref: '#/components/responses/CalendarError'}
+        '413': {$ref: '#/components/responses/CalendarError'}
+        default: {$ref: '#/components/responses/CalendarError'}
+    delete:
+      tags: [calendar]
+      operationId: DeleteNoteSchedule
+      summary: Убрать заметку из личного календаря
+      security: [{cookieAuth: []}]
+      responses:
+        '204': {description: Расписание удалено или уже отсутствовало}
+        '400': {$ref: '#/components/responses/CalendarError'}
+        '401': {description: Требуется авторизация}
+        '403': {description: Требуется действительный X-CSRF-Token}
+        default: {$ref: '#/components/responses/CalendarError'}
+  /calendar/push/config:
+    get:
+      tags: [calendar]
+      operationId: GetCalendarPushConfig
+      summary: Доступность Web Push и публичный ключ VAPID
+      security: [{cookieAuth: []}]
+      responses:
+        '200':
+          description: Конфигурация Web Push
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled]
+                properties:
+                  enabled: {type: boolean}
+                  public_key: {type: string, description: Публичный ключ VAPID в base64url}
+        '401': {description: Требуется авторизация}
+        default: {$ref: '#/components/responses/CalendarError'}
+  /calendar/push/subscriptions:
+    post:
+      tags: [calendar]
+      operationId: SubscribeCalendarPush
+      summary: Зарегистрировать подписку браузера
+      security: [{cookieAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CalendarPushSubscription'}
+      responses:
+        '204': {description: Подписка зарегистрирована}
+        '400': {$ref: '#/components/responses/CalendarError'}
+        '401': {description: Требуется авторизация}
+        '403': {description: Требуется действительный X-CSRF-Token}
+        '409': {$ref: '#/components/responses/CalendarError'}
+        '413': {$ref: '#/components/responses/CalendarError'}
+        default: {$ref: '#/components/responses/CalendarError'}
+  /calendar/push/unsubscribe:
+    post:
+      tags: [calendar]
+      operationId: UnsubscribeCalendarPush
+      summary: Удалить подписку текущего пользователя
+      security: [{cookieAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [endpoint]
+              properties:
+                endpoint: {type: string, format: uri, maxLength: 2048}
+      responses:
+        '204': {description: Подписка удалена или уже отсутствовала}
+        '400': {$ref: '#/components/responses/CalendarError'}
+        '401': {description: Требуется авторизация}
+        '403': {description: Требуется действительный X-CSRF-Token}
+        '413': {$ref: '#/components/responses/CalendarError'}
+        default: {$ref: '#/components/responses/CalendarError'}
   /auth/signup:
     post:
       tags: [auth]
@@ -2001,6 +2161,20 @@ components:
         minimum: 1
 
   responses:
+    CalendarEvent:
+      description: Сохранённое событие
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/CalendarEvent'}
+    CalendarError:
+      description: Ошибка календаря
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code]
+            properties:
+              code: {type: string}
     CodeRunLimited:
       description: Превышен лимит пользователя (user_rate_limited) или провайдера (provider_rate_limited)
       headers:
@@ -2037,6 +2211,72 @@ components:
           example: {code: provider_timeout}
 
   schemas:
+    CalendarEvent:
+      type: object
+      required: &calendar_event_fields [note_id, note_title, note_icon, scheduled_at, remind_before_minutes, remind_at, reminded_at]
+      properties: &calendar_event_properties
+        note_id: {type: string, format: uuid}
+        note_title: {type: string}
+        note_icon: {type: string}
+        scheduled_at: {type: string, format: date-time}
+        remind_before_minutes: {type: integer, nullable: true, enum: [0, 5, 10, null]}
+        remind_at: {type: string, format: date-time, nullable: true}
+        reminded_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Время создания записи напоминания в БД.
+    NoteCalendarSchedule:
+      type: object
+      required: [event, reminders]
+      properties:
+        event:
+          type: object
+          nullable: true
+          required: *calendar_event_fields
+          properties: *calendar_event_properties
+        reminders:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [id, created_at, read_at]
+            properties:
+              id: {type: string, format: uuid}
+              created_at: {type: string, format: date-time}
+              read_at: {type: string, format: date-time, nullable: true}
+    PutNoteScheduleRequest:
+      type: object
+      additionalProperties: false
+      required: [scheduled_at]
+      properties:
+        scheduled_at: {type: string, format: date-time}
+        remind_before_minutes:
+          type: integer
+          nullable: true
+          enum: [0, 5, 10, null]
+          description: Ноль означает напоминание в назначенное время. При null или пропуске поля напоминание выключено.
+    MoveNoteScheduleRequest:
+      type: object
+      additionalProperties: false
+      required: [scheduled_at]
+      properties:
+        scheduled_at: {type: string, format: date-time}
+    CalendarPushSubscription:
+      type: object
+      additionalProperties: false
+      required: [endpoint, keys]
+      properties:
+        endpoint: {type: string, format: uri, maxLength: 2048}
+        expirationTime: {type: integer, format: int64, nullable: true}
+        keys:
+          type: object
+          additionalProperties: false
+          required: [p256dh, auth]
+          properties:
+            p256dh: {type: string}
+            auth: {type: string}
+
 
     StartCodeRunRequest:
       type: object
@@ -2386,7 +2626,7 @@ components:
           format: uuid
         type:
           type: string
-          enum: [note_edited, note_deleted]
+          enum: [note_edited, note_deleted, note_reminder]
         actor:
           $ref: '#/components/schemas/NotificationActor'
         note_id:

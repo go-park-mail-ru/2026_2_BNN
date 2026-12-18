@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	corsAllowMethods = "GET, POST, PUT, DELETE, OPTIONS"
+	corsAllowMethods = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
 	corsAllowHeaders = "Content-Type, X-CSRF-Token"
 	corsMaxAge       = "600"
 )

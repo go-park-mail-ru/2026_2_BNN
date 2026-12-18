@@ -191,8 +191,9 @@ func (e NoteOperationType) Valid() bool {
 
 // Defines values for NotificationType.
 const (
-	NoteDeleted NotificationType = "note_deleted"
-	NoteEdited  NotificationType = "note_edited"
+	NoteDeleted  NotificationType = "note_deleted"
+	NoteEdited   NotificationType = "note_edited"
+	NoteReminder NotificationType = "note_reminder"
 )
 
 // Valid indicates whether the value is a known member of the NotificationType enum.
@@ -201,6 +202,8 @@ func (e NotificationType) Valid() bool {
 	case NoteDeleted:
 		return true
 	case NoteEdited:
+		return true
+	case NoteReminder:
 		return true
 	default:
 		return false

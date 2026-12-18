@@ -84,6 +84,8 @@ func describeNotification(n models.Notification) string {
 		return "изменения в заметке " + title + " от " + n.ActorLogin
 	case notificationDeleted:
 		return "заметка " + title + " удалена пользователем " + n.ActorLogin
+	case models.NotificationTypeReminder:
+		return "Напоминание о заметке " + title
 	default:
 		return "событие " + n.Type + " в заметке " + title + " от " + n.ActorLogin
 	}

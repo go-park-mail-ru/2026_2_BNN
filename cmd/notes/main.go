@@ -6,7 +6,11 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"sync"
 	"time"
+
+	"bnn/internal/pkg/calendar"
+	calendarGen "bnn/internal/pkg/calendar/gen"
 
 	"bnn/internal/pkg/noteshare"
 	sharegen "bnn/internal/pkg/noteshare/gen"
@@ -122,6 +126,49 @@ func main() {
 	notesHandler := notesGrpc.NewHandler(notesUC)
 	notesGen.RegisterNotesServer(server, notesHandler)
 	sharegen.RegisterNoteSharesServer(server, noteshare.NewServer(repo, attachmentsStorage))
+
+	pushSender, err := calendar.NewPushSender(
+		os.Getenv("CALENDAR_VAPID_PUBLIC_KEY"),
+		os.Getenv("CALENDAR_VAPID_PRIVATE_KEY"),
+		os.Getenv("CALENDAR_VAPID_CONTACT"),
+	)
+	if err != nil {
+		slog.ErrorContext(
+			ctx,
+			"Invalid calendar push configuration",
+			"error", err,
+		)
+		os.Exit(1)
+	}
+
+	calendarService := calendar.NewService(db, pushSender)
+
+	calendarGen.RegisterCalendarServer(
+		server,
+		calendarService,
+	)
+
+	slog.InfoContext(
+		ctx,
+		"Calendar push configuration loaded",
+		"enabled", calendarService.PushEnabled(),
+	)
+
+	var calendarWorkers sync.WaitGroup
+
+	calendarWorkers.Go(func() {
+		calendarService.RunReminders(ctx)
+	})
+	if calendarService.PushEnabled() {
+		calendarWorkers.Go(func() {
+			calendarService.RunPushJobs(ctx)
+		})
+	}
+
+	defer func() {
+		cancel()
+		calendarWorkers.Wait()
+	}()
 
 	go notesHandler.ListenNoteChanges(ctx, env.Must("DATABASE_URL"))
 

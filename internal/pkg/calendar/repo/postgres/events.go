@@ -18,19 +18,24 @@ func NewRepo(db *pgxpool.Pool) *Repo {
 }
 
 type Event struct {
-	NoteID      string
-	NoteTitle   string
-	NoteIcon    string
-	ScheduledAt time.Time
-	Offset      *int32
-	RemindAt    *time.Time
-	RemindedAt  *time.Time
+	NoteID             string
+	NoteTitle          string
+	NoteIcon           string
+	ScheduledAt        time.Time
+	TimeZone           string
+	ScheduledReminders []ScheduledReminder
 }
 
 type Reminder struct {
 	ID        string
 	CreatedAt time.Time
 	ReadAt    *time.Time
+}
+
+type ScheduledReminder struct {
+	OffsetMinutes int32      `json:"offset_minutes"`
+	RemindAt      time.Time  `json:"remind_at"`
+	RemindedAt    *time.Time `json:"reminded_at"`
 }
 
 func (r *Repo) Begin(ctx context.Context, options pgx.TxOptions) (pgx.Tx, error) {
@@ -70,8 +75,30 @@ func IsFuture(ctx context.Context, tx pgx.Tx, at time.Time) (bool, error) {
 	return future, err
 }
 
-func SaveEvent(ctx context.Context, tx pgx.Tx, userID, noteID uuid.UUID, scheduledAt time.Time, offset *int32, remindAt *time.Time) error {
-	_, err := tx.Exec(ctx, saveEventQuery, userID, noteID, scheduledAt, offset, remindAt)
+func SaveEvent(
+	ctx context.Context,
+	tx pgx.Tx,
+	userID, noteID uuid.UUID,
+	scheduledAt time.Time,
+	timeZone string,
+	reminders []ScheduledReminder,
+) error {
+	var eventID uuid.UUID
+	if err := tx.QueryRow(ctx, saveEventQuery, userID, noteID, scheduledAt, timeZone).Scan(&eventID); err != nil {
+		return err
+	}
+
+	offsets := make([]int32, 0, len(reminders))
+	times := make([]time.Time, 0, len(reminders))
+	for _, reminder := range reminders {
+		offsets = append(offsets, reminder.OffsetMinutes)
+		times = append(times, reminder.RemindAt)
+	}
+
+	if _, err := tx.Exec(ctx, deleteChangedRemindersQuery, eventID, offsets, times); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, insertRemindersQuery, eventID, offsets, times)
 	return err
 }
 
@@ -101,12 +128,17 @@ func ReadReminderHistory(ctx context.Context, tx pgx.Tx, userID, noteID uuid.UUI
 func scanEvent(row pgx.Row) (*Event, error) {
 	var event Event
 	var scheduledAt *time.Time
-	err := row.Scan(&event.NoteID, &event.NoteTitle, &event.NoteIcon, &scheduledAt,
-		&event.Offset, &event.RemindAt, &event.RemindedAt)
+	var timeZone *string
+
+	err := row.Scan(
+		&event.NoteID, &event.NoteTitle, &event.NoteIcon,
+		&scheduledAt, &timeZone, &event.ScheduledReminders,
+	)
 	if err != nil || scheduledAt == nil {
 		return nil, err
 	}
 
 	event.ScheduledAt = *scheduledAt
+	event.TimeZone = *timeZone
 	return &event, nil
 }

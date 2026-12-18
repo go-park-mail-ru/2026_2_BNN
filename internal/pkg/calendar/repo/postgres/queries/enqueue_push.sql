@@ -5,7 +5,7 @@ WITH subscriptions AS (
     ORDER BY id
     FOR SHARE
 )
-INSERT INTO calendar_push_jobs (event_id, subscription_id, notification_id, expires_at)
+INSERT INTO calendar_push_jobs (reminder_id, subscription_id, notification_id, expires_at)
 SELECT $2, s.id, $3, $4
 FROM subscriptions s
 ON CONFLICT (notification_id, subscription_id) DO NOTHING;

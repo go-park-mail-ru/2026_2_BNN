@@ -2,6 +2,7 @@ package calendar
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -18,6 +19,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type scheduleClient struct {
@@ -37,23 +39,34 @@ func TestCalendarScheduleWrites(t *testing.T) {
 	for _, tt := range []struct {
 		name, method, body string
 		keepOffset         bool
-		hasOffset          bool
+		offsets            []int32
+		timeZone           string
 		rpcError           error
 		wantStatus         int
 		wantBody           string
 	}{
-		{"PUT without reminder", http.MethodPut, `{"scheduled_at":"` + date + `"}`,
-			false, false, nil, http.StatusOK, `"remind_before_minutes":null`},
-		{"PUT on time", http.MethodPut, `{"scheduled_at":"` + date + `","remind_before_minutes":0}`,
-			false, true, nil, http.StatusOK, `"remind_before_minutes":0`},
+		{"PUT without reminders", http.MethodPut, `{"scheduled_at":"` + date + `","remind_before_minutes":[]}`,
+			false, nil, "", nil, http.StatusOK, `"remind_before_minutes":[]`},
+		{"PUT multiple reminders", http.MethodPut, `{"scheduled_at":"` + date + `","time_zone":"Europe/Moscow","remind_before_minutes":[36,0,-390]}`,
+			false, []int32{36, 0, -390}, "Europe/Moscow", nil, http.StatusOK, `"remind_before_minutes":[36,0,-390]`},
+		{"PUT requires array", http.MethodPut, `{"scheduled_at":"` + date + `"}`,
+			false, nil, "", nil, http.StatusBadRequest, codeInvalidBody},
+		{"PUT rejects scalar", http.MethodPut, `{"scheduled_at":"` + date + `","remind_before_minutes":0}`,
+			false, nil, "", nil, http.StatusBadRequest, codeInvalidBody},
+		{"PUT rejects null array", http.MethodPut, `{"scheduled_at":"` + date + `","remind_before_minutes":null}`,
+			false, nil, "", nil, http.StatusBadRequest, codeInvalidBody},
+		{"PUT rejects null element", http.MethodPut, `{"scheduled_at":"` + date + `","remind_before_minutes":[null]}`,
+			false, nil, "", nil, http.StatusBadRequest, codeInvalidReminderOffset},
 		{"PATCH changes only date", http.MethodPatch, `{"scheduled_at":"` + date + `"}`,
-			true, false, nil, http.StatusOK, `"scheduled_at":"2026-12-20T12:00:00Z"`},
-		{"PATCH rejects explicit offset", http.MethodPatch, `{"scheduled_at":"` + date + `","remind_before_minutes":null}`,
-			false, false, nil, http.StatusBadRequest, codeInvalidBody},
+			true, nil, "", nil, http.StatusOK, `"scheduled_at":"2026-12-20T12:00:00Z"`},
+		{"PATCH changes time zone", http.MethodPatch, `{"scheduled_at":"` + date + `","time_zone":"Europe/Moscow"}`,
+			true, nil, "Europe/Moscow", nil, http.StatusOK, `"time_zone":"Europe/Moscow"`},
+		{"PATCH rejects explicit offsets", http.MethodPatch, `{"scheduled_at":"` + date + `","remind_before_minutes":[]}`,
+			false, nil, "", nil, http.StatusBadRequest, codeInvalidBody},
 		{"PATCH requires date", http.MethodPatch, `{}`,
-			false, false, nil, http.StatusBadRequest, codeInvalidScheduledAt},
+			false, nil, "", nil, http.StatusBadRequest, codeInvalidScheduledAt},
 		{"PATCH preserves service error", http.MethodPatch, `{"scheduled_at":"` + date + `"}`,
-			true, false, status.Error(codes.InvalidArgument, codeReminderInPast), http.StatusBadRequest, codeReminderInPast},
+			true, nil, "", status.Error(codes.InvalidArgument, codeReminderInPast), http.StatusBadRequest, codeReminderInPast},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			called := false
@@ -67,14 +80,17 @@ func TestCalendarScheduleWrites(t *testing.T) {
 				require.Equal(t, userID, req.GetUserId())
 				require.Equal(t, noteID, req.GetNoteId())
 				require.Equal(t, tt.keepOffset, req.GetKeepReminderOffset())
-				require.Equal(t, tt.hasOffset, req.RemindBeforeMinutes != nil)
-				require.Zero(t, req.GetRemindBeforeMinutes())
+				require.Equal(t, tt.offsets, req.GetReminderOffsetsMinutes())
+				require.Equal(t, tt.timeZone, req.GetTimeZone())
 				require.Equal(t, wantDate, req.GetScheduledAt().AsTime())
-				return &gen.Event{
-					NoteId:              noteID,
-					ScheduledAt:         req.GetScheduledAt(),
-					RemindBeforeMinutes: req.RemindBeforeMinutes,
-				}, tt.rpcError
+				event := &gen.Event{NoteId: noteID, ScheduledAt: req.GetScheduledAt(), TimeZone: req.GetTimeZone()}
+				for _, offset := range req.GetReminderOffsetsMinutes() {
+					event.ScheduledReminders = append(event.ScheduledReminders, &gen.ScheduledReminder{
+						OffsetMinutes: offset,
+						RemindAt:      timestamppb.New(wantDate.Add(-time.Duration(offset) * time.Minute)),
+					})
+				}
+				return event, tt.rpcError
 			}})
 
 			req := httptest.NewRequest(tt.method, "/notes/"+noteID+"/schedule", strings.NewReader(tt.body))
@@ -84,6 +100,17 @@ func TestCalendarScheduleWrites(t *testing.T) {
 			require.Equal(t, tt.wantStatus, res.Code)
 			require.Contains(t, res.Body.String(), tt.wantBody)
 			require.Equal(t, tt.wantStatus == http.StatusOK || tt.rpcError != nil, called)
+			if tt.wantStatus == http.StatusOK {
+				var response CalendarEvent
+				require.NoError(t, json.Unmarshal(res.Body.Bytes(), &response))
+				require.NotNil(t, response.ScheduledReminders)
+				require.Len(t, response.ScheduledReminders, len(tt.offsets))
+				for i, offset := range tt.offsets {
+					require.Equal(t, offset, response.ScheduledReminders[i].OffsetMinutes)
+					require.Equal(t, wantDate.Add(-time.Duration(offset)*time.Minute), response.ScheduledReminders[i].RemindAt)
+					require.Nil(t, response.ScheduledReminders[i].RemindedAt)
+				}
+			}
 		})
 	}
 }

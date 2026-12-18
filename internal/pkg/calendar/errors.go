@@ -11,6 +11,8 @@ import (
 )
 
 const (
+	codeInvalidTimeZone          = "invalid_time_zone"
+	codeReminderOutsideDate      = "reminder_outside_event_date"
 	codeInvalidUserID            = "invalid_user_id"
 	codeInvalidNoteID            = "invalid_note_id"
 	codeInvalidDateRange         = "invalid_date_range"

@@ -2,6 +2,7 @@ package calendar
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"bnn/internal/pkg/calendar/gen"
@@ -19,10 +20,7 @@ import (
 const (
 	maxCalendarRange     = 62 * 24 * time.Hour
 	reminderHistoryLimit = 20
-
-	remindOnTime      int32 = 0
-	remindFiveMinutes int32 = 5
-	remindTenMinutes  int32 = 10
+	maxReminderOffset    = 48 * 60
 )
 
 type Service struct {
@@ -112,7 +110,10 @@ func (s *Service) Put(ctx context.Context, req *gen.PutRequest) (*gen.Event, err
 	if req.GetScheduledAt().CheckValid() != nil {
 		return nil, status.Error(codes.InvalidArgument, codeInvalidScheduledAt)
 	}
-	if req.GetKeepReminderOffset() && req.RemindBeforeMinutes != nil {
+
+	offsets := req.GetReminderOffsetsMinutes()
+	move := req.GetKeepReminderOffset()
+	if move && len(offsets) != 0 {
 		return nil, status.Error(codes.InvalidArgument, codeInvalidReminderOffset)
 	}
 
@@ -121,7 +122,11 @@ func (s *Service) Put(ctx context.Context, req *gen.PutRequest) (*gen.Event, err
 	if err != nil {
 		return nil, calendarError(ctx, err)
 	}
-	defer func() { _ = tx.Rollback(ctx) }()
+	defer func() {
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+		defer cancel()
+		_ = tx.Rollback(cleanupCtx)
+	}()
 
 	if err := postgres.LockNote(ctx, tx, userID, noteID); err != nil {
 		return nil, calendarError(ctx, err)
@@ -131,35 +136,58 @@ func (s *Service) Put(ctx context.Context, req *gen.PutRequest) (*gen.Event, err
 		return nil, calendarError(ctx, err)
 	}
 
-	offset := req.RemindBeforeMinutes
-	if req.GetKeepReminderOffset() {
+	timeZone := req.GetTimeZone()
+	if timeZone == "" && existing != nil {
+		timeZone = existing.TimeZone
+	}
+	if timeZone == "" {
+		timeZone = "UTC"
+	}
+	location, err := time.LoadLocation(timeZone)
+	if err != nil || timeZone == "Local" {
+		return nil, status.Error(codes.InvalidArgument, codeInvalidTimeZone)
+	}
+
+	if move {
 		if existing == nil {
 			return nil, status.Error(codes.NotFound, codeScheduleNotFound)
 		}
-		offset = existing.Offset
+		for _, reminder := range existing.ScheduledReminders {
+			offsets = append(offsets, reminder.OffsetMinutes)
+		}
 	}
-	remindAt, err := calculateReminder(scheduledAt, offset)
+
+	existingTimes := make(map[int32]time.Time)
+	if existing != nil {
+		for _, reminder := range existing.ScheduledReminders {
+			existingTimes[reminder.OffsetMinutes] = reminder.RemindAt
+		}
+	}
+
+	dateExceptions := existingTimes
+	if existing != nil && existing.TimeZone != timeZone {
+		dateExceptions = nil
+	}
+	reminders, err := calculateReminders(scheduledAt, offsets, location, dateExceptions)
 	if err != nil {
 		return nil, err
 	}
-	if existing != nil && existing.ScheduledAt.Equal(scheduledAt) && equalOffsets(existing.Offset, offset) {
-		if err := tx.Commit(ctx); err != nil {
-			return nil, calendarError(ctx, err)
-		}
-		return eventToProto(existing), nil
-	}
 
-	if remindAt != nil {
-		future, err := postgres.IsFuture(ctx, tx, *remindAt)
+	for _, reminder := range reminders {
+		if oldTime, ok := existingTimes[reminder.OffsetMinutes]; ok && oldTime.Equal(reminder.RemindAt) {
+			continue
+		}
+		future, err := postgres.IsFuture(ctx, tx, reminder.RemindAt)
 		if err != nil {
 			return nil, calendarError(ctx, err)
 		}
 		if !future {
 			return nil, status.Error(codes.InvalidArgument, codeReminderInPast)
 		}
+		break
 	}
 
-	if err := postgres.SaveEvent(ctx, tx, userID, noteID, scheduledAt, offset, remindAt); err != nil {
+	if err := postgres.SaveEvent(ctx, tx, userID, noteID, scheduledAt, timeZone, reminders); err != nil {
 		return nil, calendarError(ctx, err)
 	}
 	event, err := postgres.ReadEvent(ctx, tx, userID, noteID)
@@ -187,35 +215,22 @@ func eventToProto(event *postgres.Event) *gen.Event {
 	if event == nil {
 		return nil
 	}
-	return &gen.Event{
-		NoteId:              event.NoteID,
-		NoteTitle:           event.NoteTitle,
-		NoteIcon:            event.NoteIcon,
-		ScheduledAt:         grpcconv.TimeToProto(event.ScheduledAt),
-		RemindBeforeMinutes: event.Offset,
-		RemindAt:            grpcconv.OptionalTimeToProto(event.RemindAt),
-		RemindedAt:          grpcconv.OptionalTimeToProto(event.RemindedAt),
+	result := &gen.Event{
+		NoteId:             event.NoteID,
+		NoteTitle:          event.NoteTitle,
+		NoteIcon:           event.NoteIcon,
+		ScheduledAt:        grpcconv.TimeToProto(event.ScheduledAt),
+		TimeZone:           event.TimeZone,
+		ScheduledReminders: make([]*gen.ScheduledReminder, 0, len(event.ScheduledReminders)),
 	}
-}
-
-func calculateReminder(scheduledAt time.Time, offset *int32) (*time.Time, error) {
-	if offset == nil {
-		return nil, nil
+	for _, reminder := range event.ScheduledReminders {
+		result.ScheduledReminders = append(result.ScheduledReminders, &gen.ScheduledReminder{
+			OffsetMinutes: reminder.OffsetMinutes,
+			RemindAt:      grpcconv.TimeToProto(reminder.RemindAt),
+			RemindedAt:    grpcconv.OptionalTimeToProto(reminder.RemindedAt),
+		})
 	}
-	switch *offset {
-	case remindOnTime, remindFiveMinutes, remindTenMinutes:
-		remindAt := scheduledAt.Add(-time.Duration(*offset) * time.Minute)
-		return &remindAt, nil
-	default:
-		return nil, status.Error(codes.InvalidArgument, codeInvalidReminderOffset)
-	}
-}
-
-func equalOffsets(first, second *int32) bool {
-	if first == nil || second == nil {
-		return first == second
-	}
-	return *first == *second
+	return result
 }
 
 func parseUserID(value string) (uuid.UUID, error) {
@@ -236,4 +251,47 @@ func parseCalendarIDs(user, note string) (uuid.UUID, uuid.UUID, error) {
 		return uuid.Nil, uuid.Nil, status.Error(codes.InvalidArgument, codeInvalidNoteID)
 	}
 	return userID, noteID, nil
+}
+
+func calculateReminders(
+	scheduledAt time.Time,
+	offsets []int32,
+	location *time.Location,
+	existingTimes map[int32]time.Time,
+) ([]postgres.ScheduledReminder, error) {
+	year, month, day := scheduledAt.In(location).Date()
+	result := make([]postgres.ScheduledReminder, 0, len(offsets))
+	seen := make(map[int32]struct{}, len(offsets))
+
+	for _, offset := range offsets {
+		if offset < -maxReminderOffset || offset > maxReminderOffset {
+			return nil, status.Error(codes.InvalidArgument, codeInvalidReminderOffset)
+		}
+		if _, duplicate := seen[offset]; duplicate {
+			return nil, status.Error(codes.InvalidArgument, codeInvalidReminderOffset)
+		}
+		seen[offset] = struct{}{}
+
+		remindAt := scheduledAt.Add(-time.Duration(offset) * time.Minute)
+		oldTime, exists := existingTimes[offset]
+		if !exists || !oldTime.Equal(remindAt) {
+			if !scheduledAt.Equal(scheduledAt.Truncate(time.Minute)) {
+				return nil, status.Error(codes.InvalidArgument, codeInvalidScheduledAt)
+			}
+			ry, rm, rd := remindAt.In(location).Date()
+			if ry != year || rm != month || rd != day {
+				return nil, status.Error(codes.InvalidArgument, codeReminderOutsideDate)
+			}
+		}
+
+		result = append(result, postgres.ScheduledReminder{
+			OffsetMinutes: offset,
+			RemindAt:      remindAt,
+		})
+	}
+
+	slices.SortFunc(result, func(a, b postgres.ScheduledReminder) int {
+		return a.RemindAt.Compare(b.RemindAt)
+	})
+	return result, nil
 }

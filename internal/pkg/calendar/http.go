@@ -24,13 +24,30 @@ type HTTPHandler struct {
 }
 
 type CalendarEvent struct {
-	NoteID              string     `json:"note_id"`
-	NoteTitle           string     `json:"note_title"`
-	NoteIcon            string     `json:"note_icon"`
-	ScheduledAt         time.Time  `json:"scheduled_at"`
-	RemindBeforeMinutes *int32     `json:"remind_before_minutes"`
-	RemindAt            *time.Time `json:"remind_at"`
-	RemindedAt          *time.Time `json:"reminded_at"`
+	NoteID              string                  `json:"note_id"`
+	NoteTitle           string                  `json:"note_title"`
+	NoteIcon            string                  `json:"note_icon"`
+	ScheduledAt         time.Time               `json:"scheduled_at"`
+	TimeZone            string                  `json:"time_zone"`
+	RemindBeforeMinutes []int32                 `json:"remind_before_minutes"`
+	ScheduledReminders  []CalendarScheduledItem `json:"scheduled_reminders"`
+}
+
+type CalendarScheduledItem struct {
+	OffsetMinutes int32      `json:"offset_minutes"`
+	RemindAt      time.Time  `json:"remind_at"`
+	RemindedAt    *time.Time `json:"reminded_at"`
+}
+
+type PutScheduleRequest struct {
+	ScheduledAt         *time.Time `json:"scheduled_at"`
+	TimeZone            string     `json:"time_zone"`
+	RemindBeforeMinutes []*int32   `json:"remind_before_minutes"`
+}
+
+type MoveScheduleRequest struct {
+	ScheduledAt *time.Time `json:"scheduled_at"`
+	TimeZone    string     `json:"time_zone"`
 }
 
 type CalendarReminder struct {
@@ -46,15 +63,6 @@ type CalendarListResponse struct {
 type NoteScheduleResponse struct {
 	Event     *CalendarEvent     `json:"event"`
 	Reminders []CalendarReminder `json:"reminders"`
-}
-
-type PutScheduleRequest struct {
-	ScheduledAt         *time.Time `json:"scheduled_at"`
-	RemindBeforeMinutes *int32     `json:"remind_before_minutes"`
-}
-
-type MoveScheduleRequest struct {
-	ScheduledAt *time.Time `json:"scheduled_at"`
 }
 
 type ErrorResponse struct {
@@ -219,65 +227,79 @@ func (h *HTTPHandler) Get(
 	writeCalendarJSON(w, http.StatusOK, response)
 }
 
-func (h *HTTPHandler) SaveSchedule(
-	w http.ResponseWriter,
-	r *http.Request,
-) {
+func (h *HTTPHandler) SaveSchedule(w http.ResponseWriter, r *http.Request) {
 	userID, ok := ctxutil.GetUserID(r.Context())
 	if !ok {
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
 
-	noteID := mux.Vars(r)["id"]
+	request := &gen.PutRequest{
+		UserId:             userID.String(),
+		NoteId:             mux.Vars(r)["id"],
+		KeepReminderOffset: r.Method == http.MethodPatch,
+	}
 
 	var scheduledAt *time.Time
-	var offset *int32
-	move := r.Method == http.MethodPatch
-	if move {
-		var request MoveScheduleRequest
-		if !decodeCalendarBody(w, r, &request) {
+	if request.GetKeepReminderOffset() {
+		var body MoveScheduleRequest
+		if !decodeCalendarBody(w, r, &body) {
 			return
 		}
-		scheduledAt = request.ScheduledAt
+		scheduledAt, request.TimeZone = body.ScheduledAt, body.TimeZone
 	} else {
-		var request PutScheduleRequest
-		if !decodeCalendarBody(w, r, &request) {
+		var body PutScheduleRequest
+		if !decodeCalendarBody(w, r, &body) {
 			return
 		}
-		scheduledAt = request.ScheduledAt
-		offset = request.RemindBeforeMinutes
+		if body.RemindBeforeMinutes == nil {
+			writeCalendarJSON(w, http.StatusBadRequest, ErrorResponse{Code: codeInvalidBody})
+			return
+		}
+		for _, offset := range body.RemindBeforeMinutes {
+			if offset == nil {
+				writeCalendarJSON(w, http.StatusBadRequest, ErrorResponse{Code: codeInvalidReminderOffset})
+				return
+			}
+			request.ReminderOffsetsMinutes = append(request.ReminderOffsetsMinutes, *offset)
+		}
+		scheduledAt, request.TimeZone = body.ScheduledAt, body.TimeZone
 	}
 
 	if scheduledAt == nil {
-		writeCalendarJSON(
-			w,
-			http.StatusBadRequest,
-			ErrorResponse{Code: codeInvalidScheduledAt},
-		)
+		writeCalendarJSON(w, http.StatusBadRequest, ErrorResponse{Code: codeInvalidScheduledAt})
 		return
 	}
 
-	result, err := h.client.Put(
-		r.Context(),
-		&gen.PutRequest{
-			UserId:              userID.String(),
-			NoteId:              noteID,
-			ScheduledAt:         timestamppb.New(*scheduledAt),
-			RemindBeforeMinutes: offset,
-			KeepReminderOffset:  move,
-		},
-	)
+	request.ScheduledAt = timestamppb.New(*scheduledAt)
+	result, err := h.client.Put(r.Context(), request)
 	if err != nil {
 		writeCalendarError(w, r, err)
 		return
 	}
 
-	writeCalendarJSON(
-		w,
-		http.StatusOK,
-		toCalendarEvent(result),
-	)
+	writeCalendarJSON(w, http.StatusOK, toCalendarEvent(result))
+}
+
+func toCalendarEvent(event *gen.Event) CalendarEvent {
+	result := CalendarEvent{
+		NoteID:              event.GetNoteId(),
+		NoteTitle:           event.GetNoteTitle(),
+		NoteIcon:            event.GetNoteIcon(),
+		ScheduledAt:         event.GetScheduledAt().AsTime(),
+		TimeZone:            event.GetTimeZone(),
+		RemindBeforeMinutes: make([]int32, 0, len(event.GetScheduledReminders())),
+		ScheduledReminders:  make([]CalendarScheduledItem, 0, len(event.GetScheduledReminders())),
+	}
+	for _, reminder := range event.GetScheduledReminders() {
+		result.RemindBeforeMinutes = append(result.RemindBeforeMinutes, reminder.GetOffsetMinutes())
+		result.ScheduledReminders = append(result.ScheduledReminders, CalendarScheduledItem{
+			OffsetMinutes: reminder.GetOffsetMinutes(),
+			RemindAt:      reminder.GetRemindAt().AsTime(),
+			RemindedAt:    calendarTimePointer(reminder.GetRemindedAt()),
+		})
+	}
+	return result
 }
 
 func (h *HTTPHandler) Delete(
@@ -305,18 +327,6 @@ func (h *HTTPHandler) Delete(
 	}
 
 	w.WriteHeader(http.StatusNoContent)
-}
-
-func toCalendarEvent(event *gen.Event) CalendarEvent {
-	return CalendarEvent{
-		NoteID:              event.GetNoteId(),
-		NoteTitle:           event.GetNoteTitle(),
-		NoteIcon:            event.GetNoteIcon(),
-		ScheduledAt:         event.GetScheduledAt().AsTime(),
-		RemindBeforeMinutes: event.RemindBeforeMinutes,
-		RemindAt:            calendarTimePointer(event.GetRemindAt()),
-		RemindedAt:          calendarTimePointer(event.GetRemindedAt()),
-	}
 }
 
 func calendarTimePointer(

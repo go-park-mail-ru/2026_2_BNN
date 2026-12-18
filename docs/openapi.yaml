@@ -2343,19 +2343,36 @@ components:
   schemas:
     CalendarEvent:
       type: object
-      required: &calendar_event_fields [note_id, note_title, note_icon, scheduled_at, remind_before_minutes, remind_at, reminded_at]
+      required: &calendar_event_fields [note_id, note_title, note_icon, scheduled_at, time_zone, remind_before_minutes, scheduled_reminders]
       properties: &calendar_event_properties
         note_id: {type: string, format: uuid}
         note_title: {type: string}
         note_icon: {type: string}
         scheduled_at: {type: string, format: date-time}
-        remind_before_minutes: {type: integer, nullable: true, enum: [0, 5, 10, null]}
-        remind_at: {type: string, format: date-time, nullable: true}
-        reminded_at:
+        time_zone:
           type: string
-          format: date-time
-          nullable: true
-          description: Время создания записи напоминания в БД.
+          description: Часовой пояс IANA, в котором определяется календарная дата события.
+          example: Europe/Moscow
+        remind_before_minutes:
+          type: array
+          uniqueItems: true
+          description: Интервалы в порядке срабатывания. Пустой массив означает отсутствие напоминаний.
+          items: {type: integer, format: int32}
+          example: [180, 36, 0, -390]
+        scheduled_reminders:
+          type: array
+          description: Напоминания в порядке срабатывания.
+          items:
+            type: object
+            required: [offset_minutes, remind_at, reminded_at]
+            properties:
+              offset_minutes: {type: integer, format: int32}
+              remind_at: {type: string, format: date-time}
+              reminded_at:
+                type: string
+                format: date-time
+                nullable: true
+                description: Время создания уведомления в ленте. До срабатывания равно null.
     NoteCalendarSchedule:
       type: object
       required: [event, reminders]
@@ -2378,20 +2395,37 @@ components:
     PutNoteScheduleRequest:
       type: object
       additionalProperties: false
-      required: [scheduled_at]
+      required: [scheduled_at, remind_before_minutes]
       properties:
         scheduled_at: {type: string, format: date-time}
+        time_zone:
+          type: string
+          description: Часовой пояс IANA. По умолчанию используется сохранённый пояс или UTC для нового события.
+          example: Europe/Moscow
         remind_before_minutes:
-          type: integer
-          nullable: true
-          enum: [0, 5, 10, null]
-          description: Ноль означает напоминание в назначенное время. При null или пропуске поля напоминание выключено.
+          type: array
+          uniqueItems: true
+          description: >-
+            Заменяет весь список. Положительное число означает минуты до события, ноль — в момент события,
+            отрицательное — после. Пустой массив отключает напоминания. Новые или перенесённые напоминания
+            должны быть в будущем, на календарную дату события в time_zone. Для них scheduled_at задаётся
+            с точностью до минуты. Нарушение границы даты даёт reminder_outside_event_date,
+            прошедшее время — reminder_in_past, неизвестный пояс — invalid_time_zone.
+          items: {type: integer, format: int32, minimum: -2880, maximum: 2880}
+          example: [180, 36, 0, -390]
     MoveNoteScheduleRequest:
       type: object
       additionalProperties: false
       required: [scheduled_at]
       properties:
-        scheduled_at: {type: string, format: date-time}
+        scheduled_at:
+          type: string
+          format: date-time
+          description: Новое время события. Интервалы сохраняются. Если напоминание оказывается в прошлом или на другой дате, перенос отклоняется целиком.
+        time_zone:
+          type: string
+          description: Новый часовой пояс IANA. Если поле опущено, сохраняется прежний пояс.
+          example: Europe/Moscow
     CalendarPushSubscription:
       type: object
       additionalProperties: false

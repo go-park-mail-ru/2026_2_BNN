@@ -11,17 +11,19 @@ import (
 )
 
 type PendingReminder struct {
-	EventID   uuid.UUID
-	UserID    uuid.UUID
-	NoteID    uuid.UUID
-	NoteTitle string
-	RemindAt  time.Time
+	ReminderID uuid.UUID
+	UserID     uuid.UUID
+	NoteID     uuid.UUID
+	NoteTitle  string
+	RemindAt   time.Time
 }
 
 func ClaimReminder(ctx context.Context, tx pgx.Tx) (PendingReminder, error) {
 	var reminder PendingReminder
-	err := tx.QueryRow(ctx, claimReminderQuery).Scan(&reminder.EventID, &reminder.UserID, &reminder.NoteID,
-		&reminder.NoteTitle, &reminder.RemindAt)
+	err := tx.QueryRow(ctx, claimReminderQuery).Scan(
+		&reminder.ReminderID, &reminder.UserID, &reminder.NoteID,
+		&reminder.NoteTitle, &reminder.RemindAt,
+	)
 	return reminder, err
 }
 
@@ -32,12 +34,18 @@ func CreateReminderNotification(ctx context.Context, tx pgx.Tx, reminder Pending
 	return notificationID, err
 }
 
-func EnqueuePush(ctx context.Context, tx pgx.Tx, reminder PendingReminder, notificationID uuid.UUID, expiresAt time.Time) error {
-	_, err := tx.Exec(ctx, enqueuePushQuery, reminder.UserID, reminder.EventID, notificationID, expiresAt)
+func EnqueuePush(
+	ctx context.Context,
+	tx pgx.Tx,
+	reminder PendingReminder,
+	notificationID uuid.UUID,
+	expiresAt time.Time,
+) error {
+	_, err := tx.Exec(ctx, enqueuePushQuery, reminder.UserID, reminder.ReminderID, notificationID, expiresAt)
 	return err
 }
 
-func MarkReminderCreated(ctx context.Context, tx pgx.Tx, eventID uuid.UUID) error {
-	_, err := tx.Exec(ctx, markReminderCreatedQuery, eventID)
+func MarkReminderCreated(ctx context.Context, tx pgx.Tx, reminderID uuid.UUID) error {
+	_, err := tx.Exec(ctx, markReminderCreatedQuery, reminderID)
 	return err
 }

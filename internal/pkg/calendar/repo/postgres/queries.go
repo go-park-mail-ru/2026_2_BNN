@@ -58,3 +58,9 @@ var deleteGoneSubscriptionQuery string
 
 //go:embed queries/delete_expired_push_jobs.sql
 var deleteExpiredPushJobsQuery string
+
+//go:embed queries/delete_changed_reminders.sql
+var deleteChangedRemindersQuery string
+
+//go:embed queries/insert_reminders.sql
+var insertRemindersQuery string

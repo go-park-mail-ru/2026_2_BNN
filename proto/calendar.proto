@@ -44,24 +44,33 @@ message NoteResponse {
 }
 
 message PutRequest {
+  reserved 4;
+  reserved "remind_before_minutes";
+
   string user_id = 1;
   string note_id = 2;
   google.protobuf.Timestamp scheduled_at = 3;
-
-  optional int32 remind_before_minutes = 4;
   bool keep_reminder_offset = 5;
+  repeated int32 reminder_offsets_minutes = 6;
+  string time_zone = 7;
 }
 
 message Event {
+  reserved 5, 6, 7;
+  reserved "remind_before_minutes", "remind_at", "reminded_at";
+
   string note_id = 1;
   string note_title = 2;
   string note_icon = 3;
   google.protobuf.Timestamp scheduled_at = 4;
-  optional int32 remind_before_minutes = 5;
+  string time_zone = 8;
+  repeated ScheduledReminder scheduled_reminders = 9;
+}
 
-  google.protobuf.Timestamp remind_at = 6;
-
-  google.protobuf.Timestamp reminded_at = 7;
+message ScheduledReminder {
+  int32 offset_minutes = 1;
+  google.protobuf.Timestamp remind_at = 2;
+  google.protobuf.Timestamp reminded_at = 3;
 }
 
 message Reminder {

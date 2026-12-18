@@ -86,7 +86,7 @@ func (s *Service) processNextReminder(ctx context.Context) (bool, error) {
 			return false, err
 		}
 	}
-	if err := postgres.MarkReminderCreated(ctx, tx, reminder.EventID); err != nil {
+	if err := postgres.MarkReminderCreated(ctx, tx, reminder.ReminderID); err != nil {
 		return false, err
 	}
 	if err := tx.Commit(ctx); err != nil {

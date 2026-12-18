@@ -12,9 +12,6 @@ import (
 const (
 	maxMarkdownRunes = 20000
 	maxNewBlocks     = 100
-
-	markdownFile        = "x.md"
-	markdownPlaceholder = "# x\n\n"
 )
 
 var (
@@ -28,19 +25,19 @@ func markdownToBlocks(text string) ([][]byte, []string, error) {
 		return nil, nil, errMarkdownTooLong
 	}
 
-	doc, err := importmd.Parse(markdownFile, []byte(markdownPlaceholder+text))
+	parsed, warnings, err := importmd.ParseText(text)
 	if err != nil {
 		return nil, nil, errInvalidArgs
 	}
-	if len(doc.Blocks) == 0 {
+	if len(parsed) == 0 {
 		return nil, nil, errEmptyMarkdown
 	}
-	if len(doc.Blocks) > maxNewBlocks {
+	if len(parsed) > maxNewBlocks {
 		return nil, nil, errTooManyNewBlocks
 	}
 
-	blocks := make([][]byte, 0, len(doc.Blocks))
-	for _, block := range doc.Blocks {
+	blocks := make([][]byte, 0, len(parsed))
+	for _, block := range parsed {
 		content, err := json.Marshal(block)
 		if err != nil {
 			return nil, nil, errInternal
@@ -48,7 +45,7 @@ func markdownToBlocks(text string) ([][]byte, []string, error) {
 		blocks = append(blocks, content)
 	}
 
-	return blocks, doc.Warnings, nil
+	return blocks, warnings, nil
 }
 
 func formatWarnings(warnings []string) string {

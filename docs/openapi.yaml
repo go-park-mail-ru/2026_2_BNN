@@ -2048,7 +2048,7 @@ paths:
         '200':
           description: |
             Поток SSE (text/event-stream). События:
-            - `message`: сохранённое сообщение, данные — AIMessage. Приходит для вопроса пользователя, ответа модели и результатов инструментов
+            - `message`: сохранённое сообщение, данные — AIMessage. Приходит для вопроса пользователя, ответа модели и результатов инструментов. У ответа модели с текстом есть `blocks`: показывайте его вместо склеенных `delta`
             - `delta`: кусок текста, который модель печатает прямо сейчас, данные — AIDeltaEvent. Склеивайте куски, пока не придёт `message` с полным текстом
             - `confirm`: ИИ хочет изменить заметки и ждёт решения, данные — AIConfirmEvent. Ответ — POST /ai/chats/{chat_id}/confirm
             - `error`: ошибка после начала потока, данные — AIStreamError
@@ -2061,6 +2061,9 @@ paths:
 
             event: delta
             data: {"text":"В заметке "}
+
+            event: message
+            data: {"id":"...","role":"assistant","content":"## Итог\n\n- купить молоко","blocks":[{"type":"heading","text":"Итог"},{"type":"bulleted","text":"купить молоко"}],"created_at":"..."}
 
             event: done
             data: {}
@@ -2151,7 +2154,7 @@ paths:
         '200':
           description: |
             Поток SSE (text/event-stream). События:
-            - `message`: сохранённое сообщение, данные — AIMessage. Приходит для вопроса пользователя, ответа модели и результатов инструментов
+            - `message`: сохранённое сообщение, данные — AIMessage. Приходит для вопроса пользователя, ответа модели и результатов инструментов. У ответа модели с текстом есть `blocks`: показывайте его вместо склеенных `delta`
             - `delta`: кусок текста, который модель печатает прямо сейчас, данные — AIDeltaEvent. Склеивайте куски, пока не придёт `message` с полным текстом
             - `confirm`: ИИ хочет изменить заметки и ждёт решения, данные — AIConfirmEvent. Ответ — POST /ai/chats/{chat_id}/confirm
             - `error`: ошибка после начала потока, данные — AIStreamError
@@ -2164,6 +2167,9 @@ paths:
 
             event: delta
             data: {"text":"В заметке "}
+
+            event: message
+            data: {"id":"...","role":"assistant","content":"## Итог\n\n- купить молоко","blocks":[{"type":"heading","text":"Итог"},{"type":"bulleted","text":"купить молоко"}],"created_at":"..."}
 
             event: done
             data: {}
@@ -2618,7 +2624,12 @@ components:
           enum: [user, assistant, tool]
         content:
           type: string
-          description: Текст сообщения. У assistant с вызовами инструментов может быть пустым
+          description: Текст сообщения в Markdown. У assistant с вызовами инструментов может быть пустым
+        blocks:
+          type: array
+          description: Только у assistant с непустым content. Тот же текст, разобранный на блоки так же, как при импорте Markdown. Если разобрать не удалось, поля нет — показывайте content
+          items:
+            $ref: '#/components/schemas/AIMessageBlock'
         tool_calls:
           type: array
           description: Только у assistant, если модель вызвала инструменты
@@ -2630,6 +2641,33 @@ components:
         created_at:
           type: string
           format: date-time
+    
+    AIMessageBlock:
+      type: object
+      x-go-type: importmd.Block
+      x-go-type-import:
+        path: bnn/internal/pkg/importmd
+      required: [type, text]
+      properties:
+        type:
+          type: string
+          enum: [heading, subtitle, text, quote, bulleted, numbered, checklist, code, table]
+        text:
+          type: string
+          description: Текст блока. Жирный, курсив и зачёркнутый — внутренними символами BNN, как в заметках. У table пустой
+        checked:
+          type: boolean
+          description: Только у checklist
+        language:
+          type: string
+          description: Только у code, может отсутствовать
+        rows:
+          type: array
+          description: Только у table, первая строка — заголовки
+          items:
+            type: array
+            items:
+              type: string
 
     AISendMessageRequest:
       type: object

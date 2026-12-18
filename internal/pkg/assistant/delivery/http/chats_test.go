@@ -268,3 +268,31 @@ func TestSetAIChatFullAccess(t *testing.T) {
 		assert.ErrorIs(t, err, errBroken)
 	})
 }
+
+func TestToAPIMessageBlocks(t *testing.T) {
+	tests := []struct {
+		name string
+		msg  models.AIMessage
+		want *[]api.AIMessageBlock
+	}{
+		{
+			name: "assistant text",
+			msg:  models.AIMessage{Role: "assistant", Content: "# Итог\n\n- молоко"},
+			want: &[]api.AIMessageBlock{{Type: "heading", Text: "Итог"}, {Type: "bulleted", Text: "молоко"}},
+		},
+		{
+			name: "assistant tool calls",
+			msg:  models.AIMessage{Role: "assistant", ToolCalls: []models.AIToolCall{{ID: "call_1", Name: "search_notes", Arguments: "{}"}}},
+		},
+		{name: "assistant spaces", msg: models.AIMessage{Role: "assistant", Content: "  \n"}},
+		{name: "assistant invalid utf8", msg: models.AIMessage{Role: "assistant", Content: "\xff"}},
+		{name: "user", msg: models.AIMessage{Role: "user", Content: "# Итог"}},
+		{name: "tool", msg: models.AIMessage{Role: "tool", Content: "# Итог", ToolCallID: "call_1"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, toAPIMessage(tt.msg).Blocks)
+		})
+	}
+}

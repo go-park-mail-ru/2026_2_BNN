@@ -3,6 +3,7 @@
 package api
 
 import (
+	importmd "bnn/internal/pkg/importmd"
 	json "encoding/json"
 	easyjson "github.com/mailru/easyjson"
 	jlexer "github.com/mailru/easyjson/jlexer"
@@ -368,6 +369,37 @@ func easyjson569288faDecodeBnnInternalPkgAssistantDeliveryHttpApi4(in *jlexer.Le
 		key := in.UnsafeFieldName(false)
 		in.WantColon()
 		switch key {
+		case "blocks":
+			if in.IsNull() {
+				in.Skip()
+				out.Blocks = nil
+			} else {
+				if out.Blocks == nil {
+					out.Blocks = new([]importmd.Block)
+				}
+				if in.IsNull() {
+					in.Skip()
+					*out.Blocks = nil
+				} else {
+					in.Delim('[')
+					if *out.Blocks == nil {
+						if !in.IsDelim(']') {
+							*out.Blocks = make([]importmd.Block, 0, 0)
+						} else {
+							*out.Blocks = []importmd.Block{}
+						}
+					} else {
+						*out.Blocks = (*out.Blocks)[:0]
+					}
+					for !in.IsDelim(']') {
+						var v1 importmd.Block
+						easyjson569288faDecodeBnnInternalPkgImportmd(in, &v1)
+						*out.Blocks = append(*out.Blocks, v1)
+						in.WantComma()
+					}
+					in.Delim(']')
+				}
+			}
 		case "content":
 			if in.IsNull() {
 				in.Skip()
@@ -433,13 +465,13 @@ func easyjson569288faDecodeBnnInternalPkgAssistantDeliveryHttpApi4(in *jlexer.Le
 						*out.ToolCalls = (*out.ToolCalls)[:0]
 					}
 					for !in.IsDelim(']') {
-						var v1 AIToolCall
+						var v2 AIToolCall
 						if in.IsNull() {
 							in.Skip()
 						} else {
-							(v1).UnmarshalEasyJSON(in)
+							(v2).UnmarshalEasyJSON(in)
 						}
-						*out.ToolCalls = append(*out.ToolCalls, v1)
+						*out.ToolCalls = append(*out.ToolCalls, v2)
 						in.WantComma()
 					}
 					in.Delim(']')
@@ -459,9 +491,31 @@ func easyjson569288faEncodeBnnInternalPkgAssistantDeliveryHttpApi4(out *jwriter.
 	out.RawByte('{')
 	first := true
 	_ = first
+	if in.Blocks != nil {
+		const prefix string = ",\"blocks\":"
+		first = false
+		out.RawString(prefix[1:])
+		if *in.Blocks == nil && (out.Flags&jwriter.NilSliceAsEmpty) == 0 {
+			out.RawString("null")
+		} else {
+			out.RawByte('[')
+			for v3, v4 := range *in.Blocks {
+				if v3 > 0 {
+					out.RawByte(',')
+				}
+				easyjson569288faEncodeBnnInternalPkgImportmd(out, v4)
+			}
+			out.RawByte(']')
+		}
+	}
 	{
 		const prefix string = ",\"content\":"
-		out.RawString(prefix[1:])
+		if first {
+			first = false
+			out.RawString(prefix[1:])
+		} else {
+			out.RawString(prefix)
+		}
 		out.String(string(in.Content))
 	}
 	{
@@ -491,11 +545,11 @@ func easyjson569288faEncodeBnnInternalPkgAssistantDeliveryHttpApi4(out *jwriter.
 			out.RawString("null")
 		} else {
 			out.RawByte('[')
-			for v2, v3 := range *in.ToolCalls {
-				if v2 > 0 {
+			for v5, v6 := range *in.ToolCalls {
+				if v5 > 0 {
 					out.RawByte(',')
 				}
-				(v3).MarshalEasyJSON(out)
+				(v6).MarshalEasyJSON(out)
 			}
 			out.RawByte(']')
 		}
@@ -525,6 +579,161 @@ func (v *AIMessage) UnmarshalJSON(data []byte) error {
 // UnmarshalEasyJSON supports easyjson.Unmarshaler interface
 func (v *AIMessage) UnmarshalEasyJSON(l *jlexer.Lexer) {
 	easyjson569288faDecodeBnnInternalPkgAssistantDeliveryHttpApi4(l, v)
+}
+func easyjson569288faDecodeBnnInternalPkgImportmd(in *jlexer.Lexer, out *importmd.Block) {
+	isTopLevel := in.IsStart()
+	if in.IsNull() {
+		if isTopLevel {
+			in.Consumed()
+		}
+		in.Skip()
+		return
+	}
+	in.Delim('{')
+	for !in.IsDelim('}') {
+		key := in.UnsafeFieldName(false)
+		in.WantColon()
+		switch key {
+		case "type":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Type = string(in.String())
+			}
+		case "text":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Text = string(in.String())
+			}
+		case "checked":
+			if in.IsNull() {
+				in.Skip()
+				out.Checked = nil
+			} else {
+				if out.Checked == nil {
+					out.Checked = new(bool)
+				}
+				if in.IsNull() {
+					in.Skip()
+				} else {
+					*out.Checked = bool(in.Bool())
+				}
+			}
+		case "rows":
+			if in.IsNull() {
+				in.Skip()
+				out.Rows = nil
+			} else {
+				in.Delim('[')
+				if out.Rows == nil {
+					if !in.IsDelim(']') {
+						out.Rows = make([][]string, 0, 2)
+					} else {
+						out.Rows = [][]string{}
+					}
+				} else {
+					out.Rows = (out.Rows)[:0]
+				}
+				for !in.IsDelim(']') {
+					var v7 []string
+					if in.IsNull() {
+						in.Skip()
+						v7 = nil
+					} else {
+						in.Delim('[')
+						if v7 == nil {
+							if !in.IsDelim(']') {
+								v7 = make([]string, 0, 4)
+							} else {
+								v7 = []string{}
+							}
+						} else {
+							v7 = (v7)[:0]
+						}
+						for !in.IsDelim(']') {
+							var v8 string
+							if in.IsNull() {
+								in.Skip()
+							} else {
+								v8 = string(in.String())
+							}
+							v7 = append(v7, v8)
+							in.WantComma()
+						}
+						in.Delim(']')
+					}
+					out.Rows = append(out.Rows, v7)
+					in.WantComma()
+				}
+				in.Delim(']')
+			}
+		case "language":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.Language = string(in.String())
+			}
+		default:
+			in.SkipRecursive()
+		}
+		in.WantComma()
+	}
+	in.Delim('}')
+	if isTopLevel {
+		in.Consumed()
+	}
+}
+func easyjson569288faEncodeBnnInternalPkgImportmd(out *jwriter.Writer, in importmd.Block) {
+	out.RawByte('{')
+	first := true
+	_ = first
+	{
+		const prefix string = ",\"type\":"
+		out.RawString(prefix[1:])
+		out.String(string(in.Type))
+	}
+	{
+		const prefix string = ",\"text\":"
+		out.RawString(prefix)
+		out.String(string(in.Text))
+	}
+	if in.Checked != nil {
+		const prefix string = ",\"checked\":"
+		out.RawString(prefix)
+		out.Bool(bool(*in.Checked))
+	}
+	if len(in.Rows) != 0 {
+		const prefix string = ",\"rows\":"
+		out.RawString(prefix)
+		{
+			out.RawByte('[')
+			for v9, v10 := range in.Rows {
+				if v9 > 0 {
+					out.RawByte(',')
+				}
+				if v10 == nil && (out.Flags&jwriter.NilSliceAsEmpty) == 0 {
+					out.RawString("null")
+				} else {
+					out.RawByte('[')
+					for v11, v12 := range v10 {
+						if v11 > 0 {
+							out.RawByte(',')
+						}
+						out.String(string(v12))
+					}
+					out.RawByte(']')
+				}
+			}
+			out.RawByte(']')
+		}
+	}
+	if in.Language != "" {
+		const prefix string = ",\"language\":"
+		out.RawString(prefix)
+		out.String(string(in.Language))
+	}
+	out.RawByte('}')
 }
 func easyjson569288faDecodeBnnInternalPkgAssistantDeliveryHttpApi5(in *jlexer.Lexer, out *AIDeltaEvent) {
 	isTopLevel := in.IsStart()
@@ -883,13 +1092,13 @@ func easyjson569288faDecodeBnnInternalPkgAssistantDeliveryHttpApi9(in *jlexer.Le
 					out.Calls = (out.Calls)[:0]
 				}
 				for !in.IsDelim(']') {
-					var v4 AIToolCall
+					var v13 AIToolCall
 					if in.IsNull() {
 						in.Skip()
 					} else {
-						(v4).UnmarshalEasyJSON(in)
+						(v13).UnmarshalEasyJSON(in)
 					}
-					out.Calls = append(out.Calls, v4)
+					out.Calls = append(out.Calls, v13)
 					in.WantComma()
 				}
 				in.Delim(']')
@@ -915,11 +1124,11 @@ func easyjson569288faEncodeBnnInternalPkgAssistantDeliveryHttpApi9(out *jwriter.
 			out.RawString("null")
 		} else {
 			out.RawByte('[')
-			for v5, v6 := range in.Calls {
-				if v5 > 0 {
+			for v14, v15 := range in.Calls {
+				if v14 > 0 {
 					out.RawByte(',')
 				}
-				(v6).MarshalEasyJSON(out)
+				(v15).MarshalEasyJSON(out)
 			}
 			out.RawByte(']')
 		}

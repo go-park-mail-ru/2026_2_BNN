@@ -13,7 +13,6 @@ import (
 	"bnn/internal/pkg/notes/mocks"
 	"bnn/internal/pkg/utils/ctxutil"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -111,18 +110,19 @@ func TestGetNote(t *testing.T) {
 		UpdatedAt:    now,
 	}
 
-	apiParentID := openapi_types.UUID(parentID)
+	apiParentID := parentID
 	header := "Шапка"
 	icon := "📒"
 	expected := api.GetNote200JSONResponse(api.Note{
-		Id:           openapi_types.UUID(noteID),
+		Id:           noteID,
 		ParentNoteId: &apiParentID,
-		CreatedBy:    openapi_types.UUID(userID),
+		CreatedBy:    userID,
 		Title:        "Заметка",
 		Header:       &header,
+		Cover:        &api.NoteCover{Kind: "image", Url: &header},
 		Icon:         &icon,
-		Blocks:       &[]api.Block{{Id: openapi_types.UUID(blockID), Content: map[string]interface{}{"text": "Привет"}, CreatedAt: now, UpdatedAt: now}},
-		Tags:         &[]api.Tag{{Id: openapi_types.UUID(tagID), Name: "учёба", Color: "#FF880080", CreatedAt: now, UpdatedAt: now}},
+		Blocks:       &[]api.Block{{Id: blockID, Content: map[string]interface{}{"text": "Привет"}, CreatedAt: now, UpdatedAt: now}},
+		Tags:         &[]api.Tag{{Id: tagID, Name: "учёба", Color: "#FF880080", CreatedAt: now, UpdatedAt: now}},
 		CreatedAt:    now,
 		UpdatedAt:    now,
 	})
@@ -163,7 +163,7 @@ func TestGetNote(t *testing.T) {
 			uc := mocks.NewMockUsecase(ctrl)
 			tt.prepare(uc)
 
-			resp, err := NewHandler(uc).GetNote(tt.ctx, api.GetNoteRequestObject{Id: openapi_types.UUID(noteID)})
+			resp, err := NewHandler(uc).GetNote(tt.ctx, api.GetNoteRequestObject{Id: noteID})
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.expected, resp)
@@ -174,7 +174,7 @@ func TestGetNote(t *testing.T) {
 func TestCreateNote(t *testing.T) {
 	userID := uuid.NewV4()
 	parentID := uuid.NewV4()
-	apiParentID := openapi_types.UUID(parentID)
+	apiParentID := parentID
 	title := "Новая заметка"
 	body := &api.CreateNoteJSONRequestBody{Title: &title, ParentNoteId: &apiParentID}
 
@@ -239,14 +239,14 @@ func TestUpdateNote(t *testing.T) {
 	tests := []struct {
 		name     string
 		ctx      context.Context
-		tagIDs   *[]openapi_types.UUID
+		tagIDs   *[]uuid.UUID
 		prepare  func(uc *mocks.MockUsecase)
 		expected api.UpdateNoteResponseObject
 	}{
 		{
 			name:   "ok with tags",
 			ctx:    ctxutil.WithUserID(context.Background(), userID),
-			tagIDs: &[]openapi_types.UUID{openapi_types.UUID(tagID)},
+			tagIDs: &[]uuid.UUID{tagID},
 			prepare: func(uc *mocks.MockUsecase) {
 				uc.EXPECT().UpdateNote(gomock.Any(), userID, noteID, gomock.Any()).
 					DoAndReturn(func(ctx context.Context, userID, noteID uuid.UUID, req notes.UpdateNoteRequest) (models.Note, error) {
@@ -256,7 +256,7 @@ func TestUpdateNote(t *testing.T) {
 			},
 			expected: api.UpdateNote200JSONResponse(api.Note{
 				Title: "t",
-				Tags:  &[]api.Tag{{Id: openapi_types.UUID(tagID), Name: "учёба"}},
+				Tags:  &[]api.Tag{{Id: tagID, Name: "учёба"}},
 			}),
 		},
 		{
@@ -274,7 +274,7 @@ func TestUpdateNote(t *testing.T) {
 		{
 			name:   "empty tag_ids",
 			ctx:    ctxutil.WithUserID(context.Background(), userID),
-			tagIDs: &[]openapi_types.UUID{},
+			tagIDs: &[]uuid.UUID{},
 			prepare: func(uc *mocks.MockUsecase) {
 				uc.EXPECT().UpdateNote(gomock.Any(), userID, noteID, gomock.Any()).
 					DoAndReturn(func(ctx context.Context, userID, noteID uuid.UUID, req notes.UpdateNoteRequest) (models.Note, error) {
@@ -324,7 +324,7 @@ func TestUpdateNote(t *testing.T) {
 			tt.prepare(uc)
 
 			req := api.UpdateNoteRequestObject{
-				Id:   openapi_types.UUID(noteID),
+				Id:   noteID,
 				Body: &api.UpdateNoteJSONRequestBody{Title: "t", TagIds: tt.tagIDs},
 			}
 			resp, err := NewHandler(uc).UpdateNote(tt.ctx, req)
@@ -340,7 +340,7 @@ func TestUpdateNoteBlocks(t *testing.T) {
 	uc := mocks.NewMockUsecase(ctrl)
 	userID := uuid.NewV4()
 	blockID := uuid.NewV4()
-	apiBlockID := openapi_types.UUID(blockID)
+	apiBlockID := blockID
 
 	uc.EXPECT().UpdateNote(gomock.Any(), userID, gomock.Any(), gomock.Any()).
 		DoAndReturn(func(ctx context.Context, userID, noteID uuid.UUID, req notes.UpdateNoteRequest) (models.Note, error) {
@@ -368,7 +368,7 @@ func TestUpdateNoteBlocks(t *testing.T) {
 func TestDeleteNote(t *testing.T) {
 	userID := uuid.NewV4()
 	noteID := uuid.NewV4()
-	req := api.DeleteNoteRequestObject{Id: openapi_types.UUID(noteID)}
+	req := api.DeleteNoteRequestObject{Id: noteID}
 
 	tests := []struct {
 		name     string

@@ -6,7 +6,14 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"sync"
 	"time"
+
+	"bnn/internal/pkg/calendar"
+	calendarGen "bnn/internal/pkg/calendar/gen"
+
+	"bnn/internal/pkg/noteshare"
+	sharegen "bnn/internal/pkg/noteshare/gen"
 
 	attachmentsGrpc "bnn/internal/pkg/attachments/delivery/grpc"
 	attachmentsGen "bnn/internal/pkg/attachments/delivery/grpc/gen"
@@ -35,10 +42,13 @@ import (
 )
 
 const (
-	grpcAddr        = ":9002"
-	metricsAddr     = ":9103"
-	shutdownTimeout = 5 * time.Second
-	defaultAuthAddr = "localhost:9001"
+	grpcAddr           = ":9002"
+	metricsAddr        = ":9103"
+	shutdownTimeout    = 5 * time.Second
+	defaultAuthAddr    = "localhost:9001"
+	defaultFrontendURL = "http://localhost:3000"
+	defaultInviteTTL   = 7 * 24 * time.Hour
+	defaultShareTTL    = 7 * 24 * time.Hour
 )
 
 func main() {
@@ -59,7 +69,7 @@ func main() {
 	defer db.Close()
 
 	authAddr := lo.CoalesceOrEmpty(os.Getenv("AUTH_GRPC_ADDR"), defaultAuthAddr)
-	authConn, err := grpcutil.NewClient(authAddr)
+	authConn, err := grpcutil.NewMTLSClient(authAddr, "auth")
 	if err != nil {
 		slog.ErrorContext(ctx, "Failed to connect to auth service", "error", err)
 		os.Exit(1)
@@ -84,19 +94,93 @@ func main() {
 		os.Exit(1)
 	}
 
-	grpcMetrics := metrics.NewGRPC(prometheus.DefaultRegisterer)
-	server := grpcutil.NewServer(grpcMetrics)
+	headerStorage, err := s3.NewPublicBucket(ctx, minioClient, env.Must("S3_HEADERS_BUCKET"))
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to create headers storage", "error", err)
+		os.Exit(1)
+	}
 
-	notesUC := notesUsecase.NewUsecase(notesRepo.NewRepo(db), authService)
+	iconStorage, err := s3.NewPublicBucket(ctx, minioClient, env.Must("S3_NOTE_ICONS_BUCKET"))
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to create note icons storage", "error", err)
+		os.Exit(1)
+	}
+
+	grpcMetrics := metrics.NewGRPC(prometheus.DefaultRegisterer)
+	server, err := grpcutil.NewMTLSServer(grpcMetrics)
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to configure gRPC mTLS", "error", err)
+		os.Exit(1)
+	}
+
+	mergeWindow := env.Duration("NOTIFICATION_MERGE_WINDOW", database.DefaultMergeWindow)
+	repo := notesRepo.NewRepo(db).WithMergeWindow(mergeWindow)
+	notesUC, err := notesUsecase.NewUsecaseWithInvites(
+		repo, authService,
+		env.Must("NOTE_INVITE_SECRET"), lo.CoalesceOrEmpty(os.Getenv("FRONTEND_URL"), defaultFrontendURL),
+		env.Duration("NOTE_INVITE_TTL", defaultInviteTTL),
+	)
+
+	if err != nil {
+		slog.ErrorContext(ctx, "Invalid note invite configuration", "error", err)
+		os.Exit(1)
+	}
+	notesUC.SetHeaderStorage(headerStorage)
+	notesUC.SetIconStorage(iconStorage)
 	notesHandler := notesGrpc.NewHandler(notesUC)
 	notesGen.RegisterNotesServer(server, notesHandler)
+	sharegen.RegisterNoteSharesServer(server, noteshare.NewServer(repo, attachmentsStorage, env.Duration("NOTE_SHARE_TTL", defaultShareTTL)))
+
+	pushSender, err := calendar.NewPushSender(
+		os.Getenv("CALENDAR_VAPID_PUBLIC_KEY"),
+		os.Getenv("CALENDAR_VAPID_PRIVATE_KEY"),
+		os.Getenv("CALENDAR_VAPID_CONTACT"),
+	)
+	if err != nil {
+		slog.ErrorContext(
+			ctx,
+			"Invalid calendar push configuration",
+			"error", err,
+		)
+		os.Exit(1)
+	}
+
+	calendarService := calendar.NewService(db, pushSender)
+
+	calendarGen.RegisterCalendarServer(
+		server,
+		calendarService,
+	)
+
+	slog.InfoContext(
+		ctx,
+		"Calendar push configuration loaded",
+		"enabled", calendarService.PushEnabled(),
+	)
+
+	var calendarWorkers sync.WaitGroup
+
+	calendarWorkers.Go(func() {
+		calendarService.RunReminders(ctx)
+	})
+	if calendarService.PushEnabled() {
+		calendarWorkers.Go(func() {
+			calendarService.RunPushJobs(ctx)
+		})
+	}
+
+	defer func() {
+		cancel()
+		calendarWorkers.Wait()
+	}()
+
 	go notesHandler.ListenNoteChanges(ctx, env.Must("DATABASE_URL"))
 
-	attachmentsUC := attachmentsUsecase.NewUsecase(attachmentsRepo.NewRepo(db), attachmentsStorage, notesUC)
+	attachmentsUC := attachmentsUsecase.NewUsecase(attachmentsRepo.NewRepo(db).WithMergeWindow(mergeWindow), attachmentsStorage, notesUC)
 	attachmentsGen.RegisterAttachmentsServer(server, attachmentsGrpc.NewHandler(attachmentsUC))
 
 	tagsGen.RegisterTagsServer(server, tagsGrpc.NewHandler(
-		tagsUsecase.NewUsecase(tagsRepo.NewRepo(db)),
+		tagsUsecase.NewUsecase(tagsRepo.NewRepo(db).WithMergeWindow(mergeWindow)),
 	))
 
 	metricsServer := metrics.NewServer(metricsAddr)

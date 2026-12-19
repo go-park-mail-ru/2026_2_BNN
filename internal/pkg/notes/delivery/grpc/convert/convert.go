@@ -12,8 +12,9 @@ import (
 
 func NoteToProto(n models.Note) *gen.Note {
 	return &gen.Note{
-		Version: n.Version,
-		Role:    n.Role,
+		Version:      n.Version,
+		OrderVersion: n.OrderVersion,
+		Role:         n.Role,
 		Attachments: lo.Map(n.Attachments, func(a models.Attachment, _ int) *gen.NoteAttachment {
 			return &gen.NoteAttachment{Id: a.ID.String(), BlockId: a.BlockID.String()}
 		}),
@@ -24,7 +25,12 @@ func NoteToProto(n models.Note) *gen.Note {
 		CreatedBy:    n.CreatedBy.String(),
 		Title:        n.Title,
 		Header:       n.Header,
+		CoverPreset:  n.CoverPreset,
+		CoverColor:   n.CoverColor,
 		Icon:         n.Icon,
+		IconPreset:   n.IconPreset,
+		IconColor:    n.IconColor,
+		IconImage:    n.IconImage,
 		CreatedAt:    grpcconv.TimeToProto(n.CreatedAt),
 		UpdatedAt:    grpcconv.TimeToProto(n.UpdatedAt),
 	}
@@ -48,13 +54,19 @@ func NoteFromProto(n *gen.Note) (models.Note, error) {
 
 	note := models.Note{
 		Version:      n.GetVersion(),
+		OrderVersion: n.GetOrderVersion(),
 		Role:         n.GetRole(),
 		ID:           id,
 		ParentNoteID: parentNoteID,
 		CreatedBy:    createdBy,
 		Title:        n.GetTitle(),
 		Header:       n.GetHeader(),
+		CoverPreset:  n.GetCoverPreset(),
+		CoverColor:   n.GetCoverColor(),
 		Icon:         n.GetIcon(),
+		IconPreset:   n.GetIconPreset(),
+		IconColor:    n.GetIconColor(),
+		IconImage:    n.GetIconImage(),
 		CreatedAt:    grpcconv.TimeFromProto(n.GetCreatedAt()),
 		UpdatedAt:    grpcconv.TimeFromProto(n.GetUpdatedAt()),
 	}
@@ -102,6 +114,7 @@ func NotesFromProto(list []*gen.Note) ([]models.Note, error) {
 
 func BlockToProto(b models.Block) *gen.Block {
 	return &gen.Block{
+		Version:   b.Version,
 		Id:        b.ID.String(),
 		Content:   b.Content,
 		CreatedAt: grpcconv.TimeToProto(b.CreatedAt),
@@ -117,6 +130,7 @@ func BlocksFromProto(list []*gen.Block) ([]models.Block, error) {
 			return nil, err
 		}
 		result = append(result, models.Block{
+			Version:   b.GetVersion(),
 			ID:        id,
 			Content:   b.GetContent(),
 			CreatedAt: grpcconv.TimeFromProto(b.GetCreatedAt()),

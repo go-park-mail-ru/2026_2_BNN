@@ -1,10 +1,10 @@
 package usecase
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
-	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -12,14 +12,13 @@ import (
 	"bnn/internal/models"
 	"bnn/internal/pkg/notes"
 
-	"github.com/samber/lo"
 	uuid "github.com/satori/go.uuid"
 )
 
 const (
-	maxTitleLength  = 255
-	maxHeaderLength = 500
-	maxIconLength   = 16
+	maxNoteBlocks  = 2000
+	maxTitleLength = 255
+	maxIconLength  = 16
 
 	zeroWidthJoiner   = '\u200d'
 	variationSelector = '\ufe0f'
@@ -34,13 +33,10 @@ const (
 	RoleViewer = "viewer"
 )
 
-const (
-	blockTypeKey       = "type"
-	blockCheckedKey    = "checked"
-	blockTypeChecklist = "checklist"
-)
-
 type Usecase struct {
+	invites    *inviteConfig
+	headers    notes.FileStorage
+	icons      notes.FileStorage
 	repo       notes.Repo
 	authClient AuthClient
 }
@@ -64,7 +60,7 @@ func (u *Usecase) GetNotes(ctx context.Context, userID uuid.UUID, limit, offset 
 }
 
 func (u *Usecase) CreateNote(ctx context.Context, userID uuid.UUID, req notes.CreateNoteRequest) (models.Note, error) {
-	if err := validateTitle(req.Title, req.Header, req.Icon); err != nil {
+	if err := validateTitle(req.Title, req.Icon); err != nil {
 		return models.Note{}, err
 	}
 	if req.ParentNoteID != nil {
@@ -78,31 +74,84 @@ func (u *Usecase) CreateNote(ctx context.Context, userID uuid.UUID, req notes.Cr
 	}
 
 	now := time.Now().UTC().Truncate(time.Microsecond)
+
+	if len(req.InitialBlocks) > maxNoteBlocks {
+		return models.Note{}, fmt.Errorf("%w: too many initial blocks", models.ErrValidation)
+	}
+
+	var blocks []models.Block
+	if len(req.InitialBlocks) > 0 {
+		blocks = make([]models.Block, 0, len(req.InitialBlocks))
+	}
+
+	totalBytes := 0
+	for _, raw := range req.InitialBlocks {
+		content := bytes.TrimSpace(raw)
+		totalBytes += len(raw)
+
+		if len(raw) > notes.MaxOperationContentBytes ||
+			totalBytes > notes.MaxOperationsContentBytes {
+			return models.Note{}, fmt.Errorf("%w: initial blocks are too large", models.ErrValidation)
+		}
+		if len(content) == 0 || content[0] != '{' || !json.Valid(content) {
+			return models.Note{}, fmt.Errorf("%w: initial block must be a JSON object", models.ErrValidation)
+		}
+
+		if err := notes.ValidateTypedBlock(content); err != nil {
+			return models.Note{}, err
+		}
+
+		blocks = append(blocks, models.Block{
+			ID:        uuid.NewV4(),
+			Content:   content,
+			CreatedAt: now,
+			UpdatedAt: now,
+		})
+	}
+
 	note := models.Note{
 		ID:           uuid.NewV4(),
 		ParentNoteID: req.ParentNoteID,
 		Version:      1,
+		OrderVersion: 1,
 		Role:         RoleOwner,
 		CreatedBy:    userID,
 		Title:        req.Title,
 		CreatedAt:    now,
 		UpdatedAt:    now,
 	}
-	if req.Header != nil {
-		note.Header = *req.Header
-	}
 	if req.Icon != nil {
 		note.Icon = *req.Icon
 	}
 
-	if err := u.repo.CreateNote(ctx, note, nil); err != nil {
+	if err := u.repo.CreateNote(ctx, note, blocks); err != nil {
 		return models.Note{}, err
 	}
+	note.Blocks = blocks
 	return note, nil
 }
 
+func validateBlockSizes(blocks []notes.BlockInput) error {
+	if len(blocks) > maxNoteBlocks {
+		return fmt.Errorf("%w: too many blocks", models.ErrValidation)
+	}
+
+	total := 0
+	for _, b := range blocks {
+		total += len(b.Content)
+		if len(b.Content) > notes.MaxOperationContentBytes || total > notes.MaxOperationsContentBytes {
+			return fmt.Errorf("%w: blocks are too large", models.ErrValidation)
+		}
+	}
+
+	return nil
+}
+
 func (u *Usecase) UpdateNote(ctx context.Context, userID, noteID uuid.UUID, req notes.UpdateNoteRequest) (models.Note, error) {
-	if err := validateTitle(req.Title, req.Header, req.Icon); err != nil {
+	if err := validateTitle(req.Title, req.Icon); err != nil {
+		return models.Note{}, err
+	}
+	if err := validateBlockSizes(req.Blocks); err != nil {
 		return models.Note{}, err
 	}
 	role, err := u.CheckAccess(ctx, userID, noteID)
@@ -116,28 +165,26 @@ func (u *Usecase) UpdateNote(ctx context.Context, userID, noteID uuid.UUID, req 
 		return models.Note{}, models.ErrValidation
 	}
 
-	note, err := u.repo.ReadNote(ctx, noteID)
+	note, err := u.repo.ReadAccessibleSnapshot(ctx, userID, noteID)
 	if err != nil {
 		return models.Note{}, err
 	}
+
+	if note.Role != RoleOwner && note.Role != RoleEditor {
+		return models.Note{}, models.ErrForbidden
+	}
+
 	if note.Version != req.ExpectedVersion {
 		return models.Note{}, models.ErrNoteConflict
 	}
 
 	note.Title = req.Title
-	// Postgres хранит время до микросекунд: отдаём клиенту ровно то, что лежит в базе.
 	note.UpdatedAt = time.Now().UTC().Truncate(time.Microsecond)
-	if req.Header != nil {
-		note.Header = *req.Header
-	}
 	if req.Icon != nil {
 		note.Icon = *req.Icon
 	}
 
-	oldBlocks, err := u.repo.ReadBlocks(ctx, noteID)
-	if err != nil {
-		return models.Note{}, err
-	}
+	oldBlocks := note.Blocks
 
 	oldIDs := make(map[uuid.UUID]bool, len(oldBlocks))
 	for _, b := range oldBlocks {
@@ -148,6 +195,9 @@ func (u *Usecase) UpdateNote(ctx context.Context, userID, noteID uuid.UUID, req 
 	finalBlockIDs := make([]uuid.UUID, 0, len(req.Blocks))
 
 	for _, b := range req.Blocks {
+		if err := notes.ValidateTypedBlock(b.Content); err != nil {
+			return models.Note{}, err
+		}
 		id := uuid.NewV4()
 		if b.ID != nil {
 			if !oldIDs[*b.ID] {
@@ -217,7 +267,7 @@ func (u *Usecase) DeleteNote(ctx context.Context, userID, noteID uuid.UUID) erro
 		return models.ErrForbidden
 	}
 
-	return u.repo.DeleteNote(ctx, noteID)
+	return u.repo.DeleteNote(ctx, noteID, userID)
 }
 
 func (u *Usecase) AddFavorite(ctx context.Context, userID, noteID uuid.UUID) error {
@@ -238,29 +288,14 @@ func (u *Usecase) GetFavorites(ctx context.Context, userID uuid.UUID) ([]models.
 	return u.repo.ReadFavorites(ctx, userID)
 }
 
-func validateTitle(title string, header, icon *string) error {
+func validateTitle(title string, icon *string) error {
 	if utf8.RuneCountInString(title) > maxTitleLength {
 		return fmt.Errorf("%w: title too long", models.ErrValidation)
-	}
-	if header != nil {
-		if err := validateHeader(*header); err != nil {
-			return err
-		}
 	}
 	if icon != nil {
 		if err := validateIcon(*icon); err != nil {
 			return err
 		}
-	}
-	return nil
-}
-
-func validateHeader(header string) error {
-	if utf8.RuneCountInString(header) > maxHeaderLength {
-		return fmt.Errorf("%w: header too long", models.ErrValidation)
-	}
-	if strings.ContainsFunc(header, unicode.IsControl) {
-		return fmt.Errorf("%w: header has control characters", models.ErrValidation)
 	}
 	return nil
 }
@@ -387,41 +422,4 @@ func (u *Usecase) GetNoteUpdates(
 	}
 
 	return note.UpdatedAt, note.Blocks, nil
-}
-
-func (u *Usecase) SetChecklistItem(ctx context.Context, userID, noteID, blockID uuid.UUID, checked bool) error {
-	role, err := u.CheckAccess(ctx, userID, noteID)
-	if err != nil {
-		return err
-	}
-	if role != RoleOwner && role != RoleEditor {
-		return models.ErrForbidden
-	}
-
-	blocks, err := u.repo.ReadBlocks(ctx, noteID)
-	if err != nil {
-		return err
-	}
-
-	block, ok := lo.Find(blocks, func(b models.Block) bool { return b.ID == blockID })
-	if !ok {
-		return models.ErrBlockNotFound
-	}
-
-	var content map[string]any
-	if err := json.Unmarshal(block.Content, &content); err != nil {
-		return fmt.Errorf("decode block content: %w", err)
-	}
-	if content[blockTypeKey] != blockTypeChecklist {
-		return fmt.Errorf("%w: block is not a checklist item", models.ErrValidation)
-	}
-
-	content[blockCheckedKey] = checked
-	block.Content, err = json.Marshal(content)
-	if err != nil {
-		return fmt.Errorf("encode block content: %w", err)
-	}
-	block.UpdatedAt = time.Now().UTC()
-
-	return u.repo.UpdateBlock(ctx, noteID, block, userID)
 }

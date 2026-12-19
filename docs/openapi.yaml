@@ -5,10 +5,10 @@ info:
   description: |
     Авторизация через куки bnn_access (15 мин) и bnn_refresh (30 дней).
     На 401 вызвать /auth/refresh и повторить запрос. Если refresh тоже 401, то на страницу входа.
-    На POST, PUT и DELETE (кроме signup, signin, refresh, logout и 2fa/verify) нужен заголовок
+    На POST, PUT, PATCH и DELETE (кроме signup, signin, refresh, logout и 2fa/verify) нужен заголовок
     X-CSRF-Token со значением куки bnn_csrf. Кука ставится при входе и обновляется при refresh.
     Без заголовка или с другим значением ответ 403.
-    У ошибок нет тела.
+    У ошибки может быть пустое тело. Для операций над блоками и запуска кода см. описания ответов.
 
 servers:
  - url: /api
@@ -23,8 +23,178 @@ tags:
     description: Файлы в блоках заметок
   - name: tags
     description: Теги заметок
+  - name: ai
+    description: ИИ помощник
+  - name: exports
+    description: Экспорт заметок
+  - name: imports
+    description: Импорт заметок
+  - name: code-runs
+    description: Асинхронный запуск кода из заметок
+  - name: calendar
+    description: Личный календарь заметок, напоминания и подписки Web Push
+  - name: shares
+    description: Публичная ссылка на заметку только для чтения
 
 paths:
+  /calendar:
+    get:
+      tags: [calendar]
+      operationId: ListCalendarEvents
+      summary: События личного календаря за период
+      security: [{cookieAuth: []}]
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: Начало периода включительно.
+          schema: {type: string, format: date-time}
+        - name: to
+          in: query
+          required: true
+          description: Конец периода исключительно. Период до 62 суток.
+          schema: {type: string, format: date-time}
+      responses:
+        '200':
+          description: События по возрастанию даты и идентификатора заметки
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/CalendarEvent'}
+        '400': {$ref: '#/components/responses/CalendarError'}
+        '401': {description: Требуется авторизация}
+        default: {$ref: '#/components/responses/CalendarError'}
+  /notes/{id}/schedule:
+    parameters:
+      - $ref: '#/components/parameters/NoteID'
+    get:
+      tags: [calendar]
+      operationId: GetNoteSchedule
+      summary: Расписание заметки и история напоминаний
+      security: [{cookieAuth: []}]
+      responses:
+        '200':
+          description: Расписание и до 20 последних напоминаний
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/NoteCalendarSchedule'}
+        '400': {$ref: '#/components/responses/CalendarError'}
+        '401': {description: Требуется авторизация}
+        '404': {$ref: '#/components/responses/CalendarError'}
+        default: {$ref: '#/components/responses/CalendarError'}
+    put:
+      tags: [calendar]
+      operationId: PutNoteSchedule
+      summary: Создать или заменить расписание и настройку напоминания
+      security: [{cookieAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PutNoteScheduleRequest'}
+      responses:
+        '200': {$ref: '#/components/responses/CalendarEvent'}
+        '400': {$ref: '#/components/responses/CalendarError'}
+        '401': {description: Требуется авторизация}
+        '403': {description: Требуется действительный X-CSRF-Token}
+        '404': {$ref: '#/components/responses/CalendarError'}
+        '413': {$ref: '#/components/responses/CalendarError'}
+        default: {$ref: '#/components/responses/CalendarError'}
+    patch:
+      tags: [calendar]
+      operationId: MoveNoteSchedule
+      summary: Перенести событие с сохранением настройки напоминания
+      security: [{cookieAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MoveNoteScheduleRequest'}
+      responses:
+        '200': {$ref: '#/components/responses/CalendarEvent'}
+        '400': {$ref: '#/components/responses/CalendarError'}
+        '401': {description: Требуется авторизация}
+        '403': {description: Требуется действительный X-CSRF-Token}
+        '404': {$ref: '#/components/responses/CalendarError'}
+        '413': {$ref: '#/components/responses/CalendarError'}
+        default: {$ref: '#/components/responses/CalendarError'}
+    delete:
+      tags: [calendar]
+      operationId: DeleteNoteSchedule
+      summary: Убрать заметку из личного календаря
+      security: [{cookieAuth: []}]
+      responses:
+        '204': {description: Расписание удалено или уже отсутствовало}
+        '400': {$ref: '#/components/responses/CalendarError'}
+        '401': {description: Требуется авторизация}
+        '403': {description: Требуется действительный X-CSRF-Token}
+        default: {$ref: '#/components/responses/CalendarError'}
+  /calendar/push/config:
+    get:
+      tags: [calendar]
+      operationId: GetCalendarPushConfig
+      summary: Доступность Web Push и публичный ключ VAPID
+      security: [{cookieAuth: []}]
+      responses:
+        '200':
+          description: Конфигурация Web Push
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled]
+                properties:
+                  enabled: {type: boolean}
+                  public_key: {type: string, description: Публичный ключ VAPID в base64url}
+        '401': {description: Требуется авторизация}
+        default: {$ref: '#/components/responses/CalendarError'}
+  /calendar/push/subscriptions:
+    post:
+      tags: [calendar]
+      operationId: SubscribeCalendarPush
+      summary: Зарегистрировать подписку браузера
+      security: [{cookieAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CalendarPushSubscription'}
+      responses:
+        '204': {description: Подписка зарегистрирована}
+        '400': {$ref: '#/components/responses/CalendarError'}
+        '401': {description: Требуется авторизация}
+        '403': {description: Требуется действительный X-CSRF-Token}
+        '409': {$ref: '#/components/responses/CalendarError'}
+        '413': {$ref: '#/components/responses/CalendarError'}
+        default: {$ref: '#/components/responses/CalendarError'}
+  /calendar/push/unsubscribe:
+    post:
+      tags: [calendar]
+      operationId: UnsubscribeCalendarPush
+      summary: Удалить подписку текущего пользователя
+      security: [{cookieAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [endpoint]
+              properties:
+                endpoint: {type: string, format: uri, maxLength: 2048}
+      responses:
+        '204': {description: Подписка удалена или уже отсутствовала}
+        '400': {$ref: '#/components/responses/CalendarError'}
+        '401': {description: Требуется авторизация}
+        '403': {description: Требуется действительный X-CSRF-Token}
+        '413': {$ref: '#/components/responses/CalendarError'}
+        default: {$ref: '#/components/responses/CalendarError'}
   /auth/signup:
     post:
       tags: [auth]
@@ -78,6 +248,8 @@ paths:
           description: Аккаунт создан через GitHub, войти можно только через GitHub
         '413':
           description: Тело запроса больше 4096 байт
+        '429':
+          description: Слишком много попыток. Повторите через несколько секунд
 
   /auth/refresh:
     post:
@@ -145,6 +317,8 @@ paths:
           description: Неверный старый пароль
         '413':
           description: Тело запроса больше 4096 байт
+        '429':
+          description: Слишком много попыток. Повторите через несколько секунд
 
   /auth/avatar:
     put:
@@ -223,6 +397,8 @@ paths:
           description: Нет куки или она истекла
         '403':
           description: Неверный код
+        '429':
+          description: Слишком много попыток. Повторите через несколько секунд
 
   /auth/2fa/disable:
     post:
@@ -244,6 +420,8 @@ paths:
           description: Нет куки или она истекла
         '403':
           description: Неверный код или 2FA не включена
+        '429':
+          description: Слишком много попыток. Повторите через несколько секунд
 
   /auth/2fa/verify:
     post:
@@ -270,6 +448,8 @@ paths:
           description: Нет куки bnn_2fa или прошло больше 5 минут, нужно войти заново
         '403':
           description: Неверный код
+        '429':
+          description: Слишком много попыток. Повторите через несколько секунд
 
 
   /auth/github/login:
@@ -342,8 +522,8 @@ paths:
       summary: Создать токен для ИИ
       description: |
         Токен для MCP по адресу /mcp, передаётся в заголовке Authorization: Bearer <token>.
-        Срока действия нет, работает до отзыва. Сам токен есть только в этом ответе, потом его не получить.
-        Не больше 10 токенов на пользователя.
+        Работает до expires_at или до отзыва. Сам токен есть только в этом ответе, потом его не получить.
+        Не больше 10 действующих токенов на пользователя.
       security:
         - cookieAuth: []
       requestBody:
@@ -360,11 +540,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/CreatedAPIToken'
         '400':
-          description: Пустое имя, имя длиннее 64 символов или битый JSON
+          description: Пустое имя, имя длиннее 64 символов, срок не от 1 до 365 дней или битый JSON
         '401':
           description: Нет куки или она истекла
         '409':
-          description: Уже 10 токенов, сначала отозвать ненужный
+          description: Уже 10 действующих токенов, сначала отозвать ненужный
 
   /auth/api-tokens/{id}:
     parameters:
@@ -549,6 +729,188 @@ paths:
         '404':
           description: Заметки нет или она чужая
 
+  /notes/{id}/header:
+    parameters:
+      - $ref: '#/components/parameters/NoteID'
+    put:
+      tags: [notes]
+      operationId: UpdateHeader
+      summary: Загрузить шапку заметки
+      description: Файл до 5 МБ, форматы jpeg, png, webp. Старая шапка удаляется. Доступно владельцу и редактору.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [header]
+              properties:
+                header:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Шапка обновлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: Нет файла в поле header или id не UUID
+        '401':
+          description: Нет куки или она истекла
+        '403':
+          description: Forbidden
+        '404':
+          description: Заметки нет или она чужая
+        '413':
+          description: Файл больше 5 МБ
+        '415':
+          description: Формат не jpeg, png или webp
+    patch:
+      tags: [notes]
+      operationId: SetHeaderPreset
+      summary: Поставить готовый рисунок шапки или поменять цвет
+      description: Заменяет загруженную картинку, старый файл удаляется. Доступно владельцу и редактору.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeaderPresetRequest'
+      responses:
+        '200':
+          description: Шапка обновлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: Неизвестный рисунок или цвет, или id не UUID
+        '401':
+          description: Нет куки или она истекла
+        '403':
+          description: Forbidden
+        '404':
+          description: Заметки нет или она чужая
+    delete:
+      tags: [notes]
+      operationId: DeleteHeader
+      summary: Убрать шапку заметки
+      description: Убирает и картинку, и готовый рисунок.
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Шапка удалена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: id не UUID
+        '401':
+          description: Нет куки или она истекла
+        '403':
+          description: Forbidden
+        '404':
+          description: Заметки нет или она чужая
+
+  /notes/{id}/icon:
+    parameters:
+      - $ref: '#/components/parameters/NoteID'
+    put:
+      tags: [notes]
+      operationId: UpdateIcon
+      summary: Загрузить картинку иконки заметки
+      description: Файл до 5 МБ, форматы jpeg, png, webp. Заменяет прошлую иконку и эмодзи. Доступно владельцу и редактору.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [icon]
+              properties:
+                icon:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Иконка обновлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: Нет файла в поле icon или id не UUID
+        '401':
+          description: Нет куки или она истекла
+        '403':
+          description: Forbidden
+        '404':
+          description: Заметки нет или она чужая
+        '413':
+          description: Файл больше 5 МБ
+        '415':
+          description: Формат не jpeg, png или webp
+    patch:
+      tags: [notes]
+      operationId: SetIconPreset
+      summary: Поставить стандартную иконку или поменять цвет фона
+      description: Заменяет прошлую иконку и эмодзи, загруженный файл удаляется. Доступно владельцу и редактору.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IconPresetRequest'
+      responses:
+        '200':
+          description: Иконка обновлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: Неверный id иконки или цвет, или id заметки не UUID
+        '401':
+          description: Нет куки или она истекла
+        '403':
+          description: Forbidden
+        '404':
+          description: Заметки нет или она чужая
+    delete:
+      tags: [notes]
+      operationId: DeleteIcon
+      summary: Убрать иконку заметки
+      description: Убирает картинку, стандартную иконку и эмодзи.
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Иконка удалена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        '400':
+          description: id не UUID
+        '401':
+          description: Нет куки или она истекла
+        '403':
+          description: Forbidden
+        '404':
+          description: Заметки нет или она чужая
+
   /notes/{id}/favorite:
     parameters:
       - $ref: '#/components/parameters/NoteID'
@@ -656,6 +1018,309 @@ paths:
           description: "Только владелец может удалять участников"
         '404':
           description: "Заметка или участник не найдены"
+
+  /notes/{id}/invite-link:
+    parameters:
+      - $ref: '#/components/parameters/NoteID'
+    get:
+      tags: [notes]
+      operationId: GetInviteLink
+      summary: Получить активное приглашение
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Приглашение или invite null
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteLinkResponse'
+        '400':
+          description: Неверный ID
+        '401':
+          description: Не авторизован
+        '403':
+          description: Требуется владелец
+        '404':
+          description: Заметка не найдена
+    post:
+      tags: [notes]
+      operationId: RotateInviteLink
+      summary: Выпустить или перевыпустить приглашение viewer на 7 дней
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Новое приглашение; старое отозвано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteLinkResponse'
+        '400':
+          description: Неверный ID
+        '401':
+          description: Не авторизован
+        '403':
+          description: Требуется владелец или отсутствует CSRF
+        '404':
+          description: Заметка не найдена
+    delete:
+      tags: [notes]
+      operationId: RevokeInviteLink
+      summary: Отключить приглашение без изменения выданных прав
+      security:
+        - cookieAuth: []
+      responses:
+        '204':
+          description: Приглашение отключено
+        '400':
+          description: Неверный ID
+        '401':
+          description: Не авторизован
+        '403':
+          description: Требуется владелец или отсутствует CSRF
+        '404':
+          description: Заметка не найдена
+
+  /note-invites/{token}/accept:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 66
+          maxLength: 66
+    post:
+      tags: [notes]
+      operationId: AcceptNoteInvite
+      summary: Подтвердить приглашение
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: ID заметки и фактическая роль
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteInviteAcceptance'
+        '401':
+          description: Не авторизован
+        '403':
+          description: Персональный запрет или отсутствует CSRF
+        '404':
+          description: Ссылка недействительна или заметка удалена
+        '410':
+          description: Ссылка просрочена или отозвана
+
+  /notes/{id}/share-link:
+    parameters:
+      - $ref: '#/components/parameters/NoteID'
+    get:
+      tags: [shares]
+      operationId: GetShareLink
+      summary: Получить срок действия публичной ссылки
+      description: Сам токен после выпуска не хранится, поэтому url приходит только в ответе POST.
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Ссылка или share null
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareLinkResponse'
+        '400':
+          description: Неверный ID
+        '401':
+          description: Не авторизован
+        '403':
+          description: Требуется владелец
+        '404':
+          description: Заметка не найдена
+    post:
+      tags: [shares]
+      operationId: RotateShareLink
+      summary: Выпустить или перевыпустить публичную ссылку
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Новая ссылка; старая перестаёт работать
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareLinkResponse'
+        '400':
+          description: Неверный ID
+        '401':
+          description: Не авторизован
+        '403':
+          description: Требуется владелец или отсутствует CSRF
+        '404':
+          description: Заметка не найдена
+    delete:
+      tags: [shares]
+      operationId: RevokeShareLink
+      summary: Отключить публичную ссылку
+      security:
+        - cookieAuth: []
+      responses:
+        '204':
+          description: Ссылка отключена
+        '400':
+          description: Неверный ID
+        '401':
+          description: Не авторизован
+        '403':
+          description: Требуется владелец или отсутствует CSRF
+        '404':
+          description: Заметка не найдена
+
+  /public/shared-note:
+    get:
+      tags: [shares]
+      operationId: GetSharedNote
+      summary: Прочитать заметку по публичной ссылке
+      description: Токен из фрагмента ссылки /share#token передаётся в заголовке Authorization. Куки не нужны.
+      security:
+        - shareToken: []
+      responses:
+        '200':
+          description: Заметка только для чтения
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Токен не передан, неверный, отозван или истёк
+        '429':
+          description: Слишком много запросов
+
+  /public/shared-note/attachments/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [shares]
+      operationId: GetSharedAttachment
+      summary: Скачать вложение заметки по публичной ссылке
+      security:
+        - shareToken: []
+      responses:
+        '200':
+          description: Файл вложения
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Неверный ID вложения
+        '404':
+          description: Токен или вложение не найдены
+        '413':
+          description: Файл слишком большой
+        '429':
+          description: Слишком много запросов
+
+  /notifications:
+    get:
+      tags: [notes]
+      operationId: ListNotifications
+      summary: Уведомления текущего пользователя от новых к старым
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Уведомления и общий счётчик непрочитанного
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPage'
+        '400':
+          description: Неверный limit или cursor
+        '401':
+          description: Не авторизован
+  /notifications/{id}/read:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [notes]
+      operationId: ReadNotification
+      summary: Идемпотентно прочитать своё уведомление
+      security:
+        - cookieAuth: []
+      responses:
+        '204':
+          description: Прочитано
+        '400':
+          description: Неверный ID
+        '401':
+          description: Не авторизован
+        '403':
+          description: Отсутствует CSRF
+        '404':
+          description: Уведомление не найдено
+
+  /notes/{id}/operations:
+    parameters:
+      - $ref: '#/components/parameters/NoteID'
+    post:
+      tags: [notes]
+      operationId: ApplyNoteOperations
+      summary: Атомарно применить операции над блоками
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplyOperationsRequest'
+      responses:
+        '200':
+          description: Применённая версия и ID; снимок доставляется через WebSocket или GET
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteOperationResult'
+        '400':
+          description: Неверные операции или предусловия
+        '401':
+          description: Не авторизован
+        '403':
+          description: Требуется owner/editor или отсутствует CSRF
+        '404':
+          description: Заметка недоступна
+        '409':
+          description: Конфликт блока, порядка или повторное использование request_id с другим телом
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteOperationConflict'
 
   /blocks/{id}/attachments:
     parameters:
@@ -831,16 +1496,765 @@ paths:
         '404':
           description: Тега нет или он чужой
 
+  /notes/{id}/blocks/{blockID}/runs:
+    post:
+      tags: [code-runs]
+      operationId: StartCodeRun
+      summary: Запустить сохранённый блок кода
+      description: |
+        Доступно владельцу и редактору. Дождитесь сохранения блока и передайте его версию.
+        Бэкенд передаёт текст блока и stdin в OnlineCompiler.io. Поддерживаются Python,
+        JavaScript, Go и C++. Максимальный размер исходного кода составляет 100 000 байт.
+        Два запроса можно отправить подряд, затем доступен один запуск каждые 6 секунд.
+        После 202 запрашивайте результат по Location. Повторный POST создаёт новый запуск.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/NoteID'
+        - $ref: '#/components/parameters/CodeRunBlockID'
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: Значение cookie bnn_csrf.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartCodeRunRequest'
+      responses:
+        '202':
+          description: Задание принято
+          headers:
+            Location:
+              description: Относительный путь для GET с префиксом /api.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeRunAccepted'
+        '400':
+          description: Некорректный UUID (invalid_id) или параметры запуска (invalid_run_request)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeRunError'
+              example: {code: invalid_run_request}
+        '401':
+          description: Нет активной сессии
+        '403':
+          description: Нужна роль owner или editor и корректный X-CSRF-Token.
+        '404':
+          description: Заметка или блок не найдены
+        '409':
+          description: Блок изменён. Получите актуальную версию и подтвердите повторный запуск.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, current_block_version]
+                properties:
+                  code:
+                    type: string
+                    enum: [block_version_conflict]
+                  current_block_version:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                    example: 8
+        '413':
+          description: Тело запроса превышает 400 КиБ
+        '422':
+          description: Некорректный или пустой блок кода (invalid_code_block) либо неподдерживаемый язык (unsupported_language)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeRunError'
+              example: {code: unsupported_language}
+        '429':
+          $ref: '#/components/responses/CodeRunLimited'
+        '500':
+          description: Внутренняя ошибка сервера
+        '502':
+          $ref: '#/components/responses/CodeRunUnavailable'
+        '503':
+          $ref: '#/components/responses/CodeRunDisabledOrBusy'
+        '504':
+          $ref: '#/components/responses/CodeRunTimeout'
+
+  /notes/{id}/blocks/{blockID}/runs/{runID}:
+    get:
+      tags: [code-runs]
+      operationId: GetCodeRun
+      summary: Получить статус и результат запуска
+      description: |
+        Только инициатор запуска с текущей ролью owner или editor может получить результат.
+        Для queued и running повторите GET через 2 секунды. Остальные состояния конечные.
+        Ошибки программы возвращаются с HTTP 200. Версия соответствует запущенному коду.
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/NoteID'
+        - $ref: '#/components/parameters/CodeRunBlockID'
+        - name: runID
+          in: path
+          required: true
+          description: Значение run_id из ответа 202. Действует 15 минут.
+          schema:
+            type: string
+            maxLength: 1024
+      responses:
+        '200':
+          description: Текущее состояние или итог выполнения
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeRunResult'
+              examples:
+                running:
+                  value: {state: running, block_version: 7}
+                succeeded:
+                  value: {state: succeeded, block_version: 7, stdout: "42\n", time_seconds: "0.02"}
+                compileError:
+                  value: {state: compile_error, block_version: 7, compile_output: "error: expected ';'"}
+                runtimeError:
+                  value: {state: runtime_error, block_version: 7, stderr: "ZeroDivisionError: division by zero"}
+        '400':
+          description: Некорректный UUID заметки или блока
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodeRunError'
+              example: {code: invalid_id}
+        '401':
+          description: Нет активной сессии
+        '403':
+          description: Нет права редактировать заметку
+        '404':
+          description: Заметка или результат не найдены, run_id истёк либо принадлежит другому пользователю, блоку или заметке
+        '429':
+          $ref: '#/components/responses/CodeRunLimited'
+        '500':
+          description: Внутренняя ошибка сервера
+        '502':
+          $ref: '#/components/responses/CodeRunUnavailable'
+        '503':
+          $ref: '#/components/responses/CodeRunDisabledOrBusy'
+        '504':
+          $ref: '#/components/responses/CodeRunTimeout'
+
+  /notes/import/markdown:
+    post:
+      tags: [imports]
+      operationId: ImportMarkdown
+      summary: Импортировать заметку из Markdown
+      description: Создаёт заметку верхнего уровня из одного файла .md в UTF-8 размером до 1 МиБ.
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          description: Значение cookie bnn_csrf.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Заметка создана
+          headers:
+            Location:
+              description: Путь для получения созданной заметки.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, warnings]
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  warnings:
+                    type: array
+                    description: Коды предупреждений об упрощённой разметке.
+                    items:
+                      type: string
+        '400':
+          description: Некорректная multipart-форма или в поле file передан не один файл
+        '401':
+          description: Требуется авторизация
+        '403':
+          description: Отсутствует или не совпадает CSRF-токен
+        '413':
+          description: Файл или тело запроса превышает ограничение размера
+        '415':
+          description: Ожидается файл с расширением .md
+        '422':
+          description: Файл пуст, содержит некорректный UTF-8 или заметка не прошла проверку
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /notes/{id}/export/pdf:
+    get:
+      tags: [exports]
+      operationId: ExportNotePDF
+      summary: Скачать сохранённую заметку в PDF
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: PDF заметки
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Некорректный ID
+        "401":
+          description: Требуется авторизация
+        "403":
+          description: Нет доступа
+        "404":
+          description: Заметка или вложение не найдены
+        "422":
+          description: Содержимое не поддерживается или превышает лимит
+        "429":
+          description: Экспорт занят, повторите запрос позже
+        "500":
+          description: Внутренняя ошибка
+        "502":
+          description: Ошибка PDF-рендерера
+        "504":
+          description: Превышено время ожидания
+
+  /notes/{id}/export/markdown:
+    get:
+      tags: [exports]
+      operationId: ExportMarkdown
+      summary: Скачать сохранённую заметку в Markdown
+      security:
+        - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/NoteID'
+      responses:
+        '200':
+          description: Markdown-файл заметки
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            text/markdown:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Некорректный UUID заметки
+        '401':
+          description: Требуется авторизация
+        '403':
+          description: Нет доступа к заметке
+        '404':
+          description: Заметка недоступна
+        '422':
+          description: Содержимое заметки не удалось преобразовать
+        '500':
+          description: Внутренняя ошибка сервера
+
+  /ai/providers:
+    get:
+      tags: [ai]
+      operationId: ListAIProviders
+      summary: Провайдеры ИИ, которых можно подключить
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Список провайдеров
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AIProvider'
+        '401':
+          description: Нет куки или она истекла
+
+  /ai/connections:
+    get:
+      tags: [ai]
+      operationId: ListAIConnections
+      summary: Мои подключённые провайдеры
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Подключения пользователя. Сам ключ не возвращается, только последние 4 символа
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AIConnection'
+        '401':
+          description: Нет куки или она истекла
+
+  /ai/connections/{provider}:
+    parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+          example: openai
+    put:
+      tags: [ai]
+      operationId: SaveAIConnection
+      summary: Подключить провайдера своим ключом или заменить ключ
+      description: Ключ сначала проверяется запросом к провайдеру, потом сохраняется в зашифрованном виде.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIConnectionRequest'
+      responses:
+        '200':
+          description: Провайдер подключён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIConnection'
+        '400':
+          description: Не прошла валидация или битый JSON
+        '401':
+          description: Нет куки или она истекла
+        '404':
+          description: Такого провайдера нет
+        '422':
+          description: Провайдер не принял ключ
+        '502':
+          description: Провайдер не ответил, попробуйте позже
+    delete:
+      tags: [ai]
+      operationId: DeleteAIConnection
+      summary: Отключить провайдера и удалить ключ
+      security:
+        - cookieAuth: []
+      responses:
+        '204':
+          description: Ключ удалён
+        '401':
+          description: Нет куки или она истекла
+        '404':
+          description: Такого провайдера нет или он не подключён
+
+  /ai/chats:
+    get:
+      tags: [ai]
+      operationId: ListAIChats
+      summary: Мои чаты с ИИ, сначала последние
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Чаты пользователя
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AIChat'
+        '401':
+          description: Нет куки или она истекла
+    post:
+      tags: [ai]
+      operationId: CreateAIChat
+      summary: Создать чат
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIChatCreateRequest'
+      responses:
+        '201':
+          description: Чат создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIChat'
+        '400':
+          description: Неизвестный провайдер, слишком длинное название или битый JSON
+        '401':
+          description: Нет куки или она истекла
+        '422':
+          description: Провайдер не подключён, сначала нужно добавить ключ
+
+  /ai/chats/{chat_id}:
+    parameters:
+      - name: chat_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    patch:
+      tags: [ai]
+      operationId: RenameAIChat
+      summary: Переименовать чат
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIChatRenameRequest'
+      responses:
+        '200':
+          description: Чат переименован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIChat'
+        '400':
+          description: Пустое или слишком длинное название
+        '401':
+          description: Нет куки или она истекла
+        '404':
+          description: Чата нет или он чужой
+    delete:
+      tags: [ai]
+      operationId: DeleteAIChat
+      summary: Удалить чат вместе с сообщениями
+      security:
+        - cookieAuth: []
+      responses:
+        '204':
+          description: Чат удалён
+        '401':
+          description: Нет куки или она истекла
+        '404':
+          description: Чата нет или он чужой
+
+  /ai/chats/{chat_id}/full-access:
+    parameters:
+      - name: chat_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      tags: [ai]
+      operationId: SetAIChatFullAccess
+      summary: Включить или выключить полный доступ в чате
+      description: С полным доступом ИИ меняет заметки без подтверждения. По умолчанию выключен.
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIChatFullAccessRequest'
+      responses:
+        '200':
+          description: Настройка сохранена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIChat'
+        '400':
+          description: Битый JSON
+        '401':
+          description: Нет куки или она истекла
+        '404':
+          description: Чата нет или он чужой
+
+  /ai/chats/{chat_id}/messages:
+    parameters:
+      - name: chat_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [ai]
+      operationId: ListAIMessages
+      summary: История сообщений чата по порядку
+      security:
+        - cookieAuth: []
+      responses:
+        '200':
+          description: Все сообщения чата, включая вызовы инструментов и их результаты
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AIMessage'
+        '401':
+          description: Нет куки или она истекла
+        '404':
+          description: Чата нет или он чужой
+    post:
+      tags: [ai]
+      operationId: SendAIMessage
+      summary: Отправить сообщение в чат и получить ответ ИИ потоком
+      description: |
+        Запрос нужно читать через fetch и response.body.getReader(), EventSource не умеет POST.
+        Нужен заголовок X-CSRF-Token, как для остальных POST
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AISendMessageRequest'
+      responses:
+        '200':
+          description: |
+            Поток SSE (text/event-stream). События:
+            - `message`: сохранённое сообщение, данные — AIMessage. Приходит для вопроса пользователя, ответа модели и результатов инструментов. У ответа модели с текстом есть `blocks`: показывайте его вместо склеенных `delta`
+            - `delta`: кусок текста, который модель печатает прямо сейчас, данные — AIDeltaEvent. Склеивайте куски, пока не придёт `message` с полным текстом
+            - `confirm`: ИИ хочет изменить заметки и ждёт решения, данные — AIConfirmEvent. Ответ — POST /ai/chats/{chat_id}/confirm
+            - `error`: ошибка после начала потока, данные — AIStreamError
+            - `done`: ответ закончен, данные — пустой объект
+            Если ошибка случилась до первого события, вместо потока приходит обычный ответ с кодом ошибки и телом AIStreamError
+
+            ```text
+            event: message
+            data: {"id":"...","role":"user","content":"Что в заметке?","created_at":"..."}
+
+            event: delta
+            data: {"text":"В заметке "}
+
+            event: message
+            data: {"id":"...","role":"assistant","content":"## Итог\n\n- купить молоко","blocks":[{"type":"heading","text":"Итог"},{"type":"bulleted","text":"купить молоко"}],"created_at":"..."}
+
+            event: done
+            data: {}
+            ```
+          content:
+            text/event-stream:
+              schema:
+                description: Поле data одного события
+                oneOf:
+                  - $ref: '#/components/schemas/AIMessage'
+                  - $ref: '#/components/schemas/AIDeltaEvent'
+                  - $ref: '#/components/schemas/AIConfirmEvent'
+                  - $ref: '#/components/schemas/AIStreamError'
+              example: {text: "В заметке "}
+        '400':
+          description: Неверный id или тело запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '401':
+          description: Нет куки или она истекла
+        '402':
+          description: У ключа закончились деньги
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '404':
+          description: Чата нет или он чужой
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '409':
+          description: Чат уже отвечает на другое сообщение
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '422':
+          description: Провайдер не подключён, ключ не подходит или провайдер отклонил запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '429':
+          description: Слишком много сообщений подряд или лимит у провайдера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '502':
+          description: Провайдер не отвечает
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '504':
+          description: Ответ занял больше 3 минут
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+
+  /ai/chats/{chat_id}/confirm:
+    parameters:
+      - name: chat_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [ai]
+      operationId: ConfirmAITools
+      summary: Разрешить или отклонить изменения, которые предложил ИИ
+      description: Ответ такой же поток SSE, как у отправки сообщения
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIConfirmRequest'
+      responses:
+        '200':
+          description: |
+            Поток SSE (text/event-stream). События:
+            - `message`: сохранённое сообщение, данные — AIMessage. Приходит для вопроса пользователя, ответа модели и результатов инструментов. У ответа модели с текстом есть `blocks`: показывайте его вместо склеенных `delta`
+            - `delta`: кусок текста, который модель печатает прямо сейчас, данные — AIDeltaEvent. Склеивайте куски, пока не придёт `message` с полным текстом
+            - `confirm`: ИИ хочет изменить заметки и ждёт решения, данные — AIConfirmEvent. Ответ — POST /ai/chats/{chat_id}/confirm
+            - `error`: ошибка после начала потока, данные — AIStreamError
+            - `done`: ответ закончен, данные — пустой объект
+            Если ошибка случилась до первого события, вместо потока приходит обычный ответ с кодом ошибки и телом AIStreamError
+
+            ```text
+            event: message
+            data: {"id":"...","role":"user","content":"Что в заметке?","created_at":"..."}
+
+            event: delta
+            data: {"text":"В заметке "}
+
+            event: message
+            data: {"id":"...","role":"assistant","content":"## Итог\n\n- купить молоко","blocks":[{"type":"heading","text":"Итог"},{"type":"bulleted","text":"купить молоко"}],"created_at":"..."}
+
+            event: done
+            data: {}
+            ```
+          content:
+            text/event-stream:
+              schema:
+                description: Поле data одного события
+                oneOf:
+                  - $ref: '#/components/schemas/AIMessage'
+                  - $ref: '#/components/schemas/AIDeltaEvent'
+                  - $ref: '#/components/schemas/AIConfirmEvent'
+                  - $ref: '#/components/schemas/AIStreamError'
+              example: {text: "В заметке "}
+        '400':
+          description: Неверный id или тело запроса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '401':
+          description: Нет куки или она истекла
+        '402':
+          description: У ключа закончились деньги
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '404':
+          description: Чата нет или он чужой
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '409':
+          description: Чат уже отвечает на другое сообщение или подтверждать нечего
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '422':
+          description: Провайдер не подключён, ключ не подходит или провайдер отклонил запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '429':
+          description: Слишком много сообщений подряд или лимит у провайдера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '502':
+          description: Провайдер не отвечает
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+        '504':
+          description: Ответ занял больше 3 минут
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIStreamError'
+
 components:
   securitySchemes:
     cookieAuth:
       type: apiKey
       in: cookie
       name: bnn_access
+    shareToken:
+      type: http
+      scheme: bearer
 
   parameters:
     NoteID:
       name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CodeRunBlockID:
+      name: blockID
       in: path
       required: true
       schema:
@@ -875,7 +2289,471 @@ components:
         type: string
         format: uuid
 
+  headers:
+    CodeRunRetryAfter:
+      description: Время ожидания в секундах, если известно.
+      schema:
+        type: integer
+        minimum: 1
+
+  responses:
+    CalendarEvent:
+      description: Сохранённое событие
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/CalendarEvent'}
+    CalendarError:
+      description: Ошибка календаря
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code]
+            properties:
+              code: {type: string}
+    CodeRunLimited:
+      description: Превышен лимит пользователя (user_rate_limited) или провайдера (provider_rate_limited)
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/CodeRunRetryAfter'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CodeRunError'
+          example: {code: user_rate_limited, retry_after_seconds: 5}
+    CodeRunUnavailable:
+      description: Ошибка обращения к провайдеру
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CodeRunError'
+          example: {code: provider_unavailable}
+    CodeRunDisabledOrBusy:
+      description: Запуск отключён (execution_disabled) или провайдер занят (provider_busy)
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/CodeRunRetryAfter'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CodeRunError'
+          example: {code: provider_busy, retry_after_seconds: 10}
+    CodeRunTimeout:
+      description: Истекло время запроса к сервису заметок (notes_timeout) или провайдеру (provider_timeout)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CodeRunError'
+          example: {code: provider_timeout}
+
   schemas:
+    CalendarEvent:
+      type: object
+      required: &calendar_event_fields [note_id, note_title, note_icon, scheduled_at, time_zone, remind_before_minutes, scheduled_reminders]
+      properties: &calendar_event_properties
+        note_id: {type: string, format: uuid}
+        note_title: {type: string}
+        note_icon: {type: string}
+        scheduled_at: {type: string, format: date-time}
+        time_zone:
+          type: string
+          description: Часовой пояс IANA, в котором определяется календарная дата события.
+          example: Europe/Moscow
+        remind_before_minutes:
+          type: array
+          uniqueItems: true
+          description: Интервалы в порядке срабатывания. Пустой массив означает отсутствие напоминаний.
+          items: {type: integer, format: int32}
+          example: [180, 36, 0, -390]
+        scheduled_reminders:
+          type: array
+          description: Напоминания в порядке срабатывания.
+          items:
+            type: object
+            required: [offset_minutes, remind_at, reminded_at]
+            properties:
+              offset_minutes: {type: integer, format: int32}
+              remind_at: {type: string, format: date-time}
+              reminded_at:
+                type: string
+                format: date-time
+                nullable: true
+                description: Время создания уведомления в ленте. До срабатывания равно null.
+    NoteCalendarSchedule:
+      type: object
+      required: [event, reminders]
+      properties:
+        event:
+          type: object
+          nullable: true
+          required: *calendar_event_fields
+          properties: *calendar_event_properties
+        reminders:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [id, created_at, read_at]
+            properties:
+              id: {type: string, format: uuid}
+              created_at: {type: string, format: date-time}
+              read_at: {type: string, format: date-time, nullable: true}
+    PutNoteScheduleRequest:
+      type: object
+      additionalProperties: false
+      required: [scheduled_at, remind_before_minutes]
+      properties:
+        scheduled_at: {type: string, format: date-time}
+        time_zone:
+          type: string
+          description: Часовой пояс IANA. По умолчанию используется сохранённый пояс или UTC для нового события.
+          example: Europe/Moscow
+        remind_before_minutes:
+          type: array
+          uniqueItems: true
+          description: >-
+            Заменяет весь список. Положительное число означает минуты до события, ноль — в момент события,
+            отрицательное — после. Пустой массив отключает напоминания. Новые или перенесённые напоминания
+            должны быть в будущем, на календарную дату события в time_zone. Для них scheduled_at задаётся
+            с точностью до минуты. Нарушение границы даты даёт reminder_outside_event_date,
+            прошедшее время — reminder_in_past, неизвестный пояс — invalid_time_zone.
+          items: {type: integer, format: int32, minimum: -2880, maximum: 2880}
+          example: [180, 36, 0, -390]
+    MoveNoteScheduleRequest:
+      type: object
+      additionalProperties: false
+      required: [scheduled_at]
+      properties:
+        scheduled_at:
+          type: string
+          format: date-time
+          description: Новое время события. Интервалы сохраняются. Если напоминание оказывается в прошлом или на другой дате, перенос отклоняется целиком.
+        time_zone:
+          type: string
+          description: Новый часовой пояс IANA. Если поле опущено, сохраняется прежний пояс.
+          example: Europe/Moscow
+    CalendarPushSubscription:
+      type: object
+      additionalProperties: false
+      required: [endpoint, keys]
+      properties:
+        endpoint: {type: string, format: uri, maxLength: 2048}
+        expirationTime: {type: integer, format: int64, nullable: true}
+        keys:
+          type: object
+          additionalProperties: false
+          required: [p256dh, auth]
+          properties:
+            p256dh: {type: string}
+            auth: {type: string}
+
+
+    StartCodeRunRequest:
+      type: object
+      required: [expected_block_version]
+      properties:
+        expected_block_version:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Поле version сохранённого блока.
+          example: 7
+        stdin:
+          type: string
+          description: Стандартный ввод в UTF-8 до 65 536 байт без нулевого символа.
+          example: "6 7\n"
+
+    CodeRunAccepted:
+      type: object
+      required: [run_id, state, block_version]
+      properties:
+        run_id:
+          type: string
+          description: Идентификатор для запроса результата. Передавайте без изменений.
+        state:
+          type: string
+          enum: [queued]
+        block_version:
+          type: integer
+          format: int64
+          minimum: 1
+          example: 7
+
+    CodeRunResult:
+      type: object
+      required: [state, block_version]
+      properties:
+        state:
+          type: string
+          enum: [queued, running, succeeded, timed_out, compile_error, runtime_error, failed]
+        block_version:
+          type: integer
+          format: int64
+          minimum: 1
+        stdout:
+          type: string
+          description: Стандартный вывод программы.
+        stderr:
+          type: string
+          description: Поток ошибок программы.
+        compile_output:
+          type: string
+          description: Диагностика компилятора.
+        time_seconds:
+          type: string
+          description: Время выполнения в секундах по данным провайдера.
+
+    CodeRunError:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          enum:
+            - invalid_id
+            - invalid_run_request
+            - invalid_code_block
+            - unsupported_language
+            - user_rate_limited
+            - provider_rate_limited
+            - provider_unavailable
+            - execution_disabled
+            - provider_busy
+            - notes_timeout
+            - provider_timeout
+        retry_after_seconds:
+          type: integer
+          minimum: 1
+          description: Пауза перед повторным запросом при 429 или 503, если известна.
+
+    AIProvider:
+      type: object
+      required: [id, name, keys_url]
+      properties:
+        id:
+          type: string
+          example: openai
+        name:
+          type: string
+          example: OpenAI
+        keys_url:
+          type: string
+          description: Страница провайдера, где создают API-ключ
+          example: https://platform.openai.com/api-keys
+
+    AIConnection:
+      type: object
+      required: [provider, model, key_hint, created_at, updated_at]
+      properties:
+        provider:
+          type: string
+          example: openai
+        model:
+          type: string
+          example: gpt-6-luna
+        key_hint:
+          type: string
+          description: Последние 4 символа ключа
+          example: x7Qa
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    AIConnectionRequest:
+      type: object
+      required: [api_key]
+      properties:
+        api_key:
+          type: string
+          minLength: 8
+          maxLength: 512
+          example: sk-proj-...
+        model:
+          type: string
+          maxLength: 200
+          description: Если не передать, берётся модель провайдера по умолчанию
+          example: gpt-6-luna
+
+    AIChat:
+      type: object
+      required: [id, title, provider, full_access, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          description: Может быть пустым, тогда фронт показывает «Новый чат»
+          example: План на неделю
+        provider:
+          type: string
+          example: openai
+        full_access:
+          type: boolean
+          description: Если true, ИИ меняет заметки без подтверждения
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+          description: Время последней активности, по нему сортируется список
+
+    AIChatCreateRequest:
+      type: object
+      required: [provider]
+      properties:
+        provider:
+          type: string
+          example: openai
+        title:
+          type: string
+          maxLength: 100
+          example: План на неделю
+
+    AIChatRenameRequest:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Покупки
+
+    AIChatFullAccessRequest:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+
+    AIToolCall:
+      type: object
+      required: [id, name, arguments]
+      properties:
+        id:
+          type: string
+          example: call_abc123
+        name:
+          type: string
+          example: get_note
+        arguments:
+          type: string
+          description: JSON-строка с аргументами инструмента
+          example: '{"note_id":"0b8f..."}'
+
+    AIMessage:
+      type: object
+      required: [id, role, content, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum: [user, assistant, tool]
+        content:
+          type: string
+          description: Текст сообщения в Markdown. У assistant с вызовами инструментов может быть пустым
+        blocks:
+          type: array
+          description: Только у assistant с непустым content. Тот же текст, разобранный на блоки так же, как при импорте Markdown. Если разобрать не удалось, поля нет — показывайте content
+          items:
+            $ref: '#/components/schemas/AIMessageBlock'
+        tool_calls:
+          type: array
+          description: Только у assistant, если модель вызвала инструменты
+          items:
+            $ref: '#/components/schemas/AIToolCall'
+        tool_call_id:
+          type: string
+          description: Только у tool, id вызова, на который это ответ
+        created_at:
+          type: string
+          format: date-time
+    
+    AIMessageBlock:
+      type: object
+      x-go-type: importmd.Block
+      x-go-type-import:
+        path: bnn/internal/pkg/importmd
+      required: [type, text]
+      properties:
+        type:
+          type: string
+          enum: [heading, subtitle, text, quote, bulleted, numbered, checklist, code, table]
+        text:
+          type: string
+          description: Текст блока. Жирный, курсив и зачёркнутый — внутренними символами BNN, как в заметках. У table пустой
+        checked:
+          type: boolean
+          description: Только у checklist
+        language:
+          type: string
+          description: Только у code, может отсутствовать
+        rows:
+          type: array
+          description: Только у table, первая строка — заголовки
+          items:
+            type: array
+            items:
+              type: string
+
+    AISendMessageRequest:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 8000
+          example: Допиши в план пункт «купить молоко»
+        note_id:
+          type: string
+          format: uuid
+          description: Заметка, которая сейчас открыта у пользователя. Не передавать, если заметка не открыта
+
+    AIConfirmRequest:
+      type: object
+      required: [approve]
+      properties:
+        approve:
+          type: boolean
+          description: true — выполнить действия, false — отклонить
+
+    AIDeltaEvent:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          example: 'В заметке '
+
+    AIConfirmEvent:
+      type: object
+      required: [calls]
+      properties:
+        calls:
+          type: array
+          description: Действия, которые ИИ хочет выполнить
+          items:
+            $ref: '#/components/schemas/AIToolCall'
+
+    AIStreamError:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          enum: [validation, chat_not_found, chat_busy, nothing_to_confirm, too_many_messages, not_connected, key_invalid, request_rejected, no_credits, provider_rate_limited, provider_down, timeout, internal]
+        message:
+          type: string
+          description: Текст для пользователя
+          example: Ключ не подходит. Подключите провайдера заново
 
     Collaborator:
       type: object
@@ -903,6 +2781,173 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Collaborator'
+
+    NoteInviteLink:
+      type: object
+      required: [url, role, expires_at]
+      properties:
+        url:
+          type: string
+        role:
+          type: string
+          enum: [viewer]
+        expires_at:
+          type: string
+          format: date-time
+    InviteLinkResponse:
+      type: object
+      required: [invite]
+      properties:
+        invite:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/NoteInviteLink'
+    ShareLinkResponse:
+      type: object
+      required: [share]
+      properties:
+        share:
+          type: object
+          nullable: true
+          required: [expires_at]
+          properties:
+            url:
+              type: string
+              description: Есть только в ответе POST.
+            expires_at:
+              type: string
+              format: date-time
+    NoteInviteAcceptance:
+      type: object
+      required: [note_id, role]
+      properties:
+        note_id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum: [owner, editor, viewer]
+
+    NotificationActor:
+      type: object
+      required: [login]
+      properties:
+        login:
+          type: string
+    Notification:
+      type: object
+      required: [id, type, actor, note_id, note_title, note_available, created_at, read_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum: [note_edited, note_deleted, note_reminder]
+        actor:
+          $ref: '#/components/schemas/NotificationActor'
+        note_id:
+          type: string
+          format: uuid
+        note_title:
+          type: string
+        note_available:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        read_at:
+          type: string
+          format: date-time
+          nullable: true
+    NotificationPage:
+      type: object
+      required: [items, unread_count, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        unread_count:
+          type: integer
+          format: int64
+        next_cursor:
+          type: string
+          nullable: true
+
+    ApplyOperationsRequest:
+      type: object
+      required: [base_version, request_id, operations]
+      properties:
+        base_version:
+          type: integer
+          format: int64
+          minimum: 1
+        request_id:
+          type: string
+          format: uuid
+        expected_order_version:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Обязательна для insert/delete/move
+        operations:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/NoteOperation'
+    NoteOperation:
+      type: object
+      required: [type, block_id]
+      properties:
+        type:
+          type: string
+          enum: [insert_block, update_block, delete_block, move_block]
+        block_id:
+          type: string
+          format: uuid
+        expected_block_version:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Версия из исходного снимка для существующего блока
+        content:
+          $ref: '#/components/schemas/BlockContent'
+        after_block_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Для insert/move; null или отсутствие означает начало
+    NoteOperationResult:
+      type: object
+      required: [version, order_version, applied_block_ids]
+      properties:
+        version:
+          type: integer
+          format: int64
+        order_version:
+          type: integer
+          format: int64
+        applied_block_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+    NoteOperationConflict:
+      type: object
+      required: [code, current_version, conflicting_block_ids]
+      properties:
+        code:
+          type: string
+        current_version:
+          type: integer
+          format: int64
+        conflicting_block_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
 
     AddCollaboratorRequest:
       type: object
@@ -988,8 +3033,13 @@ components:
 
     Note:
       type: object
-      required: [id, created_by, title, created_at, updated_at]
+      required: [id, created_by, title, created_at, updated_at, cover, note_icon]
       properties:
+        order_version:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Версия порядка блоков; присутствует в полном снимке
         attachments:
           type: array
           description: Вложения заметки; присутствуют в полном ответе GET.
@@ -1017,10 +3067,21 @@ components:
           example: Моя заметка
         header:
           type: string
-          description: Нет в ответе, если пустой
+          description: Путь к картинке шапки, например /headers/<uuid>.webp. Нет в ответе, если пустой
+          example: /headers/8e1d4c2a-6b3f-4f0e-9a1d-2c7e5b8f1a30.webp
+        cover:
+          nullable: true
+          description: Шапка заметки. null, если шапки нет
+          allOf:
+            - $ref: '#/components/schemas/NoteCover'
         icon:
           type: string
-          description: Нет в ответе, если пустой
+          description: Эмодзи. Нет в ответе, если пустой
+        note_icon:
+          nullable: true
+          description: Стандартная иконка или картинка. null, если их нет
+          allOf:
+            - $ref: '#/components/schemas/NoteIcon'
         blocks:
           type: array
           description: Только в ответах на одну заметку, в списке нет
@@ -1040,8 +3101,12 @@ components:
 
     Block:
       type: object
-      required: [id, content, created_at, updated_at]
+      required: [id, version, content, created_at, updated_at]
       properties:
+        version:
+          type: integer
+          format: int64
+          minimum: 1
         id:
           type: string
           format: uuid
@@ -1062,6 +3127,67 @@ components:
         type: text
         text: Привет
 
+    NoteCover:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [preset, image]
+        preset_id:
+          type: string
+          description: Только для preset
+          example: lagoon
+        color:
+          type: string
+          description: 'Только для preset, формат #RRGGBBAA'
+          example: '#73B0FFFF'
+        url:
+          type: string
+          description: Только для image
+          example: /headers/8e1d4c2a-6b3f-4f0e-9a1d-2c7e5b8f1a30.webp
+    NoteIcon:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [preset, image]
+        id:
+          type: string
+          description: Только для preset
+          example: bookmark
+        background:
+          type: string
+          description: 'Только для preset, формат #RRGGBBAA'
+          example: '#A98BF0FF'
+        url:
+          type: string
+          description: Только для image
+          example: /note-icons/8e1d4c2a-6b3f-4f0e-9a1d-2c7e5b8f1a30.webp
+    IconPresetRequest:
+      type: object
+      required: [id, background]
+      properties:
+        id:
+          type: string
+          pattern: '^[a-z0-9-]{1,32}$'
+          example: bookmark
+        background:
+          type: string
+          example: '#A98BF0FF'
+          description: '#73B0FFFF, #5CC9A7FF, #8BCF6AFF, #F5C451FF, #FF9F5AFF, #F47C7CFF, #F28FC5FF, #A98BF0FF, #9AA8BAFF'
+    HeaderPresetRequest:
+      type: object
+      required: [preset_id, color]
+      properties:
+        preset_id:
+          type: string
+          enum: [lagoon, dunes, arches, pebbles, ribbon, terraces, tide, halo, folds, islands, vault, petals]
+        color:
+          type: string
+          example: '#73B0FFFF'
+          description: '#73B0FFFF, #5CC9A7FF, #8BCF6AFF, #F5C451FF, #FF9F5AFF, #F47C7CFF, #F28FC5FF, #A98BF0FF, #9AA8BAFF'
     CreateNoteRequest:
       type: object
       properties:
@@ -1074,8 +3200,6 @@ components:
           type: string
           format: uuid
           description: Если заметка вложенная
-        header:
-          type: string
         icon:
           type: string
 
@@ -1092,8 +3216,6 @@ components:
           type: string
           maxLength: 255
           example: Новая заметка
-        header:
-          type: string
         icon:
           type: string
         blocks:
@@ -1185,7 +3307,7 @@ components:
 
     APIToken:
       type: object
-      required: [id, name, created_at, last_used_at]
+      required: [id, name, created_at, expires_at, last_used_at]
       properties:
         id:
           type: string
@@ -1200,7 +3322,11 @@ components:
           type: string
           format: date-time
           nullable: true
-          description: Когда ИИ последний раз заходил с этим токеном. null, если ещё не заходил
+          description: Когда ИИ последний раз заходил с этим токеном, с точностью до 10 минут. null, если ещё не заходил
+        expires_at:
+          type: string
+          format: date-time
+          description: После этого времени токен не работает
 
     CreateAPITokenRequest:
       type: object
@@ -1211,10 +3337,16 @@ components:
           minLength: 1
           maxLength: 64
           example: Claude Code на ноутбуке
+        expires_in_days:
+          type: integer
+          minimum: 1
+          maximum: 365
+          default: 90
+          description: Сколько дней токен будет работать. Если не передать — 90
 
     CreatedAPIToken:
       type: object
-      required: [id, name, token, created_at]
+      required: [id, name, token, created_at, expires_at]
       properties:
         id:
           type: string
@@ -1227,6 +3359,9 @@ components:
           description: Показывается один раз
           example: bnn_ABCDEFGHIJKLMNOPQRSTUVWXYZ
         created_at:
+          type: string
+          format: date-time
+        expires_at:
           type: string
           format: date-time
 

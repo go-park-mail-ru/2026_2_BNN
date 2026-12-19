@@ -10,12 +10,20 @@ import (
 	"syscall"
 	"time"
 
+	"bnn/internal/pkg/calendar"
+	calendarGen "bnn/internal/pkg/calendar/gen"
+
+	assistantClient "bnn/internal/pkg/assistant/client"
+	assistantDelivery "bnn/internal/pkg/assistant/delivery/http"
+	assistantapi "bnn/internal/pkg/assistant/delivery/http/api"
 	attachmentsClient "bnn/internal/pkg/attachments/client"
 	attachmentsDelivery "bnn/internal/pkg/attachments/delivery/http"
 	attachmentsapi "bnn/internal/pkg/attachments/delivery/http/api"
 	authClient "bnn/internal/pkg/auth/client"
 	authDelivery "bnn/internal/pkg/auth/delivery/http"
 	authapi "bnn/internal/pkg/auth/delivery/http/api"
+	"bnn/internal/pkg/coderun"
+	"bnn/internal/pkg/exportpdf"
 	"bnn/internal/pkg/logger"
 	bnnmcp "bnn/internal/pkg/mcp"
 	"bnn/internal/pkg/metrics"
@@ -23,6 +31,8 @@ import (
 	notesClient "bnn/internal/pkg/notes/client"
 	notesDelivery "bnn/internal/pkg/notes/delivery/http"
 	notesapi "bnn/internal/pkg/notes/delivery/http/api"
+	"bnn/internal/pkg/noteshare"
+	sharegen "bnn/internal/pkg/noteshare/gen"
 	"bnn/internal/pkg/swagger"
 	tagsClient "bnn/internal/pkg/tags/client"
 	tagsDelivery "bnn/internal/pkg/tags/delivery/http"
@@ -40,12 +50,16 @@ import (
 
 const (
 	shutdownTimeout    = 5 * time.Second
+	readHeaderTimeout  = 10 * time.Second
+	idleTimeout        = 2 * time.Minute
 	MaxRequestSize20MB = 20 << 20
+	mcpPath            = "/mcp"
 
-	defaultFrontendURL = "http://localhost:3000"
-	defaultAuthAddr    = "localhost:9001"
-	defaultNotesAddr   = "localhost:9002"
-	metricsAddr        = ":9101"
+	defaultFrontendURL   = "http://localhost:3000"
+	defaultAuthAddr      = "localhost:9001"
+	defaultNotesAddr     = "localhost:9002"
+	defaultAssistantAddr = "localhost:9004"
+	metricsAddr          = ":9101"
 )
 
 func main() {
@@ -57,31 +71,73 @@ func main() {
 	baseLogger := logger.New()
 	slog.SetDefault(baseLogger)
 
-	authConn, err := grpcutil.NewClient(lo.CoalesceOrEmpty(os.Getenv("AUTH_GRPC_ADDR"), defaultAuthAddr))
+	authConn, err := grpcutil.NewMTLSClient(
+		lo.CoalesceOrEmpty(os.Getenv("AUTH_GRPC_ADDR"), defaultAuthAddr),
+		"auth",
+	)
 	if err != nil {
 		slog.ErrorContext(ctx, "Failed to create auth client", "error", err)
 		os.Exit(1)
 	}
 	defer authConn.Close()
 
-	notesConn, err := grpcutil.NewClient(lo.CoalesceOrEmpty(os.Getenv("NOTES_GRPC_ADDR"), defaultNotesAddr))
+	notesConn, err := grpcutil.NewMTLSClient(
+		lo.CoalesceOrEmpty(os.Getenv("NOTES_GRPC_ADDR"), defaultNotesAddr),
+		"notes",
+	)
 	if err != nil {
 		slog.ErrorContext(ctx, "Failed to create notes client", "error", err)
 		os.Exit(1)
 	}
 	defer notesConn.Close()
 
+	assistantConn, err := grpcutil.NewMTLSClient(
+		lo.CoalesceOrEmpty(os.Getenv("ASSISTANT_GRPC_ADDR"), defaultAssistantAddr),
+		"assistant",
+	)
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to create assistant client", "error", err)
+		os.Exit(1)
+	}
+	defer assistantConn.Close()
+
 	authService := authClient.NewClient(authConn)
 	notesService := notesClient.NewClient(notesConn)
 	tagsService := tagsClient.NewClient(notesConn)
 	attachmentsService := attachmentsClient.NewClient(notesConn)
+	assistantService := assistantClient.NewClient(assistantConn)
+
+	pdfHandler, err := exportpdf.NewHandler(
+		notesService,
+		attachmentsService,
+		lo.CoalesceOrEmpty(
+			os.Getenv("GOTENBERG_URL"),
+			"http://localhost:3000",
+		),
+	)
+	if err != nil {
+		slog.ErrorContext(
+			ctx,
+			"Failed to configure PDF export",
+			"error", err,
+		)
+		os.Exit(1)
+	}
 
 	frontendURL := lo.CoalesceOrEmpty(os.Getenv("FRONTEND_URL"), defaultFrontendURL)
+
+	shareOrigin := lo.CoalesceOrEmpty(os.Getenv("NOTE_SHARE_ORIGIN"), frontendURL)
+	shareHTTP, err := noteshare.NewHTTP(sharegen.NewNoteSharesClient(notesConn), shareOrigin)
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to configure note sharing", "error", err)
+		os.Exit(1)
+	}
 
 	authHandler := authDelivery.NewHandler(authService, frontendURL)
 	notesHandler := notesDelivery.NewHandler(notesService)
 	tagsHandler := tagsDelivery.NewHandler(tagsService)
 	attachmentsHandler := attachmentsDelivery.NewHandler(attachmentsService)
+	assistantHandler := assistantDelivery.NewHandler(assistantService)
 
 	corsMiddleware, err := middleware.NewCORS(os.Getenv("FRONTEND_ORIGIN"))
 	if err != nil {
@@ -99,6 +155,7 @@ func main() {
 	wsHandler := ws.NewHandler(wsHub, os.Getenv("FRONTEND_ORIGIN"), notesService, authService)
 
 	httpMetrics := metrics.NewHTTP(prometheus.DefaultRegisterer)
+	mcpMetrics := metrics.NewMCP(prometheus.DefaultRegisterer)
 
 	router := mux.NewRouter()
 	router.Use(cookies.Middleware)
@@ -107,11 +164,45 @@ func main() {
 	router.Use(middleware.Metrics(httpMetrics))
 	router.Use(middleware.Recovery)
 
+	shareHTTP.RegisterPublic(router)
+
 	apiRouter := router.PathPrefix("/api").Subrouter()
 	apiRouter.Use(authHandler.Middleware)
 	apiRouter.Use(middleware.MaxBytesMiddleware(MaxRequestSize20MB))
 
+	calendar.RegisterHTTP(
+		apiRouter,
+		calendarGen.NewCalendarClient(notesConn),
+	)
+
+	shareHTTP.RegisterOwner(apiRouter)
+	apiRouter.HandleFunc(
+		"/notes/import/markdown",
+		notesHandler.ImportMarkdown,
+	).Methods(http.MethodPost)
+
+	codeRuns := coderun.NewHandler(
+		notesService,
+		os.Getenv("ONLINECOMPILER_API_KEY"),
+		os.Getenv("CODE_RUN_SIGNING_KEY"),
+	)
+	apiRouter.HandleFunc("/notes/{id}/blocks/{blockID}/runs", codeRuns.Start).Methods(http.MethodPost)
+	apiRouter.HandleFunc("/notes/{id}/blocks/{blockID}/runs/{runID}", codeRuns.Result).Methods(http.MethodGet)
+
+	apiRouter.Handle(
+		"/notes/{id}/export/pdf",
+		pdfHandler,
+	).Methods(http.MethodGet)
+
+	apiRouter.HandleFunc(
+		"/notes/{id}/export/markdown",
+		notesHandler.ExportMarkdown,
+	).Methods(http.MethodGet)
+
 	apiRouter.HandleFunc("/ws/notes/{noteID}", wsHandler.ServeNoteWS).Methods(http.MethodGet)
+
+	apiRouter.HandleFunc("/ai/chats/{chat_id}/messages", assistantHandler.SendAIMessage).Methods(http.MethodPost)
+	apiRouter.HandleFunc("/ai/chats/{chat_id}/confirm", assistantHandler.ConfirmAITools).Methods(http.MethodPost)
 
 	authapi.HandlerFromMux(authapi.NewStrictHandlerWithOptions(authHandler, nil, authapi.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc:  httpjson.RequestError,
@@ -133,13 +224,25 @@ func main() {
 		ResponseErrorHandlerFunc: httpjson.ResponseError,
 	}), apiRouter)
 
-	router.PathPrefix("/mcp").Handler(bnnmcp.NewHandler(authService, notesService))
+	assistantapi.HandlerFromMux(assistantapi.NewStrictHandlerWithOptions(assistantHandler, nil, assistantapi.StrictHTTPServerOptions{
+		RequestErrorHandlerFunc:  httpjson.RequestError,
+		ResponseErrorHandlerFunc: httpjson.ResponseError,
+	}), apiRouter)
+
+	mcpHandler, err := bnnmcp.NewHandler(authService, notesService, tagsService, mcpMetrics)
+	if err != nil {
+		slog.ErrorContext(ctx, "Failed to create MCP handler", "error", err)
+		os.Exit(1)
+	}
+	router.PathPrefix(mcpPath).Handler(middleware.MCPCORS(mcpHandler))
 
 	swagger.Register(router)
 
 	server := http.Server{
-		Addr:    ":5458",
-		Handler: corsMiddleware(router),
+		Addr:              ":5458",
+		Handler:           middleware.SkipPrefix(mcpPath, corsMiddleware)(router),
+		ReadHeaderTimeout: readHeaderTimeout,
+		IdleTimeout:       idleTimeout,
 	}
 
 	metricsServer := metrics.NewServer(metricsAddr)

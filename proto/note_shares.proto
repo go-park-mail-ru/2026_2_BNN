@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+package noteshare;
+
+option go_package = "bnn/internal/pkg/noteshare/gen;gen";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "proto/attachments.proto";
+
+service NoteShares {
+  rpc GetShare(ShareOwnerRequest) returns (ShareLink);
+  rpc RotateShare(ShareOwnerRequest) returns (ShareLink);
+  rpc RevokeShare(ShareOwnerRequest) returns (google.protobuf.Empty);
+  rpc GetSharedNote(SharedNoteRequest) returns (SharedNote);
+  rpc GetSharedAttachment(SharedAttachmentRequest) returns (attachments.File);
+}
+
+message ShareOwnerRequest {
+  string user_id = 1;
+  string note_id = 2;
+}
+
+message ShareLink {
+  google.protobuf.Timestamp expires_at = 1;
+  string token = 2;
+}
+
+message SharedNoteRequest {
+  string token = 1;
+}
+
+message SharedAttachmentRequest {
+  string token = 1;
+  string attachment_id = 2;
+}
+
+message SharedNote {
+  bytes json = 1;
+}

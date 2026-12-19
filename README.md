@@ -2,24 +2,36 @@
 
 Backend аналога Notion. Команда BNN.
 
-Развёрнут: **https://brandnewnotes.ru**
+Развёрнут: **https://brandnewnotes.ru**, документация API: **https://brandnewnotes.ru/swagger/**
+
+## Сервисы
+
+| Сервис | Где | Порт | Метрики | Что делает |
+|---|---|---|---|---|
+| main | `cmd/main` | HTTP :5458 | :9101 | HTTP API `/api/...`, WebSocket, MCP `/mcp`, экспорт PDF и Markdown |
+| auth | `cmd/auth` | gRPC :9001 | :9102 | Пользователи, сессии, 2FA, вход через GitHub, API-токены |
+| notes | `cmd/notes` | gRPC :9002 | :9103 | Заметки, блоки, теги, вложения, доступ, приглашения, публичные ссылки |
+| assistant | `cmd/assistant` | gRPC :9004 | :9104 | Чат с ассистентом по заметкам |
+
+Сервисы общаются по gRPC через mTLS. Снаружи всё закрыто nginx: фронтенд и API на одном домене, API по пути `/api/`.
 
 ## Структура
 
 ```text
-build/             Dockerfile
-cmd/main/          точка входа, роутинг
-internal/models/   структуры данных
-internal/pkg/      auth, notes, ctxutil, httpjson, middleware
-migrations/        миграции БД
-postman/           коллекция запросов
-nginx.conf         конфиг nginx
-Makefile           тесты, покрытие, генерация моков
+cmd/                  точки входа сервисов
+internal/models/      доменные структуры и ошибки
+internal/pkg/<домен>/ interfaces.go, usecase/, repo/, delivery/http, delivery/grpc, client/
+internal/pkg/utils/   общие хелперы
+docs/openapi.yaml     описание HTTP API, по нему генерируется сервер
+proto/                gRPC-контракты
+migrations/           миграции golang-migrate
+monitoring/           Prometheus и дашборд Grafana
+nginx.conf            прокси, HTTPS, HTTP/2, лимиты запросов
 ```
 
 ## Запуск
 
-Нужен Go 1.26.5 или новее.
+Нужны Go 1.26.5 или новее и Docker.
 
 ```bash
 git clone https://github.com/go-park-mail-ru/2026_2_BNN.git
@@ -27,127 +39,28 @@ cd 2026_2_BNN
 cp .env.example .env
 ```
 
-В `.env` заменить все `replace-me` на свои значения. Пароли можно сгенерировать: `openssl rand -hex 16`, для `JWT_SECRET` — `openssl rand -hex 32`.
+В `.env` заполнить секреты. Пароли можно сгенерировать: `openssl rand -hex 16`, для `JWT_SECRET` — `openssl rand -hex 32`.
 
-Без них не запустится.
-
-```bash
-docker compose up -d --build postgres migrate s3 backend
-```
-
-Или база и S3 в Docker, а бэкенд локально:
+Для mTLS в `certs/` должны лежать `ca.crt` и папки `auth`, `notes`, `assistant`, `backend` с `tls.crt` и `tls.key` каждого сервиса.
 
 ```bash
-docker compose up -d postgres migrate s3
-go run ./cmd/main
+docker compose up -d --build
 ```
-
-Адрес: `http://localhost:5458`
-
-## API
-
-| Метод | Путь | Описание |
-|---|---|---|
-| POST | `/api/auth/signup` | Регистрация |
-| POST | `/api/auth/signin` | Вход |
-| POST | `/api/auth/refresh` | Обновить access и refresh токены |
-| POST | `/api/auth/logout` | Выход |
-| GET | `/api/auth/me` | Профиль текущего пользователя |
-| GET | `/api/notes/getall` | Список своих заметок, параметры `limit` и `offset` |
-| GET | `/api/notes/{id}` | Заметка с блоками по UUID |
-
-Примеры запросов и ответов — в коллекции `postman/BNN.postman_collection.json`.
-
-Ограничения: логин 3–20 символов и уникален, пароль 8–128 символов, тело запроса до 4096 байт. `limit` 1–100 (по умолчанию 10), `offset` от 0.
-
 
 ## Проверка
 
 ```bash
-go build ./... && go vet ./... && go test -race -cover ./...
-```
-
-Тесты и покрытие через Makefile:
-
-```bash
+make generate
 make test
 make cover
+golangci-lint run ./...
 ```
 
+`make generate` запускает `go generate ./...`: моки (mockgen), сервер и модели по OpenAPI (oapi-codegen), easyjson и gRPC-код.
+`make cover` считает покрытие без сгенерированного кода.
 
-## Схема БД
+Интеграционные тесты на Postgres запускаются, если задана переменная `BNN_TEST_DATABASE_URL`.
 
-```mermaid
-erDiagram
-    users {
-        uuid id PK
-        text login UK
-        bytea password_hash
-        text avatar
-        timestamptz created_at
-        timestamptz updated_at
-    }
+## Деплой
 
-    refresh_tokens {
-        bytea token_hash PK
-        uuid user_id FK
-        timestamptz expires_at
-        timestamptz created_at
-    }
-
-    notes {
-        uuid id PK
-        uuid parent_note_id FK
-        uuid created_by FK
-        varchar(255) title
-        text header
-        text icon
-        uuid[] block_ids
-        timestamptz created_at
-        timestamptz updated_at
-    }
-
-    blocks {
-        uuid id PK
-        uuid note_id FK
-        jsonb content
-        timestamptz created_at
-        timestamptz updated_at
-    }
-
-    attachments {
-        uuid id PK
-        uuid block_id FK
-        text path UK
-    }
-
-    favorite {
-        uuid user_id PK, FK
-        uuid note_id PK, FK
-    }
-
-    tags {
-        uuid id PK
-        uuid created_by FK "UNIQUE вместе с name"
-        text name "1-30 символов"
-        text color "#RRGGBBAA"
-        timestamptz created_at
-        timestamptz updated_at
-    }
-
-    note_tags {
-        uuid note_id PK, FK
-        uuid tag_id PK, FK
-    }
-
-    users ||--o{ refresh_tokens : "has"
-    users ||--o{ notes : "creates"
-    notes |o--o{ notes : "parent of"
-    notes ||--o{ blocks : "contains"
-    blocks ||--o{ attachments : "has"
-    users ||--o{ favorite : "marks"
-    notes ||--o{ favorite : "marked in"
-    users ||--o{ tags : "creates"
-    notes ||--o{ note_tags : "has"
-    tags ||--o{ note_tags : "attached to"
-```
+Push в `main` или `websocket` запускает GitHub Actions: сначала линтер и тесты, после успешного прогона сервер сам забирает код и выполняет `docker compose up -d --build`. Миграции применяет контейнер `migrate`.

@@ -80,7 +80,9 @@ func APITokenToProto(t models.APIToken) *gen.APIToken {
 		Id:         t.ID.String(),
 		Name:       t.Name,
 		CreatedAt:  grpcconv.TimeToProto(t.CreatedAt),
+		ExpiresAt:  grpcconv.TimeToProto(t.ExpiresAt),
 		LastUsedAt: grpcconv.OptionalTimeToProto(t.LastUsedAt),
+		UserId:     t.UserID.String(),
 	}
 }
 
@@ -90,10 +92,17 @@ func APITokenFromProto(t *gen.APIToken) (models.APIToken, error) {
 		return models.APIToken{}, err
 	}
 
+	userID, err := grpcconv.ParseUUID(t.GetUserId())
+	if err != nil {
+		return models.APIToken{}, err
+	}
+
 	return models.APIToken{
 		ID:         id,
+		UserID:     userID,
 		Name:       t.GetName(),
 		CreatedAt:  grpcconv.TimeFromProto(t.GetCreatedAt()),
+		ExpiresAt:  grpcconv.TimeFromProto(t.GetExpiresAt()),
 		LastUsedAt: grpcconv.OptionalTimeFromProto(t.GetLastUsedAt()),
 	}, nil
 }

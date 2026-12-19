@@ -4,7 +4,23 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+
+	"github.com/mailru/easyjson"
 )
+
+func Write(w http.ResponseWriter, r *http.Request, status int, value easyjson.Marshaler) {
+	data, err := easyjson.Marshal(value)
+	if err != nil {
+		ResponseError(w, r, err)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if _, err := w.Write(data); err != nil {
+		slog.WarnContext(r.Context(), "Failed to write response", "error", err)
+	}
+}
 
 func RequestError(w http.ResponseWriter, r *http.Request, err error) {
 	var sizeErr *http.MaxBytesError

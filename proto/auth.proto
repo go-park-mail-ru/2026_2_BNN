@@ -46,7 +46,7 @@ service Auth {
 
   rpc RevokeAPIToken(RevokeAPITokenRequest) returns (google.protobuf.Empty);
 
-  rpc AuthenticateAPIToken(AuthenticateAPITokenRequest) returns (AuthenticateResponse);
+  rpc AuthenticateAPIToken(AuthenticateAPITokenRequest) returns (APIToken);
 }
 
 message User {
@@ -148,11 +148,14 @@ message APIToken {
   string name = 2;
   google.protobuf.Timestamp created_at = 3;
   google.protobuf.Timestamp last_used_at = 4;
+  google.protobuf.Timestamp expires_at = 5;
+  string user_id = 6;
 }
 
 message CreateAPITokenRequest {
   string user_id = 1;
   string name = 2;
+  int32 expires_in_days = 3;
 }
 
 message CreateAPITokenResponse {

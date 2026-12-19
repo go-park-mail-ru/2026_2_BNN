@@ -15,7 +15,6 @@ import (
 	"bnn/internal/pkg/attachments/mocks"
 	"bnn/internal/pkg/utils/ctxutil"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -58,8 +57,8 @@ func TestUploadAttachment(t *testing.T) {
 					Return(models.Attachment{ID: attachmentID, BlockID: blockID}, nil)
 			},
 			expected: api.UploadAttachment201JSONResponse{
-				Id:      openapi_types.UUID(attachmentID),
-				BlockId: openapi_types.UUID(blockID),
+				Id:      attachmentID,
+				BlockId: blockID,
 				Url:     "/api/attachments/" + attachmentID.String(),
 			},
 		},
@@ -130,7 +129,7 @@ func TestUploadAttachment(t *testing.T) {
 			uc := mocks.NewMockUsecase(ctrl)
 			tt.prepare(uc)
 
-			req := api.UploadAttachmentRequestObject{Id: openapi_types.UUID(blockID), Body: tt.form(t)}
+			req := api.UploadAttachmentRequestObject{Id: blockID, Body: tt.form(t)}
 			resp, err := NewHandler(uc).UploadAttachment(tt.ctx, req)
 
 			require.NoError(t, err)
@@ -181,7 +180,7 @@ func TestGetAttachment(t *testing.T) {
 			uc := mocks.NewMockUsecase(ctrl)
 			tt.prepare(uc)
 
-			req := api.GetAttachmentRequestObject{Id: openapi_types.UUID(attachmentID)}
+			req := api.GetAttachmentRequestObject{Id: attachmentID}
 			resp, err := NewHandler(uc).GetAttachment(tt.ctx, req)
 
 			require.NoError(t, err)
@@ -230,7 +229,7 @@ func TestDeleteAttachment(t *testing.T) {
 			uc := mocks.NewMockUsecase(ctrl)
 			tt.prepare(uc)
 
-			req := api.DeleteAttachmentRequestObject{Id: openapi_types.UUID(attachmentID)}
+			req := api.DeleteAttachmentRequestObject{Id: attachmentID}
 			resp, err := NewHandler(uc).DeleteAttachment(tt.ctx, req)
 
 			require.NoError(t, err)

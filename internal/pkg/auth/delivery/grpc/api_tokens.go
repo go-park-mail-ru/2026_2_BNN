@@ -19,7 +19,7 @@ func (h *Handler) CreateAPIToken(ctx context.Context, in *gen.CreateAPITokenRequ
 		return nil, grpcerr.ToStatus(err)
 	}
 
-	apiToken, token, err := h.uc.CreateAPIToken(ctx, userID, in.GetName())
+	apiToken, token, err := h.uc.CreateAPIToken(ctx, userID, in.GetName(), int(in.GetExpiresInDays()))
 	if err != nil {
 		return nil, grpcerr.ToStatus(err)
 	}
@@ -66,11 +66,11 @@ func (h *Handler) RevokeAPIToken(ctx context.Context, in *gen.RevokeAPITokenRequ
 	return &emptypb.Empty{}, nil
 }
 
-func (h *Handler) AuthenticateAPIToken(ctx context.Context, in *gen.AuthenticateAPITokenRequest) (*gen.AuthenticateResponse, error) {
-	userID, err := h.uc.AuthenticateAPIToken(ctx, in.GetToken())
+func (h *Handler) AuthenticateAPIToken(ctx context.Context, in *gen.AuthenticateAPITokenRequest) (*gen.APIToken, error) {
+	apiToken, err := h.uc.AuthenticateAPIToken(ctx, in.GetToken())
 	if err != nil {
 		return nil, grpcerr.ToStatus(err)
 	}
 
-	return &gen.AuthenticateResponse{UserId: userID.String()}, nil
+	return convert.APITokenToProto(apiToken), nil
 }

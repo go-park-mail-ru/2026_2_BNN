@@ -13,6 +13,7 @@ import (
 
 	"bnn/internal/models"
 	"bnn/internal/pkg/auth"
+	"bnn/internal/pkg/utils/ratelimit"
 
 	uuid "github.com/satori/go.uuid"
 
@@ -20,6 +21,7 @@ import (
 
 	"github.com/dgryski/dgoogauth"
 	"github.com/skip2/go-qrcode"
+	"golang.org/x/time/rate"
 )
 
 const (
@@ -29,13 +31,17 @@ const (
 	maxPasswordLength = 128
 	issuerName        = "BNN"
 	githubProvider    = "github"
+	attemptBurst      = 5
+	attemptInterval   = 12 * time.Second
+	attemptIdleTTL    = 10 * time.Minute
 )
 
 type Usecase struct {
-	repo    auth.Repo
-	storage auth.Storage
-	oauth   auth.OAuthProvider
-	secret  []byte
+	repo     auth.Repo
+	storage  auth.Storage
+	oauth    auth.OAuthProvider
+	secret   []byte
+	attempts *ratelimit.Limiter
 }
 
 var allowedAvatarTypes = map[string]string{
@@ -48,11 +54,19 @@ var loginPattern = regexp.MustCompile(`^[a-zA-Z0-9_.-]+$`)
 
 func NewUsecase(repo auth.Repo, storage auth.Storage, oauth auth.OAuthProvider, secret string) *Usecase {
 	return &Usecase{
-		repo:    repo,
-		storage: storage,
-		oauth:   oauth,
-		secret:  []byte(secret),
+		repo:     repo,
+		storage:  storage,
+		oauth:    oauth,
+		secret:   []byte(secret),
+		attempts: ratelimit.New(rate.Every(attemptInterval), attemptBurst, attemptIdleTTL),
 	}
+}
+
+func (u *Usecase) allowAttempt(userID uuid.UUID) error {
+	if u.attempts.Wait(userID) > 0 {
+		return models.ErrTooManyAttempts
+	}
+	return nil
 }
 
 func (u *Usecase) SignUp(ctx context.Context, login, password string) (models.User, models.AuthTokens, error) {
@@ -98,6 +112,10 @@ func (u *Usecase) SignIn(ctx context.Context, login, password string) (models.Us
 
 	if user.IsExternal {
 		return models.User{}, models.AuthTokens{}, models.ErrOAuthAccount
+	}
+
+	if err := u.allowAttempt(user.ID); err != nil {
+		return models.User{}, models.AuthTokens{}, err
 	}
 
 	if !verifyPassword(password, user.PasswordHash) {
@@ -188,6 +206,10 @@ func (u *Usecase) ChangePassword(ctx context.Context, userID uuid.UUID, oldPassw
 
 	if user.IsExternal {
 		return models.AuthTokens{}, models.ErrOAuthAccount
+	}
+
+	if err := u.allowAttempt(userID); err != nil {
+		return models.AuthTokens{}, err
 	}
 
 	if !verifyPassword(oldPassword, user.PasswordHash) {
@@ -343,6 +365,10 @@ func (u *Usecase) Enable2FA(ctx context.Context, userID uuid.UUID, code string) 
 		return models.ErrValidation
 	}
 
+	if err := u.allowAttempt(userID); err != nil {
+		return err
+	}
+
 	if !checkCode(user.TOTPSecret, code) {
 		return models.ErrInvalidCode
 	}
@@ -353,6 +379,10 @@ func (u *Usecase) Enable2FA(ctx context.Context, userID uuid.UUID, code string) 
 func (u *Usecase) Disable2FA(ctx context.Context, userID uuid.UUID, code string) error {
 	user, err := u.repo.ReadUserByID(ctx, userID)
 	if err != nil {
+		return err
+	}
+
+	if err := u.allowAttempt(userID); err != nil {
 		return err
 	}
 
@@ -374,6 +404,10 @@ func (u *Usecase) VerifyTwoFactor(ctx context.Context, twoFactorToken, code stri
 
 	user, err := u.repo.ReadUserByID(ctx, userID)
 	if err != nil {
+		return models.User{}, models.AuthTokens{}, err
+	}
+
+	if err := u.allowAttempt(userID); err != nil {
 		return models.User{}, models.AuthTokens{}, err
 	}
 

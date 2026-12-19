@@ -11,9 +11,6 @@ import (
 	"bnn/internal/pkg/attachments/delivery/http/api"
 	"bnn/internal/pkg/utils/ctxutil"
 	"bnn/internal/pkg/utils/upload"
-
-	openapi_types "github.com/oapi-codegen/runtime/types"
-	uuid "github.com/satori/go.uuid"
 )
 
 const (
@@ -45,7 +42,7 @@ func (h *Handler) UploadAttachment(ctx context.Context, req api.UploadAttachment
 
 	contentType := http.DetectContentType(data)
 
-	attachment, err := h.uc.UploadAttachment(ctx, userID, uuid.UUID(req.Id), data, contentType)
+	attachment, err := h.uc.UploadAttachment(ctx, userID, req.Id, data, contentType)
 	if errors.Is(err, models.ErrForbidden) {
 		return api.UploadAttachment403Response{}, nil
 	}
@@ -72,7 +69,7 @@ func (h *Handler) GetAttachment(ctx context.Context, req api.GetAttachmentReques
 		return api.GetAttachment401Response{}, nil
 	}
 
-	file, err := h.uc.GetAttachment(ctx, userID, uuid.UUID(req.Id))
+	file, err := h.uc.GetAttachment(ctx, userID, req.Id)
 	if errors.Is(err, models.ErrForbidden) {
 		return api.GetAttachment403Response{}, nil
 	}
@@ -96,7 +93,7 @@ func (h *Handler) DeleteAttachment(ctx context.Context, req api.DeleteAttachment
 		return api.DeleteAttachment401Response{}, nil
 	}
 
-	err := h.uc.DeleteAttachment(ctx, userID, uuid.UUID(req.Id))
+	err := h.uc.DeleteAttachment(ctx, userID, req.Id)
 	if errors.Is(err, models.ErrForbidden) {
 		return api.DeleteAttachment403Response{}, nil
 	}
@@ -117,8 +114,8 @@ func toAPIAttachment(a models.Attachment) (api.Attachment, error) {
 	}
 
 	return api.Attachment{
-		Id:      openapi_types.UUID(a.ID),
-		BlockId: openapi_types.UUID(a.BlockID),
+		Id:      a.ID,
+		BlockId: a.BlockID,
 		Url:     link,
 	}, nil
 }

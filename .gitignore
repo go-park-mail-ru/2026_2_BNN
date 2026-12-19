@@ -41,3 +41,20 @@ cookies_owner.txt
 postman/
 
 certs/
+pki/
+
+output/
+tmp/
+
+rk-preparation.md
+pdf-export-frontend.md
+markdown-import-frontend.md
+note-invites-frontend.md
+markdown-import-export-frontend.md
+code-execution-frontend.md
+calendar-frontend-contract.md
+calendar-handoff.md
+note-sharing-frontend.md
+calendar-frontend-questions.md
+calendar-frontend-contract.md
+calendar-frontend-reminder-fix.md

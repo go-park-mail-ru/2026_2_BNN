@@ -6,14 +6,17 @@ import (
 	"bnn/internal/models"
 	"bnn/internal/pkg/auth/delivery/grpc/convert"
 	"bnn/internal/pkg/auth/delivery/grpc/gen"
-	"bnn/internal/pkg/utils/grpcconv"
 	"bnn/internal/pkg/utils/grpcerr"
 
 	uuid "github.com/satori/go.uuid"
 )
 
-func (c *Client) CreateAPIToken(ctx context.Context, userID uuid.UUID, name string) (models.APIToken, string, error) {
-	resp, err := c.client.CreateAPIToken(ctx, &gen.CreateAPITokenRequest{UserId: userID.String(), Name: name})
+func (c *Client) CreateAPIToken(ctx context.Context, userID uuid.UUID, name string, expiresInDays int) (models.APIToken, string, error) {
+	resp, err := c.client.CreateAPIToken(ctx, &gen.CreateAPITokenRequest{
+		UserId:        userID.String(),
+		Name:          name,
+		ExpiresInDays: int32(expiresInDays),
+	})
 	if err != nil {
 		return models.APIToken{}, "", grpcerr.FromStatus(err)
 	}
@@ -50,11 +53,11 @@ func (c *Client) RevokeAPIToken(ctx context.Context, userID, tokenID uuid.UUID) 
 	return grpcerr.FromStatus(err)
 }
 
-func (c *Client) AuthenticateAPIToken(ctx context.Context, token string) (uuid.UUID, error) {
+func (c *Client) AuthenticateAPIToken(ctx context.Context, token string) (models.APIToken, error) {
 	resp, err := c.client.AuthenticateAPIToken(ctx, &gen.AuthenticateAPITokenRequest{Token: token})
 	if err != nil {
-		return uuid.Nil, grpcerr.FromStatus(err)
+		return models.APIToken{}, grpcerr.FromStatus(err)
 	}
 
-	return grpcconv.ParseUUID(resp.GetUserId())
+	return convert.APITokenFromProto(resp)
 }

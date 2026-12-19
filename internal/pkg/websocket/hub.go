@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"bnn/internal/models"
+
 	"github.com/gorilla/websocket"
 	uuid "github.com/satori/go.uuid"
 )
@@ -142,7 +143,7 @@ func (h *Hub) endClient(c *Client, event string, code int, reason string) {
 	h.removeClient(c)
 	var raw []byte
 	if event != "" {
-		raw, _ = marshalEvent(event, c.noteID, &c.userID, &c.connectionID, struct{}{})
+		raw, _ = marshalEvent(event, c.noteID, &c.userID, &c.connectionID, emptyPayload{})
 	}
 	c.closeWithEvent(code, reason, raw)
 }
@@ -324,7 +325,6 @@ func (h *Hub) pollNote(ctx context.Context, noteID uuid.UUID, clients []*Client,
 		}
 		return
 	}
-	var shared *models.Note
 	for _, c := range clients {
 		if ctx.Err() != nil {
 			return
@@ -339,21 +339,11 @@ func (h *Hub) pollNote(ctx context.Context, noteID uuid.UUID, clients []*Client,
 		if !force && !updatedAt.After(c.lastSentUpdate) {
 			continue
 		}
-		var note models.Note
-		var err error
-		if shared != nil {
-			note = *shared
-			note.Role = c.getRole()
-		} else {
-			readCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-			note, err = h.repo.GetNote(readCtx, c.userID, noteID)
-			cancel()
-		}
+		readCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		note, err := h.repo.GetNote(readCtx, c.userID, noteID)
+		cancel()
 		if ctx.Err() != nil {
 			return
-		}
-		if err == nil && shared == nil {
-			shared = &note
 		}
 		if err != nil {
 			if errors.Is(err, models.ErrForbidden) || errors.Is(err, models.ErrNoteNotFound) {

@@ -258,6 +258,25 @@ func TestDeleteTag(t *testing.T) {
 
 		assert.ErrorIs(t, repo.DeleteTag(context.Background(), id), errDB)
 	})
+
+	t.Run("no rows affected", func(t *testing.T) {
+		mock, repo := newMock(t)
+		expectTagMutation(mock, id, owner)
+		mock.ExpectExec(deleteTagQuery).WithArgs(id).WillReturnResult(pgxmock.NewResult("DELETE", 0))
+		mock.ExpectRollback()
+
+		require.ErrorContains(t, repo.DeleteTag(context.Background(), id), "expected 1 affected row, got 0")
+	})
+
+	t.Run("commit error", func(t *testing.T) {
+		mock, repo := newMock(t)
+		expectTagMutation(mock, id, owner)
+		mock.ExpectExec(deleteTagQuery).WithArgs(id).WillReturnResult(pgxmock.NewResult("DELETE", 1))
+		expectNoTagNotifications(mock, owner)
+		mock.ExpectCommit().WillReturnError(errDB)
+
+		assert.ErrorIs(t, repo.DeleteTag(context.Background(), id), errDB)
+	})
 }
 
 var noteRecipientsQuery = string(lo.Must(os.ReadFile("../../../database/queries/read_note_recipients.sql")))

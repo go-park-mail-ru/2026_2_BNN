@@ -140,9 +140,12 @@ func (r *Repo) DeleteTag(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, deleteTagQuery, id)
+	result, err := tx.Exec(ctx, deleteTagQuery, id)
 	if err != nil {
 		return fmt.Errorf("delete tag: %w", err)
+	}
+	if result.RowsAffected() != 1 {
+		return fmt.Errorf("delete tag: expected 1 affected row, got %d", result.RowsAffected())
 	}
 
 	events, err := database.CaptureNoteEvents(ctx, tx, ids, owner, "note_edited")

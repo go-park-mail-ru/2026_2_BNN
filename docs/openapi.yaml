@@ -34,8 +34,7 @@ tags:
   - name: calendar
     description: Личный календарь заметок, напоминания и подписки Web Push
   - name: shares
-    description: Публичная ссылка на заметку только для чтения
-
+    description: Управление публичными ссылками, просмотр и копирование заметок в личную библиотеку
 paths:
   /calendar:
     get:
@@ -1144,6 +1143,8 @@ paths:
       summary: Выпустить или перевыпустить публичную ссылку
       security:
         - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ShareCSRFToken'
       responses:
         '200':
           description: Новая ссылка; старая перестаёт работать
@@ -1165,6 +1166,8 @@ paths:
       summary: Отключить публичную ссылку
       security:
         - cookieAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ShareCSRFToken'
       responses:
         '204':
           description: Ссылка отключена
@@ -1182,7 +1185,22 @@ paths:
       tags: [shares]
       operationId: GetSharedNote
       summary: Прочитать заметку по публичной ссылке
-      description: Токен из фрагмента ссылки /share#token передаётся в заголовке Authorization. Куки не нужны.
+      description: |
+        Токен из фрагмента ссылки /share#token передаётся в заголовке
+        Authorization: Bearer <token>.
+
+        Авторизация пользователя не требуется.
+
+        Возвращает название, оформление и блоки заметки в порядке
+        отображения. Публичная заметка доступна только для чтения.
+
+        Приватные данные владельца, теги, участники и история изменений
+        не раскрываются.
+
+        Блоки дочерних заметок возвращаются как subnote без названия,
+        идентификатора и содержимого дочерней заметки.
+
+        Недоступные вложения возвращаются без идентификатора вложения.
       security:
         - shareToken: []
       responses:
@@ -1191,42 +1209,143 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/SharedNote'
         '404':
           description: Токен не передан, неверный, отозван или истёк
+        '413':
+          description: Размер публичной заметки превышает 16 МиБ
         '429':
           description: Слишком много запросов
+        '500':
+          description: Внутренняя ошибка сервера
+        '504':
+          description: Превышено время ожидания ответа
 
   /public/shared-note/attachments/{id}:
     parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
+      - $ref: '#/components/parameters/AttachmentID'
     get:
       tags: [shares]
       operationId: GetSharedAttachment
-      summary: Скачать вложение заметки по публичной ссылке
+      summary: Получить вложение заметки по публичной ссылке
+      description: |
+        Возвращает файл, доступный в опубликованной заметке.
+        Идентификатор вложения берётся из поля attachment_id
+        соответствующего блока.
+
+        Авторизация пользователя не требуется.
+        Максимальный размер файла составляет 10 МиБ.
       security:
         - shareToken: []
       responses:
         '200':
           description: Файл вложения
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+                example: attachment
           content:
-            application/octet-stream:
+            image/jpeg:
               schema:
                 type: string
                 format: binary
-        '400':
-          description: Неверный ID вложения
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+            image/gif:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
         '404':
-          description: Токен или вложение не найдены
+          description: Ссылка или вложение недоступны
         '413':
           description: Файл слишком большой
         '429':
           description: Слишком много запросов
+        '500':
+          description: Внутренняя ошибка сервера
+        '504':
+          description: Превышено время ожидания ответа
+
+  /shared-note/copy:
+    post:
+      tags: [shares]
+      operationId: CopySharedNote
+      summary: Скопировать публичную заметку в личную библиотеку
+      description: |
+        Создаёт независимую копию опубликованной заметки в корне
+        библиотеки авторизованного пользователя.
+
+        Копируются название, оформление, доступные блоки и вложения.
+        Заметке, блокам и вложениям назначаются новые идентификаторы.
+        Файлы, обложка и изображение иконки копируются независимо
+        от оригинала.
+
+        Теги, дочерние заметки, участники, напоминания, история
+        изменений и публичные ссылки не копируются.
+
+        Ограничения:
+        - не более 16 МиБ исходного публичного представления;
+        - не более 2000 исходных блоков;
+        - не более 1 МиБ на блок;
+        - не более 2 МиБ содержимого скопированных блоков;
+        - не более 100 вложений;
+        - не более 10 МиБ на вложение;
+        - не более 5 МиБ на обложку или иконку;
+        - не более 50 МиБ файлов суммарно.
+
+        Тело запроса не требуется. Текущий пользователь определяется
+        по авторизационной куке.
+
+        Каждый успешный запрос создаёт отдельную заметку.
+        Операция не является идемпотентной.
+
+        При ошибке 500, 504 или потере соединения не следует
+        автоматически повторять запрос без проверки библиотеки:
+        предыдущий запрос мог успеть создать заметку.
+
+        Отзыв публичной ссылки, изменение или удаление исходной
+        заметки не влияет на ранее созданные копии.
+      security:
+        - cookieAuth: []
+          shareToken: []
+      parameters:
+        - $ref: '#/components/parameters/ShareCSRFToken'
+      responses:
+        '201':
+          description: Копия заметки создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CopySharedNoteResponse'
+        '400':
+          description: Некорректные данные для копирования
+        '401':
+          description: Пользователь не авторизован
+        '403':
+          description: Отсутствует или неверен CSRF-токен
+        '404':
+          description: Публичная ссылка, заметка или вложение недоступны
+        '409':
+          description: Исходная заметка изменилась во время копирования
+        '413':
+          description: Превышены ограничения размера или количества блоков и вложений
+        '429':
+          description: Слишком много запросов на копирование
+        '500':
+          description: Внутренняя ошибка сервера
+        '504':
+          description: Превышено время ожидания ответа
 
   /notifications:
     get:
@@ -2244,8 +2363,19 @@ components:
     shareToken:
       type: http
       scheme: bearer
+      description: |
+        Токен публичной ссылки длиной 43 символа в формате Base64URL.
+        Получается из фрагмента URL /share#token.
+        Не является пользовательским токеном авторизации.
 
   parameters:
+    ShareCSRFToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      description: Значение cookie bnn_csrf
+      schema:
+        type: string
     NoteID:
       name: id
       in: path
@@ -2347,6 +2477,133 @@ components:
           example: {code: provider_timeout}
 
   schemas:
+    SharedNote:
+      type: object
+      required: [title, icon, cover, note_icon, blocks]
+      properties:
+        title:
+          type: string
+          maxLength: 255
+          example: Моя заметка
+        icon:
+          type: string
+          description: Emoji заметки или пустая строка
+          example: "📚"
+        cover:
+          $ref: '#/components/schemas/SharedNoteCover'
+        note_icon:
+          $ref: '#/components/schemas/SharedNoteIcon'
+        blocks:
+          type: array
+          description: Блоки заметки в порядке отображения
+          items:
+            $ref: '#/components/schemas/SharedNoteBlock'
+
+    SharedNoteCover:
+      type: object
+      nullable: true
+      required: [kind]
+      description: Обложка заметки или null
+      properties:
+        kind:
+          type: string
+          enum: [preset, image]
+        preset_id:
+          type: string
+          description: Идентификатор стандартной обложки
+          example: lagoon
+        color:
+          type: string
+          description: Цвет стандартной обложки
+          example: '#73B0FFFF'
+        url:
+          type: string
+          description: Путь к загруженному изображению обложки
+          example: /headers/8e1d4c2a-6b3f-4f0e-9a1d-2c7e5b8f1a30.webp
+
+    SharedNoteIcon:
+      type: object
+      nullable: true
+      required: [kind]
+      description: Расширенная иконка заметки или null
+      properties:
+        kind:
+          type: string
+          enum: [preset, image]
+        id:
+          type: string
+          description: Идентификатор стандартной иконки
+          example: bookmark
+        background:
+          type: string
+          description: Цвет фона стандартной иконки
+          example: '#A98BF0FF'
+        url:
+          type: string
+          description: Путь к загруженному изображению иконки
+          example: /note-icons/8e1d4c2a-6b3f-4f0e-9a1d-2c7e5b8f1a30.webp
+
+    SharedNoteBlock:
+      type: object
+      required: [type, text, checked, rows, language, attachment_id]
+      properties:
+        type:
+          type: string
+          enum:
+            - text
+            - heading
+            - subtitle
+            - bulleted
+            - numbered
+            - quote
+            - checklist
+            - image
+            - file
+            - subnote
+            - table
+            - code
+        text:
+          type: string
+          description: |
+            Текст блока. Для code содержит исходный код.
+            Для table содержит текстовое представление таблицы.
+            Для subnote возвращается пустая строка.
+          example: Содержимое заметки
+        checked:
+          type: boolean
+          description: Состояние элемента чек-листа
+          example: false
+        rows:
+          type: array
+          nullable: true
+          description: Строки таблицы или null
+          items:
+            type: array
+            items:
+              type: string
+          example:
+            - ["Название", "Количество"]
+            - ["Книга", "5"]
+        language:
+          type: string
+          nullable: true
+          description: Язык блока кода или null
+          example: python
+        attachment_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Идентификатор доступного вложения или null
+
+    CopySharedNoteResponse:
+      type: object
+      required: [note_id]
+      properties:
+        note_id:
+          type: string
+          format: uuid
+          description: Идентификатор новой заметки
+          example: d71a58fb-39bc-4234-8c94-dd2a97f46802
     CalendarEvent:
       type: object
       required: &calendar_event_fields [note_id, note_title, note_icon, scheduled_at, time_zone, remind_before_minutes, scheduled_reminders]

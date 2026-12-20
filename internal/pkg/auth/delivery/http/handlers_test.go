@@ -839,6 +839,37 @@ func TestMiddlewareCSRF(t *testing.T) {
 		header       string
 		expectedCode int
 	}{
+		{
+			name:         "copy shared note with csrf",
+			method:       http.MethodPost,
+			path:         "/api/shared-note/copy",
+			cookies:      []*http.Cookie{access, csrf},
+			header:       "csrf-1",
+			expectedCode: http.StatusOK,
+		},
+		{
+			name:         "copy shared note without csrf header",
+			method:       http.MethodPost,
+			path:         "/api/shared-note/copy",
+			cookies:      []*http.Cookie{access, csrf},
+			expectedCode: http.StatusForbidden,
+		},
+		{
+			name:         "copy shared note with invalid csrf",
+			method:       http.MethodPost,
+			path:         "/api/shared-note/copy",
+			cookies:      []*http.Cookie{access, csrf},
+			header:       "invalid",
+			expectedCode: http.StatusForbidden,
+		},
+		{
+			name:         "copy shared note without csrf cookie",
+			method:       http.MethodPost,
+			path:         "/api/shared-note/copy",
+			cookies:      []*http.Cookie{access},
+			header:       "csrf-1",
+			expectedCode: http.StatusForbidden,
+		},
 		{name: "get without token", method: http.MethodGet, path: "/api/notes/all", cookies: []*http.Cookie{access}, expectedCode: http.StatusOK},
 		{name: "put with token", method: http.MethodPut, path: "/api/notes/1", cookies: []*http.Cookie{access, csrf}, header: "csrf-1", expectedCode: http.StatusOK},
 		{name: "put without header", method: http.MethodPut, path: "/api/notes/1", cookies: []*http.Cookie{access, csrf}, expectedCode: http.StatusForbidden},

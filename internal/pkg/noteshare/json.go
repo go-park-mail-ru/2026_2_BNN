@@ -12,3 +12,7 @@ type shareLinkJSON struct {
 type shareResponse struct {
 	Share *shareLinkJSON `json:"share"`
 }
+
+type copySharedNoteResponse struct {
+	NoteID string `json:"note_id"`
+}

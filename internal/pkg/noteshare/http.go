@@ -1,7 +1,6 @@
 package noteshare
 
 import (
-	_ "embed"
 	"errors"
 	"net/http"
 	"net/url"
@@ -15,15 +14,6 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
-
-//go:embed page.html
-var pageHTML []byte
-
-//go:embed page.js
-var pageJS []byte
-
-//go:embed page.css
-var pageCSS []byte
 
 type HTTP struct {
 	client gen.NoteSharesClient
@@ -42,20 +32,23 @@ func NewHTTP(client gen.NoteSharesClient, rawOrigin string) (*HTTP, error) {
 }
 
 func (h *HTTP) RegisterPublic(r *mux.Router) {
-	r.HandleFunc("/share", shareAsset("text/html; charset=utf-8", pageHTML)).
-		Methods(http.MethodGet)
-	r.HandleFunc("/share.js", shareAsset("text/javascript; charset=utf-8", pageJS)).
-		Methods(http.MethodGet)
-	r.HandleFunc("/share.css", shareAsset("text/css; charset=utf-8", pageCSS)).
-		Methods(http.MethodGet)
-	r.HandleFunc("/api/public/shared-note", h.readNote).Methods(http.MethodGet)
-	r.HandleFunc("/api/public/shared-note/attachments/{id}", h.readAttachment).
-		Methods(http.MethodGet)
+	r.HandleFunc(
+		"/api/public/shared-note",
+		h.readNote,
+	).Methods(http.MethodGet)
+
+	r.HandleFunc(
+		"/api/public/shared-note/attachments/{id}",
+		h.readAttachment,
+	).Methods(http.MethodGet)
 }
 
-func (h *HTTP) RegisterOwner(r *mux.Router) {
+func (h *HTTP) RegisterAuthenticated(r *mux.Router) {
 	r.HandleFunc("/notes/{id}/share-link", h.manage).
 		Methods(http.MethodGet, http.MethodPost, http.MethodDelete)
+
+	r.HandleFunc("/shared-note/copy", h.copyNote).
+		Methods(http.MethodPost)
 }
 
 func setShareHeaders(w http.ResponseWriter) {
@@ -63,18 +56,6 @@ func setShareHeaders(w http.ResponseWriter) {
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-}
-
-func shareAsset(contentType string, data []byte) http.HandlerFunc {
-	return func(w http.ResponseWriter, _ *http.Request) {
-		setShareHeaders(w)
-		w.Header().Set("Content-Type", contentType)
-		w.Header().Set("Content-Security-Policy",
-			"default-src 'none'; script-src 'self'; style-src 'self'; "+
-				"connect-src 'self'; img-src blob:; base-uri 'none'; "+
-				"form-action 'none'; frame-ancestors 'none'")
-		_, _ = w.Write(data)
-	}
 }
 
 func (h *HTTP) manage(w http.ResponseWriter, r *http.Request) {
@@ -148,6 +129,51 @@ func (h *HTTP) readNote(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(note.GetJson())
 }
 
+func (h *HTTP) copyNote(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	setShareHeaders(w)
+
+	userID, ok := ctxutil.GetUserID(r.Context())
+	if !ok {
+		w.WriteHeader(http.StatusUnauthorized)
+		return
+	}
+
+	token := requestShareToken(r)
+	if token == "" {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+
+	result, err := h.client.CopySharedNote(
+		r.Context(),
+		&gen.CopySharedNoteRequest{
+			UserId: userID.String(),
+			Token:  token,
+		},
+	)
+	if err != nil {
+		writeShareError(w, err)
+		return
+	}
+
+	if result.GetNoteId() == "" {
+		w.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+
+	httpjson.Write(
+		w,
+		r,
+		http.StatusCreated,
+		&copySharedNoteResponse{
+			NoteID: result.GetNoteId(),
+		},
+	)
+}
+
 func (h *HTTP) readAttachment(w http.ResponseWriter, r *http.Request) {
 	setShareHeaders(w)
 	token := requestShareToken(r)
@@ -172,10 +198,14 @@ func writeShareError(w http.ResponseWriter, err error) {
 	switch status.Code(err) {
 	case codes.InvalidArgument:
 		w.WriteHeader(http.StatusBadRequest)
+	case codes.Unauthenticated:
+		w.WriteHeader(http.StatusUnauthorized)
 	case codes.PermissionDenied:
 		w.WriteHeader(http.StatusForbidden)
 	case codes.NotFound:
 		w.WriteHeader(http.StatusNotFound)
+	case codes.Aborted:
+		w.WriteHeader(http.StatusConflict)
 	case codes.ResourceExhausted:
 		w.WriteHeader(http.StatusRequestEntityTooLarge)
 	case codes.DeadlineExceeded:

@@ -1,6 +1,7 @@
 package noteshare
 
 import (
+	"bnn/internal/models"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -28,15 +29,72 @@ const (
 	maxSharedNote = 16 << 20
 )
 
-type Server struct {
-	gen.UnimplementedNoteSharesServer
-	repo  *notespg.Repo
-	files attachments.FileRepo
-	ttl   time.Duration
+type shareRepo interface {
+	ReadShareExpiry(
+		ctx context.Context,
+		userID, noteID uuid.UUID,
+	) (*time.Time, error)
+
+	RotateShare(
+		ctx context.Context,
+		userID, noteID uuid.UUID,
+		tokenHash []byte,
+		ttl time.Duration,
+	) (time.Time, error)
+
+	RevokeShare(
+		ctx context.Context,
+		userID, noteID uuid.UUID,
+	) error
+
+	ReadSharedNote(
+		ctx context.Context,
+		tokenHash []byte,
+	) ([]byte, error)
+
+	ReadSharedAttachmentPath(
+		ctx context.Context,
+		tokenHash []byte,
+		attachmentID uuid.UUID,
+	) (string, error)
+
+	ReadSharedNoteSnapshot(
+		ctx context.Context,
+		tokenHash []byte,
+	) (notespg.SharedNoteSnapshot, error)
+
+	CreateSharedNoteCopy(
+		ctx context.Context,
+		tokenHash []byte,
+		source notespg.SharedNoteSnapshot,
+		note models.Note,
+	) error
 }
 
-func NewServer(repo *notespg.Repo, files attachments.FileRepo, ttl time.Duration) *Server {
-	return &Server{repo: repo, files: files, ttl: ttl}
+type Server struct {
+	gen.UnimplementedNoteSharesServer
+
+	repo    shareRepo
+	files   attachments.FileRepo
+	headers copyImageStorage
+	icons   copyImageStorage
+	ttl     time.Duration
+}
+
+func NewServer(
+	repo shareRepo,
+	files attachments.FileRepo,
+	headers copyImageStorage,
+	icons copyImageStorage,
+	ttl time.Duration,
+) *Server {
+	return &Server{
+		repo:    repo,
+		files:   files,
+		headers: headers,
+		icons:   icons,
+		ttl:     ttl,
+	}
 }
 
 func ownerIDs(in *gen.ShareOwnerRequest) (uuid.UUID, uuid.UUID, error) {

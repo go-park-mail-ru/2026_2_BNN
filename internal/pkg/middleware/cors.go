@@ -62,7 +62,15 @@ func NewCORS(rawOrigins string) (func(http.Handler) http.Handler, error) {
 				w.Header().Add("Vary", "Access-Control-Request-Method")
 				w.Header().Add("Vary", "Access-Control-Request-Headers")
 				w.Header().Set("Access-Control-Allow-Methods", corsAllowMethods)
-				w.Header().Set("Access-Control-Allow-Headers", corsAllowHeaders)
+				allowHeaders := corsAllowHeaders
+
+				if r.URL.Path == "/api/shared-note/copy" ||
+					r.URL.Path == "/api/public/shared-note" ||
+					strings.HasPrefix(r.URL.Path, "/api/public/shared-note/attachments/") {
+					allowHeaders += ", Authorization"
+				}
+
+				w.Header().Set("Access-Control-Allow-Headers", allowHeaders)
 				w.Header().Set("Access-Control-Max-Age", corsMaxAge)
 				w.WriteHeader(http.StatusNoContent)
 

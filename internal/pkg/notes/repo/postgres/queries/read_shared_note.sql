@@ -1,7 +1,34 @@
-SELECT jsonb_build_object(
-    'title', n.title,
-    'icon', n.icon,
-    'blocks', COALESCE((
+SELECT
+    n.id,
+    n.version,
+    jsonb_build_object(
+        'title', n.title,
+        'icon', n.icon,
+        'cover', CASE
+            WHEN n.header <> '' THEN jsonb_build_object(
+                'kind', 'image',
+                'url', n.header
+            )
+            WHEN n.cover_preset <> '' THEN jsonb_build_object(
+                'kind', 'preset',
+                'preset_id', n.cover_preset,
+                'color', n.cover_color
+            )
+            ELSE NULL
+        END,
+        'note_icon', CASE
+            WHEN n.icon_image <> '' THEN jsonb_build_object(
+                'kind', 'image',
+                'url', n.icon_image
+            )
+            WHEN n.icon_preset <> '' THEN jsonb_build_object(
+                'kind', 'preset',
+                'id', n.icon_preset,
+                'background', n.icon_color
+            )
+            ELSE NULL
+        END,
+        'blocks', COALESCE((
         SELECT jsonb_agg(jsonb_build_object(
             'type', CASE
                 WHEN b.content->>'type' IN (

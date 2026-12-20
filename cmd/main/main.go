@@ -175,7 +175,7 @@ func main() {
 		calendarGen.NewCalendarClient(notesConn),
 	)
 
-	shareHTTP.RegisterOwner(apiRouter)
+	shareHTTP.RegisterAuthenticated(apiRouter)
 	apiRouter.HandleFunc(
 		"/notes/import/markdown",
 		notesHandler.ImportMarkdown,

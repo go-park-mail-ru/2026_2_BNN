@@ -86,13 +86,16 @@ func (r *Repo) RevokeShare(ctx context.Context, userID, noteID uuid.UUID) error 
 	return tx.Commit(ctx)
 }
 
-func (r *Repo) ReadSharedNote(ctx context.Context, tokenHash []byte) ([]byte, error) {
-	var body []byte
-	err := r.db.QueryRow(ctx, readSharedNoteQuery, tokenHash).Scan(&body)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, models.ErrNoteNotFound
+func (r *Repo) ReadSharedNote(
+	ctx context.Context,
+	tokenHash []byte,
+) ([]byte, error) {
+	snapshot, err := r.ReadSharedNoteSnapshot(ctx, tokenHash)
+	if err != nil {
+		return nil, err
 	}
-	return body, err
+
+	return snapshot.Body, nil
 }
 
 func (r *Repo) ReadSharedAttachmentPath(

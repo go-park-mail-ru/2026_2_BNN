@@ -26,6 +26,7 @@ const (
 	NoteShares_RevokeShare_FullMethodName         = "/noteshare.NoteShares/RevokeShare"
 	NoteShares_GetSharedNote_FullMethodName       = "/noteshare.NoteShares/GetSharedNote"
 	NoteShares_GetSharedAttachment_FullMethodName = "/noteshare.NoteShares/GetSharedAttachment"
+	NoteShares_CopySharedNote_FullMethodName      = "/noteshare.NoteShares/CopySharedNote"
 )
 
 // NoteSharesClient is the client API for NoteShares service.
@@ -37,6 +38,7 @@ type NoteSharesClient interface {
 	RevokeShare(ctx context.Context, in *ShareOwnerRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	GetSharedNote(ctx context.Context, in *SharedNoteRequest, opts ...grpc.CallOption) (*SharedNote, error)
 	GetSharedAttachment(ctx context.Context, in *SharedAttachmentRequest, opts ...grpc.CallOption) (*gen.File, error)
+	CopySharedNote(ctx context.Context, in *CopySharedNoteRequest, opts ...grpc.CallOption) (*CopySharedNoteResponse, error)
 }
 
 type noteSharesClient struct {
@@ -97,6 +99,16 @@ func (c *noteSharesClient) GetSharedAttachment(ctx context.Context, in *SharedAt
 	return out, nil
 }
 
+func (c *noteSharesClient) CopySharedNote(ctx context.Context, in *CopySharedNoteRequest, opts ...grpc.CallOption) (*CopySharedNoteResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CopySharedNoteResponse)
+	err := c.cc.Invoke(ctx, NoteShares_CopySharedNote_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // NoteSharesServer is the server API for NoteShares service.
 // All implementations must embed UnimplementedNoteSharesServer
 // for forward compatibility.
@@ -106,6 +118,7 @@ type NoteSharesServer interface {
 	RevokeShare(context.Context, *ShareOwnerRequest) (*emptypb.Empty, error)
 	GetSharedNote(context.Context, *SharedNoteRequest) (*SharedNote, error)
 	GetSharedAttachment(context.Context, *SharedAttachmentRequest) (*gen.File, error)
+	CopySharedNote(context.Context, *CopySharedNoteRequest) (*CopySharedNoteResponse, error)
 	mustEmbedUnimplementedNoteSharesServer()
 }
 
@@ -130,6 +143,9 @@ func (UnimplementedNoteSharesServer) GetSharedNote(context.Context, *SharedNoteR
 }
 func (UnimplementedNoteSharesServer) GetSharedAttachment(context.Context, *SharedAttachmentRequest) (*gen.File, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSharedAttachment not implemented")
+}
+func (UnimplementedNoteSharesServer) CopySharedNote(context.Context, *CopySharedNoteRequest) (*CopySharedNoteResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CopySharedNote not implemented")
 }
 func (UnimplementedNoteSharesServer) mustEmbedUnimplementedNoteSharesServer() {}
 func (UnimplementedNoteSharesServer) testEmbeddedByValue()                    {}
@@ -242,6 +258,24 @@ func _NoteShares_GetSharedAttachment_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _NoteShares_CopySharedNote_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CopySharedNoteRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NoteSharesServer).CopySharedNote(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NoteShares_CopySharedNote_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NoteSharesServer).CopySharedNote(ctx, req.(*CopySharedNoteRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // NoteShares_ServiceDesc is the grpc.ServiceDesc for NoteShares service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -268,6 +302,10 @@ var NoteShares_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetSharedAttachment",
 			Handler:    _NoteShares_GetSharedAttachment_Handler,
+		},
+		{
+			MethodName: "CopySharedNote",
+			Handler:    _NoteShares_CopySharedNote_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

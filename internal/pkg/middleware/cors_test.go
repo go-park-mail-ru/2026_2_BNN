@@ -122,3 +122,49 @@ func TestSkipPrefix(t *testing.T) {
 		assert.Equal(t, want, rec.Header().Get("Access-Control-Allow-Origin"), path)
 	}
 }
+
+func TestShareCORS(t *testing.T) {
+	origin := "http://localhost:3000"
+
+	mw, err := middleware.NewCORS(origin)
+	require.NoError(t, err)
+
+	handler := mw(http.HandlerFunc(
+		func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusOK)
+		},
+	))
+
+	paths := []string{
+		"/api/shared-note/copy",
+		"/api/public/shared-note",
+		"/api/public/shared-note/attachments/123",
+	}
+
+	for _, path := range paths {
+		t.Run(path, func(t *testing.T) {
+			req := httptest.NewRequest(
+				http.MethodOptions,
+				path,
+				nil,
+			)
+
+			req.Header.Set("Origin", origin)
+			req.Header.Set("Access-Control-Request-Method", "POST")
+			req.Header.Set(
+				"Access-Control-Request-Headers",
+				"Authorization, X-CSRF-Token",
+			)
+
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, req)
+
+			assert.Equal(t, http.StatusNoContent, rec.Code)
+			assert.Equal(
+				t,
+				"Content-Type, X-CSRF-Token, Authorization",
+				rec.Header().Get("Access-Control-Allow-Headers"),
+			)
+		})
+	}
+}

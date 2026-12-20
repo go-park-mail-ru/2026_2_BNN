@@ -14,6 +14,7 @@ service NoteShares {
   rpc RevokeShare(ShareOwnerRequest) returns (google.protobuf.Empty);
   rpc GetSharedNote(SharedNoteRequest) returns (SharedNote);
   rpc GetSharedAttachment(SharedAttachmentRequest) returns (attachments.File);
+  rpc CopySharedNote(CopySharedNoteRequest) returns (CopySharedNoteResponse);
 }
 
 message ShareOwnerRequest {
@@ -37,4 +38,13 @@ message SharedAttachmentRequest {
 
 message SharedNote {
   bytes json = 1;
+}
+
+message CopySharedNoteRequest {
+  string user_id = 1;
+  string token = 2;
+}
+
+message CopySharedNoteResponse {
+  string note_id = 1;
 }

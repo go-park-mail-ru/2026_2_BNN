@@ -178,3 +178,68 @@ func (v *shareLinkJSON) UnmarshalJSON(data []byte) error {
 func (v *shareLinkJSON) UnmarshalEasyJSON(l *jlexer.Lexer) {
 	easyjson42239ddeDecodeBnnInternalPkgNoteshare1(l, v)
 }
+func easyjson42239ddeDecodeBnnInternalPkgNoteshare2(in *jlexer.Lexer, out *copySharedNoteResponse) {
+	isTopLevel := in.IsStart()
+	if in.IsNull() {
+		if isTopLevel {
+			in.Consumed()
+		}
+		in.Skip()
+		return
+	}
+	in.Delim('{')
+	for !in.IsDelim('}') {
+		key := in.UnsafeFieldName(false)
+		in.WantColon()
+		switch key {
+		case "note_id":
+			if in.IsNull() {
+				in.Skip()
+			} else {
+				out.NoteID = string(in.String())
+			}
+		default:
+			in.SkipRecursive()
+		}
+		in.WantComma()
+	}
+	in.Delim('}')
+	if isTopLevel {
+		in.Consumed()
+	}
+}
+func easyjson42239ddeEncodeBnnInternalPkgNoteshare2(out *jwriter.Writer, in copySharedNoteResponse) {
+	out.RawByte('{')
+	first := true
+	_ = first
+	{
+		const prefix string = ",\"note_id\":"
+		out.RawString(prefix[1:])
+		out.String(string(in.NoteID))
+	}
+	out.RawByte('}')
+}
+
+// MarshalJSON supports json.Marshaler interface
+func (v copySharedNoteResponse) MarshalJSON() ([]byte, error) {
+	w := jwriter.Writer{}
+	easyjson42239ddeEncodeBnnInternalPkgNoteshare2(&w, v)
+	return w.Buffer.BuildBytes(), w.Error
+}
+
+// MarshalEasyJSON supports easyjson.Marshaler interface
+func (v copySharedNoteResponse) MarshalEasyJSON(w *jwriter.Writer) {
+	easyjson42239ddeEncodeBnnInternalPkgNoteshare2(w, v)
+}
+
+// UnmarshalJSON supports json.Unmarshaler interface
+func (v *copySharedNoteResponse) UnmarshalJSON(data []byte) error {
+	r := jlexer.Lexer{Data: data}
+	easyjson42239ddeDecodeBnnInternalPkgNoteshare2(&r, v)
+	return r.Error()
+}
+
+// UnmarshalEasyJSON supports easyjson.Unmarshaler interface
+func (v *copySharedNoteResponse) UnmarshalEasyJSON(l *jlexer.Lexer) {
+	easyjson42239ddeDecodeBnnInternalPkgNoteshare2(l, v)
+}

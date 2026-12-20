@@ -23,11 +23,13 @@ import (
 )
 
 type fakeShares struct {
-	link  *gen.ShareLink
-	note  []byte
-	file  *attachmentgen.File
-	err   error
-	token string
+	link       *gen.ShareLink
+	note       []byte
+	file       *attachmentgen.File
+	copyResult *gen.CopySharedNoteResponse
+	err        error
+	token      string
+	copyUserID string
 }
 
 func (f *fakeShares) GetShare(context.Context, *gen.ShareOwnerRequest, ...grpc.CallOption) (*gen.ShareLink, error) {
@@ -52,6 +54,17 @@ func (f *fakeShares) GetSharedAttachment(_ context.Context, in *gen.SharedAttach
 	return f.file, f.err
 }
 
+func (f *fakeShares) CopySharedNote(
+	_ context.Context,
+	in *gen.CopySharedNoteRequest,
+	_ ...grpc.CallOption,
+) (*gen.CopySharedNoteResponse, error) {
+	f.token = in.GetToken()
+	f.copyUserID = in.GetUserId()
+
+	return f.copyResult, f.err
+}
+
 func newTestRouter(t *testing.T, client gen.NoteSharesClient, userID uuid.UUID) *mux.Router {
 	h, err := NewHTTP(client, "https://brandnewnotes.ru")
 	require.NoError(t, err)
@@ -67,7 +80,7 @@ func newTestRouter(t *testing.T, client gen.NoteSharesClient, userID uuid.UUID) 
 			next.ServeHTTP(w, r)
 		})
 	})
-	h.RegisterOwner(api)
+	h.RegisterAuthenticated(api)
 	return router
 }
 
@@ -156,22 +169,31 @@ func TestReadSharedAttachment(t *testing.T) {
 	assert.Equal(t, "png", rec.Body.String())
 }
 
-func TestShareAssets(t *testing.T) {
+func TestShareAssetsNotServedByBackend(t *testing.T) {
 	router := newTestRouter(t, &fakeShares{}, uuid.Nil)
 
-	for path, contentType := range map[string]string{
-		"/share":     "text/html; charset=utf-8",
-		"/share.js":  "text/javascript; charset=utf-8",
-		"/share.css": "text/css; charset=utf-8",
-	} {
-		rec := httptest.NewRecorder()
-		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
-		assert.Equal(t, http.StatusOK, rec.Code)
-		assert.Equal(t, contentType, rec.Header().Get("Content-Type"))
-		assert.Contains(t, rec.Header().Get("Content-Security-Policy"), "frame-ancestors 'none'")
+	paths := []string{
+		"/share",
+		"/share.js",
+		"/share.css",
+	}
+
+	for _, path := range paths {
+		t.Run(path, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+
+			req := httptest.NewRequest(
+				http.MethodGet,
+				path,
+				nil,
+			)
+
+			router.ServeHTTP(rec, req)
+
+			assert.Equal(t, http.StatusNotFound, rec.Code)
+		})
 	}
 }
-
 func TestWriteShareError(t *testing.T) {
 	tests := map[codes.Code]int{
 		codes.InvalidArgument:   http.StatusBadRequest,
@@ -180,10 +202,130 @@ func TestWriteShareError(t *testing.T) {
 		codes.ResourceExhausted: http.StatusRequestEntityTooLarge,
 		codes.DeadlineExceeded:  http.StatusGatewayTimeout,
 		codes.Internal:          http.StatusInternalServerError,
+		codes.Aborted:           http.StatusConflict,
+		codes.Unauthenticated:   http.StatusUnauthorized,
 	}
 	for code, expected := range tests {
 		rec := httptest.NewRecorder()
 		writeShareError(rec, status.Error(code, "x"))
 		assert.Equal(t, expected, rec.Code)
+	}
+}
+
+func TestCopySharedNote(t *testing.T) {
+	userID := uuid.NewV4()
+	noteID := uuid.NewV4()
+
+	tests := []struct {
+		name          string
+		userID        uuid.UUID
+		authorization string
+		err           error
+		expectedCode  int
+		called        bool
+	}{
+		{
+			name:          "success",
+			userID:        userID,
+			authorization: "Bearer secret",
+			expectedCode:  http.StatusCreated,
+			called:        true,
+		},
+		{
+			name:          "unauthorized",
+			authorization: "Bearer secret",
+			expectedCode:  http.StatusUnauthorized,
+		},
+		{
+			name:         "missing token",
+			userID:       userID,
+			expectedCode: http.StatusNotFound,
+		},
+		{
+			name:          "invalid authorization",
+			userID:        userID,
+			authorization: "Basic secret",
+			expectedCode:  http.StatusNotFound,
+		},
+		{
+			name:          "invalid or expired share",
+			userID:        userID,
+			authorization: "Bearer secret",
+			err:           status.Error(codes.NotFound, "share not available"),
+			expectedCode:  http.StatusNotFound,
+			called:        true,
+		},
+		{
+			name:          "source changed",
+			userID:        userID,
+			authorization: "Bearer secret",
+			err:           status.Error(codes.Aborted, "note changed"),
+			expectedCode:  http.StatusConflict,
+			called:        true,
+		},
+		{
+			name:          "copy limit exceeded",
+			userID:        userID,
+			authorization: "Bearer secret",
+			err:           status.Error(codes.ResourceExhausted, "too large"),
+			expectedCode:  http.StatusRequestEntityTooLarge,
+			called:        true,
+		},
+		{
+			name:          "internal error",
+			userID:        userID,
+			authorization: "Bearer secret",
+			err:           status.Error(codes.Internal, "internal error"),
+			expectedCode:  http.StatusInternalServerError,
+			called:        true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			client := &fakeShares{
+				copyResult: &gen.CopySharedNoteResponse{
+					NoteId: noteID.String(),
+				},
+				err: tt.err,
+			}
+
+			router := newTestRouter(t, client, tt.userID)
+
+			req := httptest.NewRequest(
+				http.MethodPost,
+				"/api/shared-note/copy",
+				nil,
+			)
+
+			if tt.authorization != "" {
+				req.Header.Set(
+					"Authorization",
+					tt.authorization,
+				)
+			}
+
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+
+			assert.Equal(t, tt.expectedCode, rec.Code)
+			assert.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
+
+			if tt.called {
+				assert.Equal(t, userID.String(), client.copyUserID)
+				assert.Equal(t, "secret", client.token)
+			} else {
+				assert.Empty(t, client.copyUserID)
+				assert.Empty(t, client.token)
+			}
+
+			if tt.expectedCode == http.StatusCreated {
+				assert.JSONEq(
+					t,
+					`{"note_id":"`+noteID.String()+`"}`,
+					rec.Body.String(),
+				)
+			}
+		})
 	}
 }

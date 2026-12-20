@@ -129,7 +129,16 @@ func main() {
 	notesUC.SetIconStorage(iconStorage)
 	notesHandler := notesGrpc.NewHandler(notesUC)
 	notesGen.RegisterNotesServer(server, notesHandler)
-	sharegen.RegisterNoteSharesServer(server, noteshare.NewServer(repo, attachmentsStorage, env.Duration("NOTE_SHARE_TTL", defaultShareTTL)))
+	sharegen.RegisterNoteSharesServer(
+		server,
+		noteshare.NewServer(
+			repo,
+			attachmentsStorage,
+			headerStorage,
+			iconStorage,
+			env.Duration("NOTE_SHARE_TTL", defaultShareTTL),
+		),
+	)
 
 	pushSender, err := calendar.NewPushSender(
 		os.Getenv("CALENDAR_VAPID_PUBLIC_KEY"),

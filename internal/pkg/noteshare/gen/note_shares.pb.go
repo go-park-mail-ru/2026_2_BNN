@@ -268,6 +268,102 @@ func (x *SharedNote) GetJson() []byte {
 	return nil
 }
 
+type CopySharedNoteRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Token         string                 `protobuf:"bytes,2,opt,name=token,proto3" json:"token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CopySharedNoteRequest) Reset() {
+	*x = CopySharedNoteRequest{}
+	mi := &file_proto_note_shares_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CopySharedNoteRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CopySharedNoteRequest) ProtoMessage() {}
+
+func (x *CopySharedNoteRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_note_shares_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CopySharedNoteRequest.ProtoReflect.Descriptor instead.
+func (*CopySharedNoteRequest) Descriptor() ([]byte, []int) {
+	return file_proto_note_shares_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *CopySharedNoteRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *CopySharedNoteRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+type CopySharedNoteResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	NoteId        string                 `protobuf:"bytes,1,opt,name=note_id,json=noteId,proto3" json:"note_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CopySharedNoteResponse) Reset() {
+	*x = CopySharedNoteResponse{}
+	mi := &file_proto_note_shares_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CopySharedNoteResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CopySharedNoteResponse) ProtoMessage() {}
+
+func (x *CopySharedNoteResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_note_shares_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CopySharedNoteResponse.ProtoReflect.Descriptor instead.
+func (*CopySharedNoteResponse) Descriptor() ([]byte, []int) {
+	return file_proto_note_shares_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *CopySharedNoteResponse) GetNoteId() string {
+	if x != nil {
+		return x.NoteId
+	}
+	return ""
+}
+
 var File_proto_note_shares_proto protoreflect.FileDescriptor
 
 const file_proto_note_shares_proto_rawDesc = "" +
@@ -287,14 +383,20 @@ const file_proto_note_shares_proto_rawDesc = "" +
 	"\rattachment_id\x18\x02 \x01(\tR\fattachmentId\" \n" +
 	"\n" +
 	"SharedNote\x12\x12\n" +
-	"\x04json\x18\x01 \x01(\fR\x04json2\xe8\x02\n" +
+	"\x04json\x18\x01 \x01(\fR\x04json\"F\n" +
+	"\x15CopySharedNoteRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x14\n" +
+	"\x05token\x18\x02 \x01(\tR\x05token\"1\n" +
+	"\x16CopySharedNoteResponse\x12\x17\n" +
+	"\anote_id\x18\x01 \x01(\tR\x06noteId2\xbf\x03\n" +
 	"\n" +
 	"NoteShares\x12>\n" +
 	"\bGetShare\x12\x1c.noteshare.ShareOwnerRequest\x1a\x14.noteshare.ShareLink\x12A\n" +
 	"\vRotateShare\x12\x1c.noteshare.ShareOwnerRequest\x1a\x14.noteshare.ShareLink\x12C\n" +
 	"\vRevokeShare\x12\x1c.noteshare.ShareOwnerRequest\x1a\x16.google.protobuf.Empty\x12D\n" +
 	"\rGetSharedNote\x12\x1c.noteshare.SharedNoteRequest\x1a\x15.noteshare.SharedNote\x12L\n" +
-	"\x13GetSharedAttachment\x12\".noteshare.SharedAttachmentRequest\x1a\x11.attachments.FileB$Z\"bnn/internal/pkg/noteshare/gen;genb\x06proto3"
+	"\x13GetSharedAttachment\x12\".noteshare.SharedAttachmentRequest\x1a\x11.attachments.File\x12U\n" +
+	"\x0eCopySharedNote\x12 .noteshare.CopySharedNoteRequest\x1a!.noteshare.CopySharedNoteResponseB$Z\"bnn/internal/pkg/noteshare/gen;genb\x06proto3"
 
 var (
 	file_proto_note_shares_proto_rawDescOnce sync.Once
@@ -308,31 +410,35 @@ func file_proto_note_shares_proto_rawDescGZIP() []byte {
 	return file_proto_note_shares_proto_rawDescData
 }
 
-var file_proto_note_shares_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_proto_note_shares_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_proto_note_shares_proto_goTypes = []any{
 	(*ShareOwnerRequest)(nil),       // 0: noteshare.ShareOwnerRequest
 	(*ShareLink)(nil),               // 1: noteshare.ShareLink
 	(*SharedNoteRequest)(nil),       // 2: noteshare.SharedNoteRequest
 	(*SharedAttachmentRequest)(nil), // 3: noteshare.SharedAttachmentRequest
 	(*SharedNote)(nil),              // 4: noteshare.SharedNote
-	(*timestamppb.Timestamp)(nil),   // 5: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),           // 6: google.protobuf.Empty
-	(*gen.File)(nil),                // 7: attachments.File
+	(*CopySharedNoteRequest)(nil),   // 5: noteshare.CopySharedNoteRequest
+	(*CopySharedNoteResponse)(nil),  // 6: noteshare.CopySharedNoteResponse
+	(*timestamppb.Timestamp)(nil),   // 7: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),           // 8: google.protobuf.Empty
+	(*gen.File)(nil),                // 9: attachments.File
 }
 var file_proto_note_shares_proto_depIdxs = []int32{
-	5, // 0: noteshare.ShareLink.expires_at:type_name -> google.protobuf.Timestamp
+	7, // 0: noteshare.ShareLink.expires_at:type_name -> google.protobuf.Timestamp
 	0, // 1: noteshare.NoteShares.GetShare:input_type -> noteshare.ShareOwnerRequest
 	0, // 2: noteshare.NoteShares.RotateShare:input_type -> noteshare.ShareOwnerRequest
 	0, // 3: noteshare.NoteShares.RevokeShare:input_type -> noteshare.ShareOwnerRequest
 	2, // 4: noteshare.NoteShares.GetSharedNote:input_type -> noteshare.SharedNoteRequest
 	3, // 5: noteshare.NoteShares.GetSharedAttachment:input_type -> noteshare.SharedAttachmentRequest
-	1, // 6: noteshare.NoteShares.GetShare:output_type -> noteshare.ShareLink
-	1, // 7: noteshare.NoteShares.RotateShare:output_type -> noteshare.ShareLink
-	6, // 8: noteshare.NoteShares.RevokeShare:output_type -> google.protobuf.Empty
-	4, // 9: noteshare.NoteShares.GetSharedNote:output_type -> noteshare.SharedNote
-	7, // 10: noteshare.NoteShares.GetSharedAttachment:output_type -> attachments.File
-	6, // [6:11] is the sub-list for method output_type
-	1, // [1:6] is the sub-list for method input_type
+	5, // 6: noteshare.NoteShares.CopySharedNote:input_type -> noteshare.CopySharedNoteRequest
+	1, // 7: noteshare.NoteShares.GetShare:output_type -> noteshare.ShareLink
+	1, // 8: noteshare.NoteShares.RotateShare:output_type -> noteshare.ShareLink
+	8, // 9: noteshare.NoteShares.RevokeShare:output_type -> google.protobuf.Empty
+	4, // 10: noteshare.NoteShares.GetSharedNote:output_type -> noteshare.SharedNote
+	9, // 11: noteshare.NoteShares.GetSharedAttachment:output_type -> attachments.File
+	6, // 12: noteshare.NoteShares.CopySharedNote:output_type -> noteshare.CopySharedNoteResponse
+	7, // [7:13] is the sub-list for method output_type
+	1, // [1:7] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
 	1, // [1:1] is the sub-list for extension extendee
 	0, // [0:1] is the sub-list for field type_name
@@ -349,7 +455,7 @@ func file_proto_note_shares_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_note_shares_proto_rawDesc), len(file_proto_note_shares_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -39,6 +39,7 @@ type Usecase struct {
 	tools   []aitools.Tool
 	metrics metrics.Assistant
 	limiter *ratelimit.Limiter
+	now     func() time.Time
 
 	busyMu sync.Mutex
 	busy   map[uuid.UUID]struct{}
@@ -62,6 +63,7 @@ func NewUsecase(
 		tools:   tools,
 		metrics: metrics,
 		limiter: ratelimit.New(rate.Every(time.Minute/messagesPerMinute), messageBurst, limiterIdleTTL),
+		now:     time.Now,
 		busy:    make(map[uuid.UUID]struct{}),
 	}
 }

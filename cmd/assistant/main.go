@@ -15,6 +15,7 @@ import (
 	"bnn/internal/pkg/assistant/llm"
 	assistantRepo "bnn/internal/pkg/assistant/repo/postgres"
 	assistantUsecase "bnn/internal/pkg/assistant/usecase"
+	calendarGen "bnn/internal/pkg/calendar/gen"
 	"bnn/internal/pkg/database"
 	"bnn/internal/pkg/logger"
 	"bnn/internal/pkg/metrics"
@@ -66,7 +67,7 @@ func main() {
 	defer notesConn.Close()
 
 	notesService := notesClient.NewClient(notesConn)
-	tools, err := aitools.New(notesService, tagsClient.NewClient(notesConn))
+	tools, err := aitools.New(notesService, tagsClient.NewClient(notesConn), calendarGen.NewCalendarClient(notesConn))
 	if err != nil {
 		slog.ErrorContext(ctx, "Failed to create AI tools", "error", err)
 		os.Exit(1)

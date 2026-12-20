@@ -27,6 +27,7 @@ const (
 	rejectedResult = "Пользователь отклонил это действие. Не повторяй его без новой просьбы."
 	unknownTool    = "Такого инструмента нет, используй только инструменты из списка."
 	tooManyRounds  = "Я сделал слишком много шагов подряд и остановился. Напишите, если нужно продолжить."
+	nowHint        = "\nСейчас %s (UTC)."
 	openNoteHint   = "\nПользователь сейчас открыл заметку «%s» (id %s). Слова «сюда», «здесь», «эта заметка» относятся к ней."
 	untitledNote   = "Без названия"
 
@@ -231,25 +232,27 @@ func (u *Usecase) completionRequest(ctx context.Context, chat models.AIChat, ope
 	}
 
 	return assistant.CompletionRequest{
-		BaseURL: provider.baseURL,
-		APIKey:  string(apiKey),
-		Model:   model,
-		System:  u.systemPrompt(ctx, chat.UserID, openNoteID),
-		Tools:   u.tools,
+		BaseURL:       provider.baseURL,
+		APIKey:        string(apiKey),
+		Model:         model,
+		System:        u.systemPrompt(ctx, chat.UserID, openNoteID),
+		Tools:         u.tools,
+		KeepReasoning: provider.keepReasoning,
 	}, nil
 }
 
 func (u *Usecase) systemPrompt(ctx context.Context, userID, openNoteID uuid.UUID) string {
+	prompt := aitools.Instructions + fmt.Sprintf(nowHint, u.now().UTC().Format(time.RFC3339))
 	if openNoteID == uuid.Nil {
-		return aitools.Instructions
+		return prompt
 	}
 
 	note, err := u.notes.GetNote(ctx, userID, openNoteID)
 	if err != nil {
-		return aitools.Instructions
+		return prompt
 	}
 
-	return aitools.Instructions + fmt.Sprintf(openNoteHint, lo.CoalesceOrEmpty(note.Title, untitledNote), note.ID)
+	return prompt + fmt.Sprintf(openNoteHint, lo.CoalesceOrEmpty(note.Title, untitledNote), note.ID)
 }
 
 func (u *Usecase) needsConfirmation(calls []models.AIToolCall) bool {
@@ -343,11 +346,15 @@ func answerError(err error) error {
 }
 
 func pendingCalls(history []models.AIMessage) []models.AIToolCall {
-	if len(history) == 0 {
+	request, at, ok := lo.FindLastIndexOf(history, func(m models.AIMessage) bool { return len(m.ToolCalls) > 0 })
+	if !ok {
 		return nil
 	}
 
-	return history[len(history)-1].ToolCalls
+	answered := lo.FilterMap(history[at+1:], func(m models.AIMessage, _ int) (string, bool) {
+		return m.ToolCallID, m.Role == "tool"
+	})
+	return lo.Reject(request.ToolCalls, func(c models.AIToolCall, _ int) bool { return lo.Contains(answered, c.ID) })
 }
 
 func lastMessages(history []models.AIMessage) []models.AIMessage {

@@ -7,10 +7,11 @@ import (
 )
 
 type providerConfig struct {
-	info         models.AIProvider
-	baseURL      string
-	checkPath    string
-	defaultModel string
+	info          models.AIProvider
+	baseURL       string
+	checkPath     string
+	defaultModel  string
+	keepReasoning bool
 }
 
 var providers = []providerConfig{
@@ -27,10 +28,11 @@ var providers = []providerConfig{
 		defaultModel: "gemini-3.8-flash",
 	},
 	{
-		info:         models.AIProvider{ID: "deepseek", Name: "DeepSeek", KeysURL: "https://platform.deepseek.com/api_keys"},
-		baseURL:      "https://api.deepseek.com",
-		checkPath:    "models",
-		defaultModel: "deepseek-flash",
+		info:          models.AIProvider{ID: "deepseek", Name: "DeepSeek", KeysURL: "https://platform.deepseek.com/api_keys"},
+		baseURL:       "https://api.deepseek.com",
+		checkPath:     "models",
+		defaultModel:  "deepseek-flash",
+		keepReasoning: true,
 	},
 	{
 		info:         models.AIProvider{ID: "openrouter", Name: "OpenRouter", KeysURL: "https://openrouter.ai/keys"},

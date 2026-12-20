@@ -32,9 +32,10 @@ type AIChat struct {
 }
 
 type AIToolCall struct {
-	ID        string
-	Name      string
-	Arguments string
+	ID           string
+	Name         string
+	Arguments    string
+	ProviderData string
 }
 
 type AIMessage struct {
@@ -42,6 +43,7 @@ type AIMessage struct {
 	ChatID     uuid.UUID
 	Role       string
 	Content    string
+	Reasoning  string
 	ToolCalls  []AIToolCall
 	ToolCallID string
 	CreatedAt  time.Time

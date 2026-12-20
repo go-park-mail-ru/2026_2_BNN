@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"bnn/internal/pkg/aitools"
+	calendarGen "bnn/internal/pkg/calendar/gen"
 	"bnn/internal/pkg/metrics"
 	"bnn/internal/pkg/notes"
 	"bnn/internal/pkg/tags"
@@ -22,8 +23,8 @@ const (
 	unknownTool  = "unknown"
 )
 
-func NewServer(notesUC notes.Usecase, tagsUC tags.Usecase, m metrics.MCP) (*mcp.Server, error) {
-	tools, err := aitools.New(notesUC, tagsUC)
+func NewServer(notesUC notes.Usecase, tagsUC tags.Usecase, calendar calendarGen.CalendarClient, m metrics.MCP) (*mcp.Server, error) {
+	tools, err := aitools.New(notesUC, tagsUC, calendar)
 	if err != nil {
 		return nil, err
 	}

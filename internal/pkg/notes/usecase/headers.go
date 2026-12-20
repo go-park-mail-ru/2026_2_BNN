@@ -18,33 +18,6 @@ var allowedImageTypes = map[string]string{
 	"image/webp": ".webp",
 }
 
-var headerPresets = map[string]bool{
-	"lagoon":   true,
-	"dunes":    true,
-	"arches":   true,
-	"pebbles":  true,
-	"ribbon":   true,
-	"terraces": true,
-	"tide":     true,
-	"halo":     true,
-	"folds":    true,
-	"islands":  true,
-	"vault":    true,
-	"petals":   true,
-}
-
-var paletteColors = map[string]bool{
-	"#73B0FFFF": true,
-	"#5CC9A7FF": true,
-	"#8BCF6AFF": true,
-	"#F5C451FF": true,
-	"#FF9F5AFF": true,
-	"#F47C7CFF": true,
-	"#F28FC5FF": true,
-	"#A98BF0FF": true,
-	"#9AA8BAFF": true,
-}
-
 var errHeadersUnconfigured = errors.New("note headers storage is not configured")
 
 func (u *Usecase) SetHeaderStorage(storage notes.FileStorage) {
@@ -87,7 +60,7 @@ func (u *Usecase) SetHeaderPreset(ctx context.Context, userID, noteID uuid.UUID,
 		return models.Note{}, errHeadersUnconfigured
 	}
 	color = strings.ToUpper(color)
-	if !headerPresets[presetID] || !paletteColors[color] {
+	if !notes.HasPreset(notes.CoverPresets, presetID) || !notes.HasPreset(notes.PaletteColors, color) {
 		return models.Note{}, models.ErrValidation
 	}
 	if err := u.checkCanEdit(ctx, userID, noteID); err != nil {

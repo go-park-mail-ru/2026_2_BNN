@@ -1,0 +1,1 @@
+ALTER TABLE ai_messages ADD COLUMN reasoning TEXT NOT NULL DEFAULT '';

@@ -60,10 +60,11 @@ type NoteReader interface {
 }
 
 type CompletionRequest struct {
-	BaseURL  string
-	APIKey   string
-	Model    string
-	System   string
-	Messages []models.AIMessage
-	Tools    []aitools.Tool
+	BaseURL       string
+	APIKey        string
+	Model         string
+	System        string
+	Messages      []models.AIMessage
+	Tools         []aitools.Tool
+	KeepReasoning bool
 }

@@ -20,6 +20,8 @@ import (
 
 const testSecret = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
 
+var testNow = time.Date(2026, time.December, 19, 12, 30, 0, 0, time.FixedZone("MSK", 3*60*60))
+
 type testDeps struct {
 	uc      *Usecase
 	repo    *mocks.MockRepo
@@ -67,6 +69,7 @@ func newTestUsecase(t *testing.T, tools ...aitools.Tool) testDeps {
 		metrics: &fakeMetrics{},
 	}
 	d.uc = NewUsecase(d.repo, d.checker, box, d.model, d.notes, tools, d.metrics)
+	d.uc.now = func() time.Time { return testNow }
 	return d
 }
 

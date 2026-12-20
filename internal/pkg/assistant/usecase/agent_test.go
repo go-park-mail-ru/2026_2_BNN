@@ -173,7 +173,7 @@ func TestSendMessageReadToolRunsWithoutAsking(t *testing.T) {
 	assert.Equal(t, "c1", a.saved[2].ToolCallID)
 	assert.Equal(t, []string{a.chat.UserID.String() + ` {"note_id":"n1"}`}, a.runs)
 	assert.Len(t, (*requests)[1].Messages, 3)
-	assert.Equal(t, aitools.Instructions, (*requests)[0].System)
+	assert.Equal(t, aitools.Instructions+"\nСейчас 2026-12-19T09:30:00Z (UTC).", (*requests)[0].System)
 	assert.Equal(t, []string{"get_note ok"}, a.metrics.tools)
 	assert.Equal(t, []int{2}, a.metrics.rounds)
 }
@@ -268,7 +268,7 @@ func TestSendMessageOpenNoteUnavailable(t *testing.T) {
 
 	err := a.uc.SendMessage(context.Background(), a.chat.UserID, a.chat.ID, "привет", noteID, a.stream)
 	require.NoError(t, err)
-	assert.Equal(t, aitools.Instructions, (*requests)[0].System)
+	assert.Equal(t, aitools.Instructions+"\nСейчас 2026-12-19T09:30:00Z (UTC).", (*requests)[0].System)
 }
 
 func TestSendMessageUntitledOpenNote(t *testing.T) {
@@ -634,4 +634,41 @@ func TestLastMessages(t *testing.T) {
 func TestAutoTitle(t *testing.T) {
 	assert.Equal(t, "Купить молоко", autoTitle("Купить молоко\nи хлеб"))
 	assert.Equal(t, strings.Repeat("я", autoTitleLength)+"…", autoTitle(strings.Repeat("я", autoTitleLength+10)))
+}
+
+func TestPendingCalls(t *testing.T) {
+	request := calls(call("c1", "get_note"), call("c2", "add_blocks"))
+	answer := func(id string) models.AIMessage { return models.AIMessage{Role: "tool", ToolCallID: id} }
+
+	tests := []struct {
+		name    string
+		history []models.AIMessage
+		want    []models.AIToolCall
+	}{
+		{"empty", nil, nil},
+		{"no calls", []models.AIMessage{{Role: "user"}, text("Привет")}, nil},
+		{"all waiting", []models.AIMessage{{Role: "user"}, request}, request.ToolCalls},
+		{"one answered", []models.AIMessage{{Role: "user"}, request, answer("c1")}, []models.AIToolCall{call("c2", "add_blocks")}},
+		{"all answered", []models.AIMessage{{Role: "user"}, request, answer("c2"), answer("c1"), text("Готово")}, []models.AIToolCall{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, pendingCalls(tt.history))
+		})
+	}
+}
+
+func TestCompletionRequestReasoning(t *testing.T) {
+	for provider, want := range map[string]bool{"deepseek": true, "openai": false} {
+		t.Run(provider, func(t *testing.T) {
+			a := newAgentTest(t, false)
+			a.chat.Provider = provider
+			sealed := a.box.Seal([]byte("sk-real-key"), keyContext(a.chat.UserID, provider))
+			a.repo.EXPECT().ReadConnectionKey(gomock.Any(), a.chat.UserID, provider).Return("model", sealed, nil)
+
+			req, err := a.uc.completionRequest(context.Background(), a.chat, uuid.Nil)
+			require.NoError(t, err)
+			assert.Equal(t, want, req.KeepReasoning)
+		})
+	}
 }

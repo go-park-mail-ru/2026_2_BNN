@@ -56,7 +56,7 @@ func (u *Usecase) SetIconPreset(ctx context.Context, userID, noteID uuid.UUID, p
 		return models.Note{}, errIconsUnconfigured
 	}
 	color = strings.ToUpper(color)
-	if !iconPresetPattern.MatchString(presetID) || !paletteColors[color] {
+	if !iconPresetPattern.MatchString(presetID) || !notes.HasPreset(notes.PaletteColors, color) {
 		return models.Note{}, models.ErrValidation
 	}
 	if err := u.checkCanEdit(ctx, userID, noteID); err != nil {

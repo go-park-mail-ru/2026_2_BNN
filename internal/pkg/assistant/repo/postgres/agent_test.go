@@ -72,13 +72,13 @@ func TestAddMessage(t *testing.T) {
 	now := time.Now().UTC()
 	text := models.AIMessage{ID: uuid.NewV4(), ChatID: uuid.NewV4(), Role: "user", Content: "привет"}
 	call := models.AIMessage{
-		ID: uuid.NewV4(), ChatID: text.ChatID, Role: "assistant",
-		ToolCalls: []models.AIToolCall{{ID: "call_1", Name: "get_note", Arguments: `{"note_id":"x"}`}},
+		ID: uuid.NewV4(), ChatID: text.ChatID, Role: "assistant", Reasoning: "читаю заметку",
+		ToolCalls: []models.AIToolCall{{ID: "call_1", Name: "get_note", Arguments: `{"note_id":"x"}`, ProviderData: `{"google":{}}`}},
 	}
 
 	t.Run("text", func(t *testing.T) {
 		mock, repo := newMock(t)
-		mock.ExpectQuery(addMessageQuery).WithArgs(text.ID, text.ChatID, "user", "привет", []byte(nil), "").
+		mock.ExpectQuery(addMessageQuery).WithArgs(text.ID, text.ChatID, "user", "привет", "", []byte(nil), "").
 			WillReturnRows(pgxmock.NewRows([]string{"created_at"}).AddRow(now))
 
 		got, err := repo.AddMessage(context.Background(), text)
@@ -89,7 +89,8 @@ func TestAddMessage(t *testing.T) {
 	t.Run("tool calls", func(t *testing.T) {
 		mock, repo := newMock(t)
 		mock.ExpectQuery(addMessageQuery).
-			WithArgs(call.ID, call.ChatID, "assistant", "", []byte(`[{"id":"call_1","name":"get_note","arguments":"{\"note_id\":\"x\"}"}]`), "").
+			WithArgs(call.ID, call.ChatID, "assistant", "", "читаю заметку",
+				[]byte(`[{"id":"call_1","name":"get_note","arguments":"{\"note_id\":\"x\"}","provider_data":"{\"google\":{}}"}]`), "").
 			WillReturnRows(pgxmock.NewRows([]string{"created_at"}).AddRow(now))
 
 		_, err := repo.AddMessage(context.Background(), call)
@@ -98,7 +99,7 @@ func TestAddMessage(t *testing.T) {
 
 	t.Run("error", func(t *testing.T) {
 		mock, repo := newMock(t)
-		mock.ExpectQuery(addMessageQuery).WithArgs(text.ID, text.ChatID, "user", "привет", []byte(nil), "").WillReturnError(errDB)
+		mock.ExpectQuery(addMessageQuery).WithArgs(text.ID, text.ChatID, "user", "привет", "", []byte(nil), "").WillReturnError(errDB)
 
 		_, err := repo.AddMessage(context.Background(), text)
 		assert.ErrorIs(t, err, errDB)

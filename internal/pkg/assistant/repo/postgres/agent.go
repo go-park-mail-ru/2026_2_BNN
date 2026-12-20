@@ -45,7 +45,7 @@ func (r *Repo) ReadConnectionKey(ctx context.Context, userID uuid.UUID, provider
 }
 
 func (r *Repo) AddMessage(ctx context.Context, msg models.AIMessage) (models.AIMessage, error) {
-	err := r.db.QueryRow(ctx, addMessageQuery, msg.ID, msg.ChatID, msg.Role, msg.Content, encodeToolCalls(msg.ToolCalls), msg.ToolCallID).
+	err := r.db.QueryRow(ctx, addMessageQuery, msg.ID, msg.ChatID, msg.Role, msg.Content, msg.Reasoning, encodeToolCalls(msg.ToolCalls), msg.ToolCallID).
 		Scan(&msg.CreatedAt)
 	if err != nil {
 		return models.AIMessage{}, fmt.Errorf("add ai message: %w", err)
@@ -68,7 +68,7 @@ func encodeToolCalls(calls []models.AIToolCall) []byte {
 	}
 
 	raw, _ := json.Marshal(lo.Map(calls, func(c models.AIToolCall, _ int) toolCallRow {
-		return toolCallRow{ID: c.ID, Name: c.Name, Arguments: c.Arguments}
+		return toolCallRow{ID: c.ID, Name: c.Name, Arguments: c.Arguments, ProviderData: c.ProviderData}
 	}))
 
 	return raw

@@ -16,7 +16,7 @@ import (
 
 var (
 	chatColumns    = []string{"id", "user_id", "title", "provider", "full_access", "created_at", "updated_at"}
-	messageColumns = []string{"id", "chat_id", "role", "content", "tool_calls", "tool_call_id", "created_at"}
+	messageColumns = []string{"id", "chat_id", "role", "content", "reasoning", "tool_calls", "tool_call_id", "created_at"}
 )
 
 func newChat() models.AIChat {
@@ -176,17 +176,18 @@ func TestReadMessages(t *testing.T) {
 	now := time.Now().UTC()
 	user := models.AIMessage{ID: uuid.NewV4(), ChatID: chatID, Role: "user", Content: "что в заметке План?", CreatedAt: now}
 	call := models.AIMessage{
-		ID: uuid.NewV4(), ChatID: chatID, Role: "assistant", CreatedAt: now,
-		ToolCalls: []models.AIToolCall{{ID: "call_1", Name: "search_notes", Arguments: `{"query":"План"}`}},
+		ID: uuid.NewV4(), ChatID: chatID, Role: "assistant", Reasoning: "ищу план", CreatedAt: now,
+		ToolCalls: []models.AIToolCall{{ID: "call_1", Name: "search_notes", Arguments: `{"query":"План"}`, ProviderData: `{"google":{}}`}},
 	}
 	result := models.AIMessage{ID: uuid.NewV4(), ChatID: chatID, Role: "tool", Content: "Найдено: План", ToolCallID: "call_1", CreatedAt: now}
 
 	t.Run("ok", func(t *testing.T) {
 		mock, repo := newMock(t)
 		mock.ExpectQuery(readMessagesQuery).WithArgs(chatID).WillReturnRows(pgxmock.NewRows(messageColumns).
-			AddRow(user.ID.String(), chatID.String(), user.Role, user.Content, nil, "", now).
-			AddRow(call.ID.String(), chatID.String(), call.Role, "", []byte(`[{"id":"call_1","name":"search_notes","arguments":"{\"query\":\"План\"}"}]`), "", now).
-			AddRow(result.ID.String(), chatID.String(), result.Role, result.Content, nil, "call_1", now))
+			AddRow(user.ID.String(), chatID.String(), user.Role, user.Content, "", nil, "", now).
+			AddRow(call.ID.String(), chatID.String(), call.Role, "", "ищу план",
+				[]byte(`[{"id":"call_1","name":"search_notes","arguments":"{\"query\":\"План\"}","provider_data":"{\"google\":{}}"}]`), "", now).
+			AddRow(result.ID.String(), chatID.String(), result.Role, result.Content, "", nil, "call_1", now))
 
 		got, err := repo.ReadMessages(context.Background(), chatID)
 		require.NoError(t, err)
@@ -196,7 +197,7 @@ func TestReadMessages(t *testing.T) {
 	t.Run("broken tool calls", func(t *testing.T) {
 		mock, repo := newMock(t)
 		mock.ExpectQuery(readMessagesQuery).WithArgs(chatID).WillReturnRows(pgxmock.NewRows(messageColumns).
-			AddRow(call.ID.String(), chatID.String(), call.Role, "", []byte(`не json`), "", now))
+			AddRow(call.ID.String(), chatID.String(), call.Role, "", "", []byte(`не json`), "", now))
 
 		_, err := repo.ReadMessages(context.Background(), chatID)
 		assert.Error(t, err)
@@ -205,7 +206,7 @@ func TestReadMessages(t *testing.T) {
 	t.Run("scan error", func(t *testing.T) {
 		mock, repo := newMock(t)
 		mock.ExpectQuery(readMessagesQuery).WithArgs(chatID).WillReturnRows(pgxmock.NewRows(messageColumns).
-			AddRow("not uuid", chatID.String(), user.Role, user.Content, nil, "", now))
+			AddRow("not uuid", chatID.String(), user.Role, user.Content, "", nil, "", now))
 
 		_, err := repo.ReadMessages(context.Background(), chatID)
 		assert.Error(t, err)

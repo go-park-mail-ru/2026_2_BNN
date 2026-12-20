@@ -29,6 +29,7 @@ const (
 	tokenIssuer    = "bnn-code-run"
 	runTTL         = 15 * time.Minute
 	requestTimeout = 12 * time.Second
+	startTimeout   = 20 * time.Second
 	maxBodyBytes   = 400 << 10
 	maxStdinBytes  = 64 << 10
 	maxSourceBytes = 100_000
@@ -92,7 +93,7 @@ func (h *Handler) Start(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), requestTimeout)
+	ctx, cancel := context.WithTimeout(r.Context(), startTimeout)
 	defer cancel()
 
 	note, err := h.notes.GetNote(ctx, target.userID, target.noteID)

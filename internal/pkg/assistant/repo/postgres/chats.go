@@ -33,9 +33,10 @@ var deleteChatQuery string
 var readMessagesQuery string
 
 type toolCallRow struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Arguments string `json:"arguments"`
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	Arguments    string `json:"arguments"`
+	ProviderData string `json:"provider_data,omitempty"`
 }
 
 func (r *Repo) ReadChats(ctx context.Context, userID uuid.UUID) ([]models.AIChat, error) {
@@ -98,7 +99,7 @@ func (r *Repo) ReadMessages(ctx context.Context, chatID uuid.UUID) ([]models.AIM
 	for rows.Next() {
 		var msg models.AIMessage
 		var toolCalls []byte
-		err := rows.Scan(&msg.ID, &msg.ChatID, &msg.Role, &msg.Content, &toolCalls, &msg.ToolCallID, &msg.CreatedAt)
+		err := rows.Scan(&msg.ID, &msg.ChatID, &msg.Role, &msg.Content, &msg.Reasoning, &toolCalls, &msg.ToolCallID, &msg.CreatedAt)
 		if err != nil {
 			return nil, fmt.Errorf("scan ai message: %w", err)
 		}
@@ -139,6 +140,6 @@ func decodeToolCalls(raw []byte) ([]models.AIToolCall, error) {
 	}
 
 	return lo.Map(rows, func(c toolCallRow, _ int) models.AIToolCall {
-		return models.AIToolCall{ID: c.ID, Name: c.Name, Arguments: c.Arguments}
+		return models.AIToolCall{ID: c.ID, Name: c.Name, Arguments: c.Arguments, ProviderData: c.ProviderData}
 	}), nil
 }

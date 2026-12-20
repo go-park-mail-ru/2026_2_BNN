@@ -105,6 +105,7 @@ func main() {
 	notesService := notesClient.NewClient(notesConn)
 	tagsService := tagsClient.NewClient(notesConn)
 	attachmentsService := attachmentsClient.NewClient(notesConn)
+	calendarService := calendarGen.NewCalendarClient(notesConn)
 	assistantService := assistantClient.NewClient(assistantConn)
 
 	pdfHandler, err := exportpdf.NewHandler(
@@ -172,7 +173,7 @@ func main() {
 
 	calendar.RegisterHTTP(
 		apiRouter,
-		calendarGen.NewCalendarClient(notesConn),
+		calendarService,
 	)
 
 	shareHTTP.RegisterAuthenticated(apiRouter)
@@ -229,7 +230,7 @@ func main() {
 		ResponseErrorHandlerFunc: httpjson.ResponseError,
 	}), apiRouter)
 
-	mcpHandler, err := bnnmcp.NewHandler(authService, notesService, tagsService, mcpMetrics)
+	mcpHandler, err := bnnmcp.NewHandler(authService, notesService, tagsService, calendarService, mcpMetrics)
 	if err != nil {
 		slog.ErrorContext(ctx, "Failed to create MCP handler", "error", err)
 		os.Exit(1)

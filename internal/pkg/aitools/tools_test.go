@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	calendarmocks "bnn/internal/pkg/calendar/mocks"
 	notesmocks "bnn/internal/pkg/notes/mocks"
 	tagsmocks "bnn/internal/pkg/tags/mocks"
 
@@ -27,15 +28,26 @@ func newTools(t *testing.T) (*testTools, *notesmocks.MockUsecase, uuid.UUID) {
 }
 
 func newToolsWithTags(t *testing.T) (*testTools, *notesmocks.MockUsecase, *tagsmocks.MockUsecase, uuid.UUID) {
+	tools, notesUC, tagsUC, _, userID := newAllTools(t)
+	return tools, notesUC, tagsUC, userID
+}
+
+func newToolsWithCalendar(t *testing.T) (*testTools, *calendarmocks.MockCalendarClient, uuid.UUID) {
+	tools, _, _, calendar, userID := newAllTools(t)
+	return tools, calendar, userID
+}
+
+func newAllTools(t *testing.T) (*testTools, *notesmocks.MockUsecase, *tagsmocks.MockUsecase, *calendarmocks.MockCalendarClient, uuid.UUID) {
 	ctrl := gomock.NewController(t)
 	notesUC := notesmocks.NewMockUsecase(ctrl)
 	tagsUC := tagsmocks.NewMockUsecase(ctrl)
+	calendar := calendarmocks.NewMockCalendarClient(ctrl)
 	userID := uuid.NewV4()
 
-	list, err := New(notesUC, tagsUC)
+	list, err := New(notesUC, tagsUC, calendar)
 	require.NoError(t, err)
 
-	return &testTools{list: list, userID: userID}, notesUC, tagsUC, userID
+	return &testTools{list: list, userID: userID}, notesUC, tagsUC, calendar, userID
 }
 
 func TestNewToolBadArgs(t *testing.T) {
@@ -84,7 +96,9 @@ func TestNew(t *testing.T) {
 	assert.ElementsMatch(t, []string{
 		"list_notes", "get_note", "search_notes", "list_open_tasks", "list_favorites", "list_notifications",
 		"set_checklist_items", "create_note", "add_blocks", "update_block",
-		"list_tags", "create_tag", "add_note_tag", "remove_note_tag",
+		"list_tags", "create_tag", "add_note_tag", "remove_note_tag", "update_tag", "delete_tag",
+		"rename_note", "set_note_icon", "remove_note_icon", "set_note_cover", "remove_note_cover", "set_favorite", "delete_block",
+		"list_schedule", "get_note_schedule", "schedule_note", "unschedule_note",
 	}, names)
 }
 

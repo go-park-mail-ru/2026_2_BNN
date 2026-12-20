@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"bnn/internal/pkg/auth"
+	calendarGen "bnn/internal/pkg/calendar/gen"
 	"bnn/internal/pkg/metrics"
 	"bnn/internal/pkg/notes"
 	"bnn/internal/pkg/tags"
@@ -15,8 +16,8 @@ import (
 
 const maxRequestBodySize = 1 << 20
 
-func NewHandler(authUC auth.Usecase, notesUC notes.Usecase, tagsUC tags.Usecase, m metrics.MCP) (http.Handler, error) {
-	server, err := NewServer(notesUC, tagsUC, m)
+func NewHandler(authUC auth.Usecase, notesUC notes.Usecase, tagsUC tags.Usecase, calendar calendarGen.CalendarClient, m metrics.MCP) (http.Handler, error) {
+	server, err := NewServer(notesUC, tagsUC, calendar, m)
 	if err != nil {
 		return nil, err
 	}

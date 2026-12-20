@@ -11,6 +11,7 @@ import (
 	"bnn/internal/models"
 	"bnn/internal/pkg/auth"
 	authmocks "bnn/internal/pkg/auth/mocks"
+	calendarmocks "bnn/internal/pkg/calendar/mocks"
 	"bnn/internal/pkg/metrics"
 	"bnn/internal/pkg/notes"
 	notesmocks "bnn/internal/pkg/notes/mocks"
@@ -46,7 +47,8 @@ func newSessionWithTags(t *testing.T) (*mcp.ClientSession, *notesmocks.MockUseca
 }
 
 func newTestHandler(t *testing.T, authUC auth.Usecase, notesUC notes.Usecase, tagsUC tags.Usecase, m metrics.MCP) http.Handler {
-	handler, err := NewHandler(authUC, notesUC, tagsUC, m)
+	calendar := calendarmocks.NewMockCalendarClient(gomock.NewController(t))
+	handler, err := NewHandler(authUC, notesUC, tagsUC, calendar, m)
 	require.NoError(t, err)
 	return handler
 }
@@ -100,7 +102,9 @@ func TestListTools(t *testing.T) {
 	assert.ElementsMatch(t, []string{
 		"list_notes", "get_note", "search_notes", "list_open_tasks", "list_favorites", "list_notifications",
 		"set_checklist_items", "create_note", "add_blocks", "update_block",
-		"list_tags", "create_tag", "add_note_tag", "remove_note_tag",
+		"list_tags", "create_tag", "add_note_tag", "remove_note_tag", "update_tag", "delete_tag",
+		"rename_note", "set_note_icon", "remove_note_icon", "set_note_cover", "remove_note_cover", "set_favorite", "delete_block",
+		"list_schedule", "get_note_schedule", "schedule_note", "unschedule_note",
 	}, names)
 }
 

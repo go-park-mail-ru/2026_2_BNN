@@ -40,3 +40,18 @@ func (h *Handler) ReadNotification(ctx context.Context, in *gen.ReadNotification
 	}
 	return &emptypb.Empty{}, nil
 }
+
+func (h *Handler) DeleteNotification(ctx context.Context, in *gen.DeleteNotificationRequest) (*emptypb.Empty, error) {
+	userID, err := grpcconv.ParseUUID(in.GetUserId())
+	if err != nil {
+		return nil, grpcerr.ToStatus(err)
+	}
+	id, err := grpcconv.ParseUUID(in.GetNotificationId())
+	if err != nil {
+		return nil, grpcerr.ToStatus(err)
+	}
+	if err := h.uc.DeleteNotification(ctx, userID, id); err != nil {
+		return nil, grpcerr.ToStatus(err)
+	}
+	return &emptypb.Empty{}, nil
+}

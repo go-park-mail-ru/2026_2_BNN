@@ -16,6 +16,7 @@ type Usecase interface {
 	ApplyOperations(ctx context.Context, userID, noteID uuid.UUID, req ApplyOperationsRequest) (models.NoteOperationResult, error)
 	GetNotifications(ctx context.Context, userID uuid.UUID, limit int64, cursor string) (models.NotificationPage, error)
 	ReadNotification(ctx context.Context, userID, notificationID uuid.UUID) error
+	DeleteNotification(ctx context.Context, userID, notificationID uuid.UUID) error
 	GetInviteLink(ctx context.Context, userID, noteID uuid.UUID) (*models.NoteInviteLink, error)
 	RotateInviteLink(ctx context.Context, userID, noteID uuid.UUID) (*models.NoteInviteLink, error)
 	RevokeInviteLink(ctx context.Context, userID, noteID uuid.UUID) error
@@ -54,6 +55,7 @@ type Repo interface {
 	ApplyOperations(ctx context.Context, userID, noteID uuid.UUID, req ApplyOperationsRequest, hash []byte) (models.NoteOperationResult, error)
 	ReadNotifications(ctx context.Context, userID uuid.UUID, limit, before int64) (models.NotificationPage, error)
 	MarkNotificationRead(ctx context.Context, userID, notificationID uuid.UUID) error
+	DeleteNotification(ctx context.Context, userID, notificationID uuid.UUID) error
 	ReadInvite(ctx context.Context, userID, noteID uuid.UUID) (*models.NoteInvite, error)
 	RotateInvite(ctx context.Context, userID, noteID, inviteID uuid.UUID, ttl time.Duration) (models.NoteInvite, error)
 	RevokeInvite(ctx context.Context, userID, noteID uuid.UUID) error

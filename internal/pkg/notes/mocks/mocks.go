@@ -190,6 +190,20 @@ func (mr *MockUsecaseMockRecorder) DeleteNote(ctx, userID, noteID any) *gomock.C
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteNote", reflect.TypeOf((*MockUsecase)(nil).DeleteNote), ctx, userID, noteID)
 }
 
+// DeleteNotification mocks base method.
+func (m *MockUsecase) DeleteNotification(ctx context.Context, userID, notificationID uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteNotification", ctx, userID, notificationID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteNotification indicates an expected call of DeleteNotification.
+func (mr *MockUsecaseMockRecorder) DeleteNotification(ctx, userID, notificationID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteNotification", reflect.TypeOf((*MockUsecase)(nil).DeleteNotification), ctx, userID, notificationID)
+}
+
 // GetChildNotes mocks base method.
 func (m *MockUsecase) GetChildNotes(ctx context.Context, userID, noteID uuid.UUID) ([]models.Note, error) {
 	m.ctrl.T.Helper()
@@ -653,6 +667,20 @@ func (m *MockRepo) DeleteNote(ctx context.Context, noteID, userID uuid.UUID) err
 func (mr *MockRepoMockRecorder) DeleteNote(ctx, noteID, userID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteNote", reflect.TypeOf((*MockRepo)(nil).DeleteNote), ctx, noteID, userID)
+}
+
+// DeleteNotification mocks base method.
+func (m *MockRepo) DeleteNotification(ctx context.Context, userID, notificationID uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeleteNotification", ctx, userID, notificationID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeleteNotification indicates an expected call of DeleteNotification.
+func (mr *MockRepoMockRecorder) DeleteNotification(ctx, userID, notificationID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteNotification", reflect.TypeOf((*MockRepo)(nil).DeleteNotification), ctx, userID, notificationID)
 }
 
 // GetNoteUpdatedAt mocks base method.

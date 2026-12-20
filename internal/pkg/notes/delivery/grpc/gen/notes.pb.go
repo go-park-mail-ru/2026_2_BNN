@@ -2232,6 +2232,58 @@ func (x *ReadNotificationRequest) GetNotificationId() string {
 	return ""
 }
 
+type DeleteNotificationRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	UserId         string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	NotificationId string                 `protobuf:"bytes,2,opt,name=notification_id,json=notificationId,proto3" json:"notification_id,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *DeleteNotificationRequest) Reset() {
+	*x = DeleteNotificationRequest{}
+	mi := &file_proto_notes_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteNotificationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteNotificationRequest) ProtoMessage() {}
+
+func (x *DeleteNotificationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_notes_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteNotificationRequest.ProtoReflect.Descriptor instead.
+func (*DeleteNotificationRequest) Descriptor() ([]byte, []int) {
+	return file_proto_notes_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *DeleteNotificationRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *DeleteNotificationRequest) GetNotificationId() string {
+	if x != nil {
+		return x.NotificationId
+	}
+	return ""
+}
+
 type Notification struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -2248,7 +2300,7 @@ type Notification struct {
 
 func (x *Notification) Reset() {
 	*x = Notification{}
-	mi := &file_proto_notes_proto_msgTypes[36]
+	mi := &file_proto_notes_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2260,7 +2312,7 @@ func (x *Notification) String() string {
 func (*Notification) ProtoMessage() {}
 
 func (x *Notification) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_notes_proto_msgTypes[36]
+	mi := &file_proto_notes_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2273,7 +2325,7 @@ func (x *Notification) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Notification.ProtoReflect.Descriptor instead.
 func (*Notification) Descriptor() ([]byte, []int) {
-	return file_proto_notes_proto_rawDescGZIP(), []int{36}
+	return file_proto_notes_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *Notification) GetId() string {
@@ -2343,7 +2395,7 @@ type NotificationPage struct {
 
 func (x *NotificationPage) Reset() {
 	*x = NotificationPage{}
-	mi := &file_proto_notes_proto_msgTypes[37]
+	mi := &file_proto_notes_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2355,7 +2407,7 @@ func (x *NotificationPage) String() string {
 func (*NotificationPage) ProtoMessage() {}
 
 func (x *NotificationPage) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_notes_proto_msgTypes[37]
+	mi := &file_proto_notes_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2368,7 +2420,7 @@ func (x *NotificationPage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NotificationPage.ProtoReflect.Descriptor instead.
 func (*NotificationPage) Descriptor() ([]byte, []int) {
-	return file_proto_notes_proto_rawDescGZIP(), []int{37}
+	return file_proto_notes_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *NotificationPage) GetItems() []*Notification {
@@ -2405,7 +2457,7 @@ type BlockOperation struct {
 
 func (x *BlockOperation) Reset() {
 	*x = BlockOperation{}
-	mi := &file_proto_notes_proto_msgTypes[38]
+	mi := &file_proto_notes_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2417,7 +2469,7 @@ func (x *BlockOperation) String() string {
 func (*BlockOperation) ProtoMessage() {}
 
 func (x *BlockOperation) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_notes_proto_msgTypes[38]
+	mi := &file_proto_notes_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2430,7 +2482,7 @@ func (x *BlockOperation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BlockOperation.ProtoReflect.Descriptor instead.
 func (*BlockOperation) Descriptor() ([]byte, []int) {
-	return file_proto_notes_proto_rawDescGZIP(), []int{38}
+	return file_proto_notes_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *BlockOperation) GetType() string {
@@ -2482,7 +2534,7 @@ type ApplyOperationsRequest struct {
 
 func (x *ApplyOperationsRequest) Reset() {
 	*x = ApplyOperationsRequest{}
-	mi := &file_proto_notes_proto_msgTypes[39]
+	mi := &file_proto_notes_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2494,7 +2546,7 @@ func (x *ApplyOperationsRequest) String() string {
 func (*ApplyOperationsRequest) ProtoMessage() {}
 
 func (x *ApplyOperationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_notes_proto_msgTypes[39]
+	mi := &file_proto_notes_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2507,7 +2559,7 @@ func (x *ApplyOperationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyOperationsRequest.ProtoReflect.Descriptor instead.
 func (*ApplyOperationsRequest) Descriptor() ([]byte, []int) {
-	return file_proto_notes_proto_rawDescGZIP(), []int{39}
+	return file_proto_notes_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *ApplyOperationsRequest) GetUserId() string {
@@ -2563,7 +2615,7 @@ type NoteOperationResult struct {
 
 func (x *NoteOperationResult) Reset() {
 	*x = NoteOperationResult{}
-	mi := &file_proto_notes_proto_msgTypes[40]
+	mi := &file_proto_notes_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2575,7 +2627,7 @@ func (x *NoteOperationResult) String() string {
 func (*NoteOperationResult) ProtoMessage() {}
 
 func (x *NoteOperationResult) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_notes_proto_msgTypes[40]
+	mi := &file_proto_notes_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2588,7 +2640,7 @@ func (x *NoteOperationResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NoteOperationResult.ProtoReflect.Descriptor instead.
 func (*NoteOperationResult) Descriptor() ([]byte, []int) {
-	return file_proto_notes_proto_rawDescGZIP(), []int{40}
+	return file_proto_notes_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *NoteOperationResult) GetVersion() int64 {
@@ -2623,7 +2675,7 @@ type NoteOperationConflict struct {
 
 func (x *NoteOperationConflict) Reset() {
 	*x = NoteOperationConflict{}
-	mi := &file_proto_notes_proto_msgTypes[41]
+	mi := &file_proto_notes_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2635,7 +2687,7 @@ func (x *NoteOperationConflict) String() string {
 func (*NoteOperationConflict) ProtoMessage() {}
 
 func (x *NoteOperationConflict) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_notes_proto_msgTypes[41]
+	mi := &file_proto_notes_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2648,7 +2700,7 @@ func (x *NoteOperationConflict) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NoteOperationConflict.ProtoReflect.Descriptor instead.
 func (*NoteOperationConflict) Descriptor() ([]byte, []int) {
-	return file_proto_notes_proto_rawDescGZIP(), []int{41}
+	return file_proto_notes_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *NoteOperationConflict) GetCode() string {
@@ -2682,7 +2734,7 @@ type ApplyOperationsResponse struct {
 
 func (x *ApplyOperationsResponse) Reset() {
 	*x = ApplyOperationsResponse{}
-	mi := &file_proto_notes_proto_msgTypes[42]
+	mi := &file_proto_notes_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2694,7 +2746,7 @@ func (x *ApplyOperationsResponse) String() string {
 func (*ApplyOperationsResponse) ProtoMessage() {}
 
 func (x *ApplyOperationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_notes_proto_msgTypes[42]
+	mi := &file_proto_notes_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2707,7 +2759,7 @@ func (x *ApplyOperationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyOperationsResponse.ProtoReflect.Descriptor instead.
 func (*ApplyOperationsResponse) Descriptor() ([]byte, []int) {
-	return file_proto_notes_proto_rawDescGZIP(), []int{42}
+	return file_proto_notes_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ApplyOperationsResponse) GetResult() *NoteOperationResult {
@@ -2900,6 +2952,9 @@ const file_proto_notes_proto_rawDesc = "" +
 	"\x06cursor\x18\x03 \x01(\tR\x06cursor\"[\n" +
 	"\x17ReadNotificationRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12'\n" +
+	"\x0fnotification_id\x18\x02 \x01(\tR\x0enotificationId\"]\n" +
+	"\x19DeleteNotificationRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12'\n" +
 	"\x0fnotification_id\x18\x02 \x01(\tR\x0enotificationId\"\xa2\x02\n" +
 	"\fNotification\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
@@ -2947,11 +3002,12 @@ const file_proto_notes_proto_rawDesc = "" +
 	"\x15conflicting_block_ids\x18\x03 \x03(\tR\x13conflictingBlockIds\"\x87\x01\n" +
 	"\x17ApplyOperationsResponse\x122\n" +
 	"\x06result\x18\x01 \x01(\v2\x1a.notes.NoteOperationResultR\x06result\x128\n" +
-	"\bconflict\x18\x02 \x01(\v2\x1c.notes.NoteOperationConflictR\bconflict2\x94\x11\n" +
+	"\bconflict\x18\x02 \x01(\v2\x1c.notes.NoteOperationConflictR\bconflict2\xe4\x11\n" +
 	"\x05Notes\x12P\n" +
 	"\x0fApplyOperations\x12\x1d.notes.ApplyOperationsRequest\x1a\x1e.notes.ApplyOperationsResponse\x12K\n" +
 	"\x10GetNotifications\x12\x1e.notes.GetNotificationsRequest\x1a\x17.notes.NotificationPage\x12J\n" +
-	"\x10ReadNotification\x12\x1e.notes.ReadNotificationRequest\x1a\x16.google.protobuf.Empty\x12>\n" +
+	"\x10ReadNotification\x12\x1e.notes.ReadNotificationRequest\x1a\x16.google.protobuf.Empty\x12N\n" +
+	"\x12DeleteNotification\x12 .notes.DeleteNotificationRequest\x1a\x16.google.protobuf.Empty\x12>\n" +
 	"\rGetInviteLink\x12\x12.notes.NoteRequest\x1a\x19.notes.InviteLinkResponse\x12A\n" +
 	"\x10RotateInviteLink\x12\x12.notes.NoteRequest\x1a\x19.notes.InviteLinkResponse\x12>\n" +
 	"\x10RevokeInviteLink\x12\x12.notes.NoteRequest\x1a\x16.google.protobuf.Empty\x12O\n" +
@@ -3002,7 +3058,7 @@ func file_proto_notes_proto_rawDescGZIP() []byte {
 	return file_proto_notes_proto_rawDescData
 }
 
-var file_proto_notes_proto_msgTypes = make([]protoimpl.MessageInfo, 43)
+var file_proto_notes_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
 var file_proto_notes_proto_goTypes = []any{
 	(*Note)(nil),                      // 0: notes.Note
 	(*NoteAttachment)(nil),            // 1: notes.NoteAttachment
@@ -3040,112 +3096,115 @@ var file_proto_notes_proto_goTypes = []any{
 	(*NoteInviteAcceptance)(nil),      // 33: notes.NoteInviteAcceptance
 	(*GetNotificationsRequest)(nil),   // 34: notes.GetNotificationsRequest
 	(*ReadNotificationRequest)(nil),   // 35: notes.ReadNotificationRequest
-	(*Notification)(nil),              // 36: notes.Notification
-	(*NotificationPage)(nil),          // 37: notes.NotificationPage
-	(*BlockOperation)(nil),            // 38: notes.BlockOperation
-	(*ApplyOperationsRequest)(nil),    // 39: notes.ApplyOperationsRequest
-	(*NoteOperationResult)(nil),       // 40: notes.NoteOperationResult
-	(*NoteOperationConflict)(nil),     // 41: notes.NoteOperationConflict
-	(*ApplyOperationsResponse)(nil),   // 42: notes.ApplyOperationsResponse
-	(*gen.Tag)(nil),                   // 43: tags.Tag
-	(*timestamppb.Timestamp)(nil),     // 44: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),             // 45: google.protobuf.Empty
+	(*DeleteNotificationRequest)(nil), // 36: notes.DeleteNotificationRequest
+	(*Notification)(nil),              // 37: notes.Notification
+	(*NotificationPage)(nil),          // 38: notes.NotificationPage
+	(*BlockOperation)(nil),            // 39: notes.BlockOperation
+	(*ApplyOperationsRequest)(nil),    // 40: notes.ApplyOperationsRequest
+	(*NoteOperationResult)(nil),       // 41: notes.NoteOperationResult
+	(*NoteOperationConflict)(nil),     // 42: notes.NoteOperationConflict
+	(*ApplyOperationsResponse)(nil),   // 43: notes.ApplyOperationsResponse
+	(*gen.Tag)(nil),                   // 44: tags.Tag
+	(*timestamppb.Timestamp)(nil),     // 45: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),             // 46: google.protobuf.Empty
 }
 var file_proto_notes_proto_depIdxs = []int32{
 	2,  // 0: notes.Note.blocks:type_name -> notes.Block
-	43, // 1: notes.Note.tags:type_name -> tags.Tag
-	44, // 2: notes.Note.created_at:type_name -> google.protobuf.Timestamp
-	44, // 3: notes.Note.updated_at:type_name -> google.protobuf.Timestamp
+	44, // 1: notes.Note.tags:type_name -> tags.Tag
+	45, // 2: notes.Note.created_at:type_name -> google.protobuf.Timestamp
+	45, // 3: notes.Note.updated_at:type_name -> google.protobuf.Timestamp
 	1,  // 4: notes.Note.attachments:type_name -> notes.NoteAttachment
-	44, // 5: notes.Block.created_at:type_name -> google.protobuf.Timestamp
-	44, // 6: notes.Block.updated_at:type_name -> google.protobuf.Timestamp
+	45, // 5: notes.Block.created_at:type_name -> google.protobuf.Timestamp
+	45, // 6: notes.Block.updated_at:type_name -> google.protobuf.Timestamp
 	0,  // 7: notes.NotesResponse.notes:type_name -> notes.Note
 	17, // 8: notes.UpdateNoteRequest.blocks:type_name -> notes.BlockInput
 	18, // 9: notes.UpdateNoteRequest.tag_ids:type_name -> notes.TagIDs
-	44, // 10: notes.UpdateNoteRequest.expected_updated_at:type_name -> google.protobuf.Timestamp
-	44, // 11: notes.GetNoteUpdatedAtResponse.updated_at:type_name -> google.protobuf.Timestamp
-	44, // 12: notes.GetNoteUpdatesRequest.since:type_name -> google.protobuf.Timestamp
-	44, // 13: notes.GetNoteUpdatesResponse.updated_at:type_name -> google.protobuf.Timestamp
+	45, // 10: notes.UpdateNoteRequest.expected_updated_at:type_name -> google.protobuf.Timestamp
+	45, // 11: notes.GetNoteUpdatedAtResponse.updated_at:type_name -> google.protobuf.Timestamp
+	45, // 12: notes.GetNoteUpdatesRequest.since:type_name -> google.protobuf.Timestamp
+	45, // 13: notes.GetNoteUpdatesResponse.updated_at:type_name -> google.protobuf.Timestamp
 	2,  // 14: notes.GetNoteUpdatesResponse.blocks:type_name -> notes.Block
 	27, // 15: notes.CollaboratorsResponse.collaborators:type_name -> notes.Collaborator
-	44, // 16: notes.NoteInviteLink.expires_at:type_name -> google.protobuf.Timestamp
+	45, // 16: notes.NoteInviteLink.expires_at:type_name -> google.protobuf.Timestamp
 	30, // 17: notes.InviteLinkResponse.invite:type_name -> notes.NoteInviteLink
-	44, // 18: notes.Notification.created_at:type_name -> google.protobuf.Timestamp
-	44, // 19: notes.Notification.read_at:type_name -> google.protobuf.Timestamp
-	36, // 20: notes.NotificationPage.items:type_name -> notes.Notification
-	38, // 21: notes.ApplyOperationsRequest.operations:type_name -> notes.BlockOperation
-	40, // 22: notes.ApplyOperationsResponse.result:type_name -> notes.NoteOperationResult
-	41, // 23: notes.ApplyOperationsResponse.conflict:type_name -> notes.NoteOperationConflict
-	39, // 24: notes.Notes.ApplyOperations:input_type -> notes.ApplyOperationsRequest
+	45, // 18: notes.Notification.created_at:type_name -> google.protobuf.Timestamp
+	45, // 19: notes.Notification.read_at:type_name -> google.protobuf.Timestamp
+	37, // 20: notes.NotificationPage.items:type_name -> notes.Notification
+	39, // 21: notes.ApplyOperationsRequest.operations:type_name -> notes.BlockOperation
+	41, // 22: notes.ApplyOperationsResponse.result:type_name -> notes.NoteOperationResult
+	42, // 23: notes.ApplyOperationsResponse.conflict:type_name -> notes.NoteOperationConflict
+	40, // 24: notes.Notes.ApplyOperations:input_type -> notes.ApplyOperationsRequest
 	34, // 25: notes.Notes.GetNotifications:input_type -> notes.GetNotificationsRequest
 	35, // 26: notes.Notes.ReadNotification:input_type -> notes.ReadNotificationRequest
-	5,  // 27: notes.Notes.GetInviteLink:input_type -> notes.NoteRequest
-	5,  // 28: notes.Notes.RotateInviteLink:input_type -> notes.NoteRequest
-	5,  // 29: notes.Notes.RevokeInviteLink:input_type -> notes.NoteRequest
-	32, // 30: notes.Notes.AcceptNoteInvite:input_type -> notes.AcceptNoteInviteRequest
-	5,  // 31: notes.Notes.GetNote:input_type -> notes.NoteRequest
-	6,  // 32: notes.Notes.GetNotes:input_type -> notes.GetNotesRequest
-	11, // 33: notes.Notes.CreateNote:input_type -> notes.CreateNoteRequest
-	12, // 34: notes.Notes.UpdateNote:input_type -> notes.UpdateNoteRequest
-	5,  // 35: notes.Notes.DeleteNote:input_type -> notes.NoteRequest
-	16, // 36: notes.Notes.UpdateHeader:input_type -> notes.UpdateHeaderRequest
-	13, // 37: notes.Notes.SetHeaderPreset:input_type -> notes.SetHeaderPresetRequest
-	5,  // 38: notes.Notes.DeleteHeader:input_type -> notes.NoteRequest
-	14, // 39: notes.Notes.UpdateIcon:input_type -> notes.UpdateIconRequest
-	15, // 40: notes.Notes.SetIconPreset:input_type -> notes.SetIconPresetRequest
-	5,  // 41: notes.Notes.DeleteIcon:input_type -> notes.NoteRequest
-	5,  // 42: notes.Notes.AddFavorite:input_type -> notes.NoteRequest
-	5,  // 43: notes.Notes.RemoveFavorite:input_type -> notes.NoteRequest
-	4,  // 44: notes.Notes.GetFavorites:input_type -> notes.UserRequest
-	19, // 45: notes.Notes.GetNoteUpdatedAt:input_type -> notes.GetNoteUpdatedAtRequest
-	21, // 46: notes.Notes.GetNoteUpdates:input_type -> notes.GetNoteUpdatesRequest
-	23, // 47: notes.Notes.CheckAccess:input_type -> notes.CheckAccessRequest
-	25, // 48: notes.Notes.AddCollaborator:input_type -> notes.AddCollaboratorRequest
-	26, // 49: notes.Notes.RemoveCollaborator:input_type -> notes.RemoveCollaboratorRequest
-	5,  // 50: notes.Notes.GetCollaborators:input_type -> notes.NoteRequest
-	45, // 51: notes.Notes.WatchNoteChanges:input_type -> google.protobuf.Empty
-	7,  // 52: notes.Notes.GetNotesByTag:input_type -> notes.GetNotesByTagRequest
-	5,  // 53: notes.Notes.GetChildNotes:input_type -> notes.NoteRequest
-	8,  // 54: notes.Notes.SearchNotes:input_type -> notes.SearchNotesRequest
-	9,  // 55: notes.Notes.GetOpenTasks:input_type -> notes.GetOpenTasksRequest
-	10, // 56: notes.Notes.AddNoteTag:input_type -> notes.NoteTagRequest
-	10, // 57: notes.Notes.RemoveNoteTag:input_type -> notes.NoteTagRequest
-	42, // 58: notes.Notes.ApplyOperations:output_type -> notes.ApplyOperationsResponse
-	37, // 59: notes.Notes.GetNotifications:output_type -> notes.NotificationPage
-	45, // 60: notes.Notes.ReadNotification:output_type -> google.protobuf.Empty
-	31, // 61: notes.Notes.GetInviteLink:output_type -> notes.InviteLinkResponse
-	31, // 62: notes.Notes.RotateInviteLink:output_type -> notes.InviteLinkResponse
-	45, // 63: notes.Notes.RevokeInviteLink:output_type -> google.protobuf.Empty
-	33, // 64: notes.Notes.AcceptNoteInvite:output_type -> notes.NoteInviteAcceptance
-	0,  // 65: notes.Notes.GetNote:output_type -> notes.Note
-	3,  // 66: notes.Notes.GetNotes:output_type -> notes.NotesResponse
-	0,  // 67: notes.Notes.CreateNote:output_type -> notes.Note
-	0,  // 68: notes.Notes.UpdateNote:output_type -> notes.Note
-	45, // 69: notes.Notes.DeleteNote:output_type -> google.protobuf.Empty
-	0,  // 70: notes.Notes.UpdateHeader:output_type -> notes.Note
-	0,  // 71: notes.Notes.SetHeaderPreset:output_type -> notes.Note
-	0,  // 72: notes.Notes.DeleteHeader:output_type -> notes.Note
-	0,  // 73: notes.Notes.UpdateIcon:output_type -> notes.Note
-	0,  // 74: notes.Notes.SetIconPreset:output_type -> notes.Note
-	0,  // 75: notes.Notes.DeleteIcon:output_type -> notes.Note
-	45, // 76: notes.Notes.AddFavorite:output_type -> google.protobuf.Empty
-	45, // 77: notes.Notes.RemoveFavorite:output_type -> google.protobuf.Empty
-	3,  // 78: notes.Notes.GetFavorites:output_type -> notes.NotesResponse
-	20, // 79: notes.Notes.GetNoteUpdatedAt:output_type -> notes.GetNoteUpdatedAtResponse
-	22, // 80: notes.Notes.GetNoteUpdates:output_type -> notes.GetNoteUpdatesResponse
-	24, // 81: notes.Notes.CheckAccess:output_type -> notes.CheckAccessResponse
-	45, // 82: notes.Notes.AddCollaborator:output_type -> google.protobuf.Empty
-	45, // 83: notes.Notes.RemoveCollaborator:output_type -> google.protobuf.Empty
-	28, // 84: notes.Notes.GetCollaborators:output_type -> notes.CollaboratorsResponse
-	29, // 85: notes.Notes.WatchNoteChanges:output_type -> notes.NoteChange
-	3,  // 86: notes.Notes.GetNotesByTag:output_type -> notes.NotesResponse
-	3,  // 87: notes.Notes.GetChildNotes:output_type -> notes.NotesResponse
-	3,  // 88: notes.Notes.SearchNotes:output_type -> notes.NotesResponse
-	3,  // 89: notes.Notes.GetOpenTasks:output_type -> notes.NotesResponse
-	45, // 90: notes.Notes.AddNoteTag:output_type -> google.protobuf.Empty
-	45, // 91: notes.Notes.RemoveNoteTag:output_type -> google.protobuf.Empty
-	58, // [58:92] is the sub-list for method output_type
-	24, // [24:58] is the sub-list for method input_type
+	36, // 27: notes.Notes.DeleteNotification:input_type -> notes.DeleteNotificationRequest
+	5,  // 28: notes.Notes.GetInviteLink:input_type -> notes.NoteRequest
+	5,  // 29: notes.Notes.RotateInviteLink:input_type -> notes.NoteRequest
+	5,  // 30: notes.Notes.RevokeInviteLink:input_type -> notes.NoteRequest
+	32, // 31: notes.Notes.AcceptNoteInvite:input_type -> notes.AcceptNoteInviteRequest
+	5,  // 32: notes.Notes.GetNote:input_type -> notes.NoteRequest
+	6,  // 33: notes.Notes.GetNotes:input_type -> notes.GetNotesRequest
+	11, // 34: notes.Notes.CreateNote:input_type -> notes.CreateNoteRequest
+	12, // 35: notes.Notes.UpdateNote:input_type -> notes.UpdateNoteRequest
+	5,  // 36: notes.Notes.DeleteNote:input_type -> notes.NoteRequest
+	16, // 37: notes.Notes.UpdateHeader:input_type -> notes.UpdateHeaderRequest
+	13, // 38: notes.Notes.SetHeaderPreset:input_type -> notes.SetHeaderPresetRequest
+	5,  // 39: notes.Notes.DeleteHeader:input_type -> notes.NoteRequest
+	14, // 40: notes.Notes.UpdateIcon:input_type -> notes.UpdateIconRequest
+	15, // 41: notes.Notes.SetIconPreset:input_type -> notes.SetIconPresetRequest
+	5,  // 42: notes.Notes.DeleteIcon:input_type -> notes.NoteRequest
+	5,  // 43: notes.Notes.AddFavorite:input_type -> notes.NoteRequest
+	5,  // 44: notes.Notes.RemoveFavorite:input_type -> notes.NoteRequest
+	4,  // 45: notes.Notes.GetFavorites:input_type -> notes.UserRequest
+	19, // 46: notes.Notes.GetNoteUpdatedAt:input_type -> notes.GetNoteUpdatedAtRequest
+	21, // 47: notes.Notes.GetNoteUpdates:input_type -> notes.GetNoteUpdatesRequest
+	23, // 48: notes.Notes.CheckAccess:input_type -> notes.CheckAccessRequest
+	25, // 49: notes.Notes.AddCollaborator:input_type -> notes.AddCollaboratorRequest
+	26, // 50: notes.Notes.RemoveCollaborator:input_type -> notes.RemoveCollaboratorRequest
+	5,  // 51: notes.Notes.GetCollaborators:input_type -> notes.NoteRequest
+	46, // 52: notes.Notes.WatchNoteChanges:input_type -> google.protobuf.Empty
+	7,  // 53: notes.Notes.GetNotesByTag:input_type -> notes.GetNotesByTagRequest
+	5,  // 54: notes.Notes.GetChildNotes:input_type -> notes.NoteRequest
+	8,  // 55: notes.Notes.SearchNotes:input_type -> notes.SearchNotesRequest
+	9,  // 56: notes.Notes.GetOpenTasks:input_type -> notes.GetOpenTasksRequest
+	10, // 57: notes.Notes.AddNoteTag:input_type -> notes.NoteTagRequest
+	10, // 58: notes.Notes.RemoveNoteTag:input_type -> notes.NoteTagRequest
+	43, // 59: notes.Notes.ApplyOperations:output_type -> notes.ApplyOperationsResponse
+	38, // 60: notes.Notes.GetNotifications:output_type -> notes.NotificationPage
+	46, // 61: notes.Notes.ReadNotification:output_type -> google.protobuf.Empty
+	46, // 62: notes.Notes.DeleteNotification:output_type -> google.protobuf.Empty
+	31, // 63: notes.Notes.GetInviteLink:output_type -> notes.InviteLinkResponse
+	31, // 64: notes.Notes.RotateInviteLink:output_type -> notes.InviteLinkResponse
+	46, // 65: notes.Notes.RevokeInviteLink:output_type -> google.protobuf.Empty
+	33, // 66: notes.Notes.AcceptNoteInvite:output_type -> notes.NoteInviteAcceptance
+	0,  // 67: notes.Notes.GetNote:output_type -> notes.Note
+	3,  // 68: notes.Notes.GetNotes:output_type -> notes.NotesResponse
+	0,  // 69: notes.Notes.CreateNote:output_type -> notes.Note
+	0,  // 70: notes.Notes.UpdateNote:output_type -> notes.Note
+	46, // 71: notes.Notes.DeleteNote:output_type -> google.protobuf.Empty
+	0,  // 72: notes.Notes.UpdateHeader:output_type -> notes.Note
+	0,  // 73: notes.Notes.SetHeaderPreset:output_type -> notes.Note
+	0,  // 74: notes.Notes.DeleteHeader:output_type -> notes.Note
+	0,  // 75: notes.Notes.UpdateIcon:output_type -> notes.Note
+	0,  // 76: notes.Notes.SetIconPreset:output_type -> notes.Note
+	0,  // 77: notes.Notes.DeleteIcon:output_type -> notes.Note
+	46, // 78: notes.Notes.AddFavorite:output_type -> google.protobuf.Empty
+	46, // 79: notes.Notes.RemoveFavorite:output_type -> google.protobuf.Empty
+	3,  // 80: notes.Notes.GetFavorites:output_type -> notes.NotesResponse
+	20, // 81: notes.Notes.GetNoteUpdatedAt:output_type -> notes.GetNoteUpdatedAtResponse
+	22, // 82: notes.Notes.GetNoteUpdates:output_type -> notes.GetNoteUpdatesResponse
+	24, // 83: notes.Notes.CheckAccess:output_type -> notes.CheckAccessResponse
+	46, // 84: notes.Notes.AddCollaborator:output_type -> google.protobuf.Empty
+	46, // 85: notes.Notes.RemoveCollaborator:output_type -> google.protobuf.Empty
+	28, // 86: notes.Notes.GetCollaborators:output_type -> notes.CollaboratorsResponse
+	29, // 87: notes.Notes.WatchNoteChanges:output_type -> notes.NoteChange
+	3,  // 88: notes.Notes.GetNotesByTag:output_type -> notes.NotesResponse
+	3,  // 89: notes.Notes.GetChildNotes:output_type -> notes.NotesResponse
+	3,  // 90: notes.Notes.SearchNotes:output_type -> notes.NotesResponse
+	3,  // 91: notes.Notes.GetOpenTasks:output_type -> notes.NotesResponse
+	46, // 92: notes.Notes.AddNoteTag:output_type -> google.protobuf.Empty
+	46, // 93: notes.Notes.RemoveNoteTag:output_type -> google.protobuf.Empty
+	59, // [59:94] is the sub-list for method output_type
+	24, // [24:59] is the sub-list for method input_type
 	24, // [24:24] is the sub-list for extension type_name
 	24, // [24:24] is the sub-list for extension extendee
 	0,  // [0:24] is the sub-list for field type_name
@@ -3161,15 +3220,15 @@ func file_proto_notes_proto_init() {
 	file_proto_notes_proto_msgTypes[11].OneofWrappers = []any{}
 	file_proto_notes_proto_msgTypes[12].OneofWrappers = []any{}
 	file_proto_notes_proto_msgTypes[17].OneofWrappers = []any{}
-	file_proto_notes_proto_msgTypes[38].OneofWrappers = []any{}
 	file_proto_notes_proto_msgTypes[39].OneofWrappers = []any{}
+	file_proto_notes_proto_msgTypes[40].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_notes_proto_rawDesc), len(file_proto_notes_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   43,
+			NumMessages:   44,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

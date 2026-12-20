@@ -53,3 +53,18 @@ func (h *Handler) ReadNotification(ctx context.Context, req api.ReadNotification
 	}
 	return api.ReadNotification204Response{}, nil
 }
+
+func (h *Handler) DeleteNotification(ctx context.Context, req api.DeleteNotificationRequestObject) (api.DeleteNotificationResponseObject, error) {
+	userID, ok := ctxutil.GetUserID(ctx)
+	if !ok {
+		return api.DeleteNotification401Response{}, nil
+	}
+	err := h.uc.DeleteNotification(ctx, userID, req.Id)
+	if errors.Is(err, models.ErrNotificationNotFound) {
+		return api.DeleteNotification404Response{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return api.DeleteNotification204Response{}, nil
+}

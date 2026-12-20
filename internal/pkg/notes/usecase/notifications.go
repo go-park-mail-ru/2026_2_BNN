@@ -34,3 +34,7 @@ func (u *Usecase) GetNotifications(ctx context.Context, userID uuid.UUID, limit 
 func (u *Usecase) ReadNotification(ctx context.Context, userID, notificationID uuid.UUID) error {
 	return u.repo.MarkNotificationRead(ctx, userID, notificationID)
 }
+
+func (u *Usecase) DeleteNotification(ctx context.Context, userID, notificationID uuid.UUID) error {
+	return u.repo.DeleteNotification(ctx, userID, notificationID)
+}

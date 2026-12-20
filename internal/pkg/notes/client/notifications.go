@@ -37,3 +37,8 @@ func (c *Client) ReadNotification(ctx context.Context, userID, id uuid.UUID) err
 	_, err := c.client.ReadNotification(ctx, &gen.ReadNotificationRequest{UserId: userID.String(), NotificationId: id.String()})
 	return grpcerr.FromStatus(err)
 }
+
+func (c *Client) DeleteNotification(ctx context.Context, userID, id uuid.UUID) error {
+	_, err := c.client.DeleteNotification(ctx, &gen.DeleteNotificationRequest{UserId: userID.String(), NotificationId: id.String()})
+	return grpcerr.FromStatus(err)
+}

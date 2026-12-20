@@ -23,6 +23,7 @@ const (
 	Notes_ApplyOperations_FullMethodName    = "/notes.Notes/ApplyOperations"
 	Notes_GetNotifications_FullMethodName   = "/notes.Notes/GetNotifications"
 	Notes_ReadNotification_FullMethodName   = "/notes.Notes/ReadNotification"
+	Notes_DeleteNotification_FullMethodName = "/notes.Notes/DeleteNotification"
 	Notes_GetInviteLink_FullMethodName      = "/notes.Notes/GetInviteLink"
 	Notes_RotateInviteLink_FullMethodName   = "/notes.Notes/RotateInviteLink"
 	Notes_RevokeInviteLink_FullMethodName   = "/notes.Notes/RevokeInviteLink"
@@ -63,6 +64,7 @@ type NotesClient interface {
 	ApplyOperations(ctx context.Context, in *ApplyOperationsRequest, opts ...grpc.CallOption) (*ApplyOperationsResponse, error)
 	GetNotifications(ctx context.Context, in *GetNotificationsRequest, opts ...grpc.CallOption) (*NotificationPage, error)
 	ReadNotification(ctx context.Context, in *ReadNotificationRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	DeleteNotification(ctx context.Context, in *DeleteNotificationRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	GetInviteLink(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*InviteLinkResponse, error)
 	RotateInviteLink(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*InviteLinkResponse, error)
 	RevokeInviteLink(ctx context.Context, in *NoteRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
@@ -128,6 +130,16 @@ func (c *notesClient) ReadNotification(ctx context.Context, in *ReadNotification
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
 	err := c.cc.Invoke(ctx, Notes_ReadNotification_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *notesClient) DeleteNotification(ctx context.Context, in *DeleteNotificationRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Notes_DeleteNotification_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -460,6 +472,7 @@ type NotesServer interface {
 	ApplyOperations(context.Context, *ApplyOperationsRequest) (*ApplyOperationsResponse, error)
 	GetNotifications(context.Context, *GetNotificationsRequest) (*NotificationPage, error)
 	ReadNotification(context.Context, *ReadNotificationRequest) (*emptypb.Empty, error)
+	DeleteNotification(context.Context, *DeleteNotificationRequest) (*emptypb.Empty, error)
 	GetInviteLink(context.Context, *NoteRequest) (*InviteLinkResponse, error)
 	RotateInviteLink(context.Context, *NoteRequest) (*InviteLinkResponse, error)
 	RevokeInviteLink(context.Context, *NoteRequest) (*emptypb.Empty, error)
@@ -509,6 +522,9 @@ func (UnimplementedNotesServer) GetNotifications(context.Context, *GetNotificati
 }
 func (UnimplementedNotesServer) ReadNotification(context.Context, *ReadNotificationRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method ReadNotification not implemented")
+}
+func (UnimplementedNotesServer) DeleteNotification(context.Context, *DeleteNotificationRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteNotification not implemented")
 }
 func (UnimplementedNotesServer) GetInviteLink(context.Context, *NoteRequest) (*InviteLinkResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetInviteLink not implemented")
@@ -674,6 +690,24 @@ func _Notes_ReadNotification_Handler(srv interface{}, ctx context.Context, dec f
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(NotesServer).ReadNotification(ctx, req.(*ReadNotificationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Notes_DeleteNotification_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteNotificationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NotesServer).DeleteNotification(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Notes_DeleteNotification_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NotesServer).DeleteNotification(ctx, req.(*DeleteNotificationRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1247,6 +1281,10 @@ var Notes_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ReadNotification",
 			Handler:    _Notes_ReadNotification_Handler,
+		},
+		{
+			MethodName: "DeleteNotification",
+			Handler:    _Notes_DeleteNotification_Handler,
 		},
 		{
 			MethodName: "GetInviteLink",

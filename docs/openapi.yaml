@@ -1378,6 +1378,35 @@ paths:
           description: Неверный limit или cursor
         '401':
           description: Не авторизован
+  /notifications/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      tags: [notes]
+      operationId: DeleteNotification
+      summary: Удалить своё уведомление
+      description: >-
+        Удаляет уведомление из ленты и истории напоминаний, если это календарное уведомление.
+        Расписание заметки сохраняется. Передайте заголовок X-CSRF-Token со значением cookie bnn_csrf.
+      security:
+        - cookieAuth: []
+      responses:
+        '204':
+          description: Уведомление удалено
+        '400':
+          description: Неверный UUID уведомления
+        '401':
+          description: Не авторизован
+        '403':
+          description: Неверный CSRF
+        '404':
+          description: Уведомление отсутствует или принадлежит другому пользователю
+
   /notifications/{id}/read:
     parameters:
       - name: id

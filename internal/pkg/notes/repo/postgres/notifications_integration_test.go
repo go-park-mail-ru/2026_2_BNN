@@ -14,6 +14,39 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestDeleteNotificationRemovesOnlyRecipientsItem(t *testing.T) {
+	h := newCollaborationHTTP(t)
+	id := uuid.NewV4()
+	otherID := uuid.NewV4()
+	_, err := h.pool.Exec(h.ctx, `INSERT INTO note_notifications (id, user_id, type, actor_login, note_id, note_title)
+		VALUES ($1, $2, 'note_reminder', '', $3, 'Reminder'), ($4, $5, 'note_reminder', '', $3, 'Other reminder')`,
+		id, h.owner, h.noteID, otherID, h.editor)
+	require.NoError(t, err)
+
+	path := "/notifications/" + id.String()
+	require.Equal(t, http.StatusUnauthorized, h.call(http.MethodDelete, path, uuid.Nil, nil).Code)
+	require.Equal(t, http.StatusBadRequest, h.call(http.MethodDelete, "/notifications/invalid", h.owner, nil).Code)
+	require.Equal(t, http.StatusNotFound, h.call(http.MethodDelete, path, h.editor, nil).Code)
+	before, err := h.uc.GetNotifications(h.ctx, h.owner, 20, "")
+	require.NoError(t, err)
+	require.EqualValues(t, 1, before.UnreadCount)
+
+	response := h.call(http.MethodDelete, path, h.owner, nil)
+	require.Equal(t, http.StatusNoContent, response.Code)
+	require.Empty(t, response.Body.String())
+	require.Equal(t, http.StatusNotFound, h.call(http.MethodDelete, path, h.owner, nil).Code)
+	list := h.call(http.MethodGet, "/notifications", h.owner, nil)
+	require.Equal(t, http.StatusOK, list.Code)
+	var page api.NotificationPage
+	require.NoError(t, json.Unmarshal(list.Body.Bytes(), &page))
+	require.Empty(t, page.Items)
+	require.Zero(t, page.UnreadCount)
+	other, err := h.uc.GetNotifications(h.ctx, h.editor, 20, "")
+	require.NoError(t, err)
+	require.Len(t, other.Items, 1)
+	require.Equal(t, otherID, other.Items[0].ID)
+}
+
 func TestNotificationsPersistGroupAndRespectAccess(t *testing.T) {
 	h := newCollaborationHTTP(t)
 	save := func(actor uuid.UUID, title string) {

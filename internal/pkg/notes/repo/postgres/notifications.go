@@ -21,6 +21,9 @@ var countUnreadNotificationsQuery string
 //go:embed queries/mark_notification_read.sql
 var markNotificationReadQuery string
 
+//go:embed queries/delete_notification.sql
+var deleteNotificationQuery string
+
 func (r *Repo) ReadNotifications(ctx context.Context, userID uuid.UUID, limit, before int64) (models.NotificationPage, error) {
 	result := models.NotificationPage{Items: []models.Notification{}}
 	tx, err := r.db.Begin(ctx)
@@ -66,6 +69,14 @@ func (r *Repo) ReadNotifications(ctx context.Context, userID uuid.UUID, limit, b
 }
 
 func (r *Repo) MarkNotificationRead(ctx context.Context, userID, notificationID uuid.UUID) error {
+	return r.updateNotification(ctx, userID, notificationID, markNotificationReadQuery)
+}
+
+func (r *Repo) DeleteNotification(ctx context.Context, userID, notificationID uuid.UUID) error {
+	return r.updateNotification(ctx, userID, notificationID, deleteNotificationQuery)
+}
+
+func (r *Repo) updateNotification(ctx context.Context, userID, notificationID uuid.UUID, query string) error {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return err
@@ -74,7 +85,7 @@ func (r *Repo) MarkNotificationRead(ctx context.Context, userID, notificationID 
 	if err := database.LockNotifications(ctx, tx, []uuid.UUID{userID}); err != nil {
 		return err
 	}
-	tag, err := tx.Exec(ctx, markNotificationReadQuery, notificationID, userID)
+	tag, err := tx.Exec(ctx, query, notificationID, userID)
 	if err != nil {
 		return err
 	}

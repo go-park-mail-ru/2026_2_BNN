@@ -3,6 +3,8 @@ package delivery
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -11,11 +13,47 @@ import (
 	"bnn/internal/pkg/notes/mocks"
 	"bnn/internal/pkg/utils/ctxutil"
 
+	"github.com/gorilla/mux"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 )
+
+func TestDeleteNotificationRoute(t *testing.T) {
+	userID, notificationID := uuid.NewV4(), uuid.NewV4()
+	for _, tt := range []struct {
+		name string
+		user uuid.UUID
+		id   string
+		err  error
+		want int
+	}{
+		{name: "success", user: userID, id: notificationID.String(), want: http.StatusNoContent},
+		{name: "not found", user: userID, id: notificationID.String(), err: models.ErrNotificationNotFound, want: http.StatusNotFound},
+		{name: "malformed ID", user: userID, id: "invalid", want: http.StatusBadRequest},
+		{name: "unauthenticated", id: notificationID.String(), want: http.StatusUnauthorized},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			uc := mocks.NewMockUsecase(gomock.NewController(t))
+			if tt.want == http.StatusNoContent || tt.want == http.StatusNotFound {
+				uc.EXPECT().DeleteNotification(gomock.Any(), userID, notificationID).Return(tt.err)
+			}
+			router := mux.NewRouter()
+			api.HandlerFromMux(api.NewStrictHandler(NewHandler(uc), nil), router.PathPrefix("/api").Subrouter())
+			request := httptest.NewRequest(http.MethodDelete, "/api/notifications/"+tt.id, nil).WithContext(t.Context())
+			if tt.user != uuid.Nil {
+				request = request.WithContext(ctxutil.WithUserID(request.Context(), tt.user))
+			}
+			response := httptest.NewRecorder()
+			router.ServeHTTP(response, request)
+			require.Equal(t, tt.want, response.Code)
+			if tt.want == http.StatusNoContent {
+				require.Empty(t, response.Body.String())
+			}
+		})
+	}
+}
 
 func TestListNotifications(t *testing.T) {
 	userID := uuid.NewV4()

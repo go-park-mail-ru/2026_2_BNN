@@ -111,6 +111,11 @@ func TestClientNotifications(t *testing.T) {
 
 	uc.EXPECT().ReadNotification(gomock.Any(), userID, id).Return(models.ErrNotificationNotFound)
 	assert.ErrorIs(t, c.ReadNotification(ctx, userID, id), models.ErrNotificationNotFound)
+
+	uc.EXPECT().DeleteNotification(gomock.Any(), userID, id).Return(nil)
+	assert.NoError(t, c.DeleteNotification(ctx, userID, id))
+	uc.EXPECT().DeleteNotification(gomock.Any(), userID, id).Return(models.ErrNotificationNotFound)
+	assert.ErrorIs(t, c.DeleteNotification(ctx, userID, id), models.ErrNotificationNotFound)
 }
 
 func TestClientApplyOperations(t *testing.T) {

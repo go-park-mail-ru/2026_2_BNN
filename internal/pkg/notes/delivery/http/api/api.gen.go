@@ -88,6 +88,9 @@ type ServerInterface interface {
 	// ListNotifications Уведомления текущего пользователя от новых к старым
 	// (GET /notifications)
 	ListNotifications(w http.ResponseWriter, r *http.Request, params ListNotificationsParams)
+	// DeleteNotification Удалить своё уведомление
+	// (DELETE /notifications/{id})
+	DeleteNotification(w http.ResponseWriter, r *http.Request, id uuid.UUID)
 	// ReadNotification Идемпотентно прочитать своё уведомление
 	// (POST /notifications/{id}/read)
 	ReadNotification(w http.ResponseWriter, r *http.Request, id uuid.UUID)
@@ -725,6 +728,32 @@ func (siw *ServerInterfaceWrapper) ListNotifications(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// DeleteNotification operation middleware
+func (siw *ServerInterfaceWrapper) DeleteNotification(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id uuid.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", mux.Vars(r)["id"], &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteNotification(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ReadNotification operation middleware
 func (siw *ServerInterfaceWrapper) ReadNotification(w http.ResponseWriter, r *http.Request) {
 
@@ -907,6 +936,8 @@ func HandlerWithOptions(si ServerInterface, options GorillaServerOptions) http.H
 	r.HandleFunc(options.BaseURL+"/note-invites/{token}/accept", wrapper.AcceptNoteInvite).Methods(http.MethodPost)
 
 	r.HandleFunc(options.BaseURL+"/notifications", wrapper.ListNotifications).Methods(http.MethodGet)
+
+	r.HandleFunc(options.BaseURL+"/notifications/{id}", wrapper.DeleteNotification).Methods(http.MethodDelete)
 
 	r.HandleFunc(options.BaseURL+"/notifications/{id}/read", wrapper.ReadNotification).Methods(http.MethodPost)
 
@@ -2094,6 +2125,54 @@ func (response ListNotifications401Response) VisitListNotificationsResponse(w ht
 	return nil
 }
 
+type DeleteNotificationRequestObject struct {
+	Id uuid.UUID `json:"id"`
+}
+
+type DeleteNotificationResponseObject interface {
+	VisitDeleteNotificationResponse(w http.ResponseWriter) error
+}
+
+type DeleteNotification204Response struct {
+}
+
+func (response DeleteNotification204Response) VisitDeleteNotificationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteNotification400Response struct {
+}
+
+func (response DeleteNotification400Response) VisitDeleteNotificationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(400)
+	return nil
+}
+
+type DeleteNotification401Response struct {
+}
+
+func (response DeleteNotification401Response) VisitDeleteNotificationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(401)
+	return nil
+}
+
+type DeleteNotification403Response struct {
+}
+
+func (response DeleteNotification403Response) VisitDeleteNotificationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(403)
+	return nil
+}
+
+type DeleteNotification404Response struct {
+}
+
+func (response DeleteNotification404Response) VisitDeleteNotificationResponse(w http.ResponseWriter) error {
+	w.WriteHeader(404)
+	return nil
+}
+
 type ReadNotificationRequestObject struct {
 	Id uuid.UUID `json:"id"`
 }
@@ -2213,6 +2292,9 @@ type StrictServerInterface interface {
 	// ListNotifications Уведомления текущего пользователя от новых к старым
 	// (GET /notifications)
 	ListNotifications(ctx context.Context, request ListNotificationsRequestObject) (ListNotificationsResponseObject, error)
+	// DeleteNotification Удалить своё уведомление
+	// (DELETE /notifications/{id})
+	DeleteNotification(ctx context.Context, request DeleteNotificationRequestObject) (DeleteNotificationResponseObject, error)
 	// ReadNotification Идемпотентно прочитать своё уведомление
 	// (POST /notifications/{id}/read)
 	ReadNotification(ctx context.Context, request ReadNotificationRequestObject) (ReadNotificationResponseObject, error)
@@ -2901,6 +2983,32 @@ func (sh *strictHandler) ListNotifications(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListNotificationsResponseObject); ok {
 		if err := validResponse.VisitListNotificationsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteNotification operation middleware
+func (sh *strictHandler) DeleteNotification(w http.ResponseWriter, r *http.Request, id uuid.UUID) {
+	var request DeleteNotificationRequestObject
+
+	request.Id = id
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteNotification(ctx, request.(DeleteNotificationRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteNotification")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteNotificationResponseObject); ok {
+		if err := validResponse.VisitDeleteNotificationResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

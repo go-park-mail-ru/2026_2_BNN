@@ -12,6 +12,7 @@ service Notes {
   rpc ApplyOperations(ApplyOperationsRequest) returns (ApplyOperationsResponse);
   rpc GetNotifications(GetNotificationsRequest) returns (NotificationPage);
   rpc ReadNotification(ReadNotificationRequest) returns (google.protobuf.Empty);
+  rpc DeleteNotification(DeleteNotificationRequest) returns (google.protobuf.Empty);
   rpc GetInviteLink(NoteRequest) returns (InviteLinkResponse);
   rpc RotateInviteLink(NoteRequest) returns (InviteLinkResponse);
   rpc RevokeInviteLink(NoteRequest) returns (google.protobuf.Empty);
@@ -277,6 +278,11 @@ message GetNotificationsRequest {
   string cursor = 3;
 }
 message ReadNotificationRequest {
+  string user_id = 1;
+  string notification_id = 2;
+}
+
+message DeleteNotificationRequest {
   string user_id = 1;
   string notification_id = 2;
 }

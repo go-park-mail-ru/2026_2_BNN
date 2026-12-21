@@ -2,6 +2,7 @@ package aitools
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -26,6 +27,19 @@ func TestCreateNoteTool(t *testing.T) {
 			assert.JSONEq(t, `{"type":"checklist","text":"молоко","checked":false}`, string(req.InitialBlocks[0]))
 			return models.Note{ID: noteID}, nil
 		})
+	lastID := uuid.NewV4()
+	parent := models.Note{ID: parentID, Version: 4, OrderVersion: 2, Blocks: []models.Block{{ID: lastID}}}
+	uc.EXPECT().GetNote(gomock.Any(), userID, parentID).Return(parent, nil)
+	uc.EXPECT().ApplyOperations(gomock.Any(), userID, parentID, gomock.Any()).DoAndReturn(
+		func(_ context.Context, _, _ uuid.UUID, req notes.ApplyOperationsRequest) (models.NoteOperationResult, error) {
+			assert.Equal(t, int64(4), req.BaseVersion)
+			assert.Equal(t, int64(2), *req.ExpectedOrderVersion)
+			require.Len(t, req.Operations, 1)
+			assert.Equal(t, opInsertBlock, req.Operations[0].Type)
+			assert.Equal(t, &lastID, req.Operations[0].AfterBlockID)
+			assert.JSONEq(t, `{"type":"subnote","text":"","childNoteId":"`+noteID.String()+`"}`, string(req.Operations[0].Content))
+			return models.NoteOperationResult{}, nil
+		})
 	text, isErr := callTool(t, tools, "create_note", map[string]any{
 		"title": "Покупки", "markdown": "- [ ] молоко\n- [ ] хлеб", "parent_note_id": parentID.String(),
 	})
@@ -37,6 +51,21 @@ func TestCreateNoteTool(t *testing.T) {
 	assert.False(t, isErr)
 
 	uc.EXPECT().CreateNote(gomock.Any(), userID, gomock.Any()).Return(models.Note{}, models.ErrForbidden)
+	text, isErr = callTool(t, tools, "create_note", map[string]any{"title": "Под", "parent_note_id": parentID.String()})
+	assert.True(t, isErr)
+	assert.Equal(t, errForbidden.Error(), text)
+
+	uc.EXPECT().CreateNote(gomock.Any(), userID, gomock.Any()).Return(models.Note{ID: noteID}, nil)
+	uc.EXPECT().GetNote(gomock.Any(), userID, parentID).Return(parent, nil).Times(2)
+	uc.EXPECT().ApplyOperations(gomock.Any(), userID, parentID, gomock.Any()).Return(models.NoteOperationResult{}, models.ErrNoteConflict).Times(2)
+	uc.EXPECT().DeleteNote(gomock.Any(), userID, noteID).Return(nil)
+	text, isErr = callTool(t, tools, "create_note", map[string]any{"title": "Под", "parent_note_id": parentID.String()})
+	assert.True(t, isErr)
+	assert.Equal(t, errConflict.Error(), text)
+
+	uc.EXPECT().CreateNote(gomock.Any(), userID, gomock.Any()).Return(models.Note{ID: noteID}, nil)
+	uc.EXPECT().GetNote(gomock.Any(), userID, parentID).Return(models.Note{}, models.ErrForbidden)
+	uc.EXPECT().DeleteNote(gomock.Any(), userID, noteID).Return(errors.New("db down"))
 	text, isErr = callTool(t, tools, "create_note", map[string]any{"title": "Под", "parent_note_id": parentID.String()})
 	assert.True(t, isErr)
 	assert.Equal(t, errForbidden.Error(), text)

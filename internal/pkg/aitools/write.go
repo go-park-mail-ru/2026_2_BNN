@@ -2,7 +2,9 @@ package aitools
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"log/slog"
 	"strconv"
 	"strings"
 	"time"
@@ -16,6 +18,7 @@ import (
 
 const (
 	opInsertBlock  = "insert_block"
+	subnoteType    = "subnote"
 	addBlockWindow = 10 * time.Minute
 	alreadyAdded   = "Эти блоки уже добавлены таким же вызовом за последние минуты, повторно не добавляю"
 )
@@ -29,6 +32,12 @@ type createNoteArgs struct {
 	Title        string `json:"title" jsonschema:"название заметки, до 255 символов"`
 	Markdown     string `json:"markdown,omitempty" jsonschema:"содержимое заметки в Markdown, необязательно"`
 	ParentNoteID string `json:"parent_note_id,omitempty" jsonschema:"id родительской заметки из list_notes, если нужна подзаметка"`
+}
+
+type subnoteCard struct {
+	Type        string `json:"type"`
+	Text        string `json:"text"`
+	ChildNoteID string `json:"childNoteId"`
 }
 
 type addBlocksArgs struct {
@@ -62,9 +71,32 @@ func createNote(uc notes.Usecase) runFunc[createNoteArgs] {
 			return "", toolError(ctx, err)
 		}
 
+		if request.ParentNoteID != nil {
+			if err := addSubnoteCard(ctx, uc, userID, *request.ParentNoteID, note.ID); err != nil {
+				if delErr := uc.DeleteNote(ctx, userID, note.ID); delErr != nil {
+					slog.ErrorContext(ctx, "AI subnote rollback failed", "error", delErr)
+				}
+				return "", toolError(ctx, err)
+			}
+		}
+
 		text := "Готово: заметка создана (id: " + note.ID.String() + ")" + formatWarnings(warnings)
 		return text, nil
 	}
+}
+
+func addSubnoteCard(ctx context.Context, uc notes.Usecase, userID, parentID, childID uuid.UUID) error {
+	card, err := json.Marshal(subnoteCard{Type: subnoteType, ChildNoteID: childID.String()})
+	if err != nil {
+		return err
+	}
+
+	requestID := uuid.NewV5(childID, subnoteType)
+	err = insertBlocks(ctx, uc, userID, parentID, nil, [][]byte{card}, requestID)
+	if errors.Is(err, models.ErrNoteConflict) {
+		err = insertBlocks(ctx, uc, userID, parentID, nil, [][]byte{card}, requestID)
+	}
+	return err
 }
 
 func addBlocks(uc notes.Usecase) runFunc[addBlocksArgs] {

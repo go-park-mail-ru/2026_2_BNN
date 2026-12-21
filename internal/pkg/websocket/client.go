@@ -2,13 +2,14 @@ package ws
 
 import (
 	"context"
-	"encoding/json"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"bnn/internal/models"
+
 	"github.com/gorilla/websocket"
+	"github.com/mailru/easyjson"
 	uuid "github.com/satori/go.uuid"
 )
 
@@ -28,7 +29,7 @@ type Client struct {
 	role                         string
 	version                      int64
 	blocks                       map[uuid.UUID]struct{}
-	lastSentUpdate               time.Time // Written only by Run after the client is registered.
+	lastSentUpdate               time.Time
 	send                         chan []byte
 	done                         chan struct{}
 	ending                       chan struct{}
@@ -200,7 +201,7 @@ func (c *Client) readPump(h *Hub) {
 		}
 		tokens--
 		var incoming Message
-		if json.Unmarshal(raw, &incoming) != nil {
+		if easyjson.Unmarshal(raw, &incoming) != nil {
 			h.disconnectClient(c, websocket.CloseInvalidFramePayloadData, "invalid JSON")
 			return
 		}
@@ -211,7 +212,7 @@ func (c *Client) readPump(h *Hub) {
 			continue
 		}
 		var cursor CursorPayload
-		if len(incoming.Payload) == 0 || string(incoming.Payload) == "null" || json.Unmarshal(incoming.Payload, &cursor) != nil {
+		if len(incoming.Payload) == 0 || string(incoming.Payload) == "null" || easyjson.Unmarshal(incoming.Payload, &cursor) != nil {
 			h.disconnectClient(c, websocket.CloseInvalidFramePayloadData, "invalid cursor")
 			return
 		}

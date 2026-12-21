@@ -14,6 +14,27 @@ import (
 	uuid "github.com/satori/go.uuid"
 )
 
+//go:embed queries/lock_note_tags.sql
+var lockNoteTagsQuery string
+
+//go:embed queries/lock_note_subtree.sql
+var lockNoteSubtreeQuery string
+
+//go:embed queries/lock_note.sql
+var lockNoteQuery string
+
+//go:embed queries/set_snapshot_transaction.sql
+var setSnapshotTransactionQuery string
+
+//go:embed queries/read_order_version.sql
+var readOrderVersionQuery string
+
+//go:embed queries/read_note_attachments.sql
+var readNoteAttachmentsQuery string
+
+//go:embed queries/insert_initial_block.sql
+var insertInitialBlockQuery string
+
 //go:embed queries/read_note.sql
 var readNoteQuery string
 
@@ -71,25 +92,32 @@ var removeCollaboratorQuery string
 //go:embed queries/read_collaborator_role.sql
 var readCollaboratorRoleQuery string
 
-//go:embed queries/update_block.sql
-var updateBlockQuery string
-
 //go:embed queries/read_collaborators.sql
 var readCollaboratorsQuery string
 
+//go:embed queries/deny_current_invite.sql
+var denyCurrentInviteQuery string
+
 type Repo struct {
-	db database.DB
+	db          database.DB
+	mergeWindow time.Duration
 }
 
 func NewRepo(db database.DB) *Repo {
-	return &Repo{db: db}
+	return &Repo{db: db, mergeWindow: database.DefaultMergeWindow}
+}
+
+func (r *Repo) WithMergeWindow(window time.Duration) *Repo {
+	r.mergeWindow = window
+	return r
 }
 
 func (r *Repo) ReadNote(ctx context.Context, id uuid.UUID) (models.Note, error) {
 	var note models.Note
 	err := r.db.QueryRow(ctx, readNoteQuery, id).Scan(
 		&note.ID, &note.ParentNoteID, &note.CreatedBy, &note.Title,
-		&note.Header, &note.Icon, &note.CreatedAt, &note.UpdatedAt, &note.Version,
+		&note.Header, &note.CoverPreset, &note.CoverColor, &note.Icon,
+		&note.IconPreset, &note.IconColor, &note.IconImage, &note.CreatedAt, &note.UpdatedAt, &note.Version,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return models.Note{}, models.ErrNoteNotFound
@@ -102,28 +130,8 @@ func (r *Repo) ReadNotes(ctx context.Context, userID uuid.UUID, limit, offset in
 	if err != nil {
 		return nil, fmt.Errorf("read notes: %w", err)
 	}
-	defer rows.Close()
 
-	notes := make([]models.Note, 0)
-	for rows.Next() {
-		var n models.Note
-		err := rows.Scan(
-			&n.ID,
-			&n.ParentNoteID,
-			&n.CreatedBy,
-			&n.Title,
-			&n.Header,
-			&n.Icon,
-			&n.CreatedAt,
-			&n.UpdatedAt,
-		)
-		if err != nil {
-			return nil, fmt.Errorf("scan note: %w", err)
-		}
-		notes = append(notes, n)
-	}
-
-	return notes, rows.Err()
+	return scanNotesWithRole(rows)
 }
 
 func (r *Repo) ReadBlocks(ctx context.Context, noteID uuid.UUID) ([]models.Block, error) {
@@ -136,7 +144,7 @@ func (r *Repo) ReadBlocks(ctx context.Context, noteID uuid.UUID) ([]models.Block
 	blocks := make([]models.Block, 0)
 	for rows.Next() {
 		var block models.Block
-		err := rows.Scan(&block.ID, &block.Content, &block.CreatedAt, &block.UpdatedAt)
+		err := rows.Scan(&block.ID, &block.Content, &block.CreatedAt, &block.UpdatedAt, &block.Version)
 		if err != nil {
 			return nil, err
 		}
@@ -146,21 +154,50 @@ func (r *Repo) ReadBlocks(ctx context.Context, noteID uuid.UUID) ([]models.Block
 }
 
 func (r *Repo) CreateNote(ctx context.Context, note models.Note, blocks []models.Block) error {
-	if note.ParentNoteID == nil {
-		return r.insertNote(ctx, note, blocks)
+	if note.ParentNoteID == nil && len(blocks) == 0 {
+		return r.insertNote(ctx, note, nil)
 	}
+
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if err := database.LockNoteForEdit(ctx, tx, *note.ParentNoteID, note.CreatedBy); err != nil {
-		return err
+
+	if note.ParentNoteID != nil {
+		if err := database.LockNoteForEdit(ctx, tx, *note.ParentNoteID, note.CreatedBy); err != nil {
+			return err
+		}
 	}
+
 	if err := NewRepo(tx).insertNote(ctx, note, blocks); err != nil {
 		return err
 	}
-	return tx.Commit(ctx)
+
+	versions := make([]int64, len(blocks))
+	for i, block := range blocks {
+		err := tx.QueryRow(ctx, insertInitialBlockQuery,
+			block.ID, note.ID, block.Content, block.CreatedAt, block.UpdatedAt,
+		).Scan(&versions[i])
+		if err != nil {
+			return fmt.Errorf("insert initial block %s: %w", block.ID, err)
+		}
+	}
+
+	if note.ParentNoteID != nil {
+		if err := database.RecordNoteEdit(ctx, tx, *note.ParentNoteID, note.CreatedBy, r.mergeWindow); err != nil {
+			return err
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return err
+	}
+
+	for i, version := range versions {
+		blocks[i].Version = version
+	}
+	return nil
 }
 
 func (r *Repo) insertNote(ctx context.Context, note models.Note, blocks []models.Block) error {
@@ -211,7 +248,7 @@ func (r *Repo) UpdateNote(ctx context.Context, note models.Note, blocks []models
 	for _, tag := range note.Tags {
 		tagIDsToLock = append(tagIDsToLock, tag.ID)
 	}
-	rows, err := tx.Query(ctx, "SELECT id FROM tags WHERE id IN (SELECT tag_id FROM note_tags WHERE note_id=$1) OR id=ANY($2::uuid[]) ORDER BY id FOR KEY SHARE", note.ID, tagIDsToLock)
+	rows, err := tx.Query(ctx, lockNoteTagsQuery, note.ID, tagIDsToLock)
 	if err != nil {
 		return err
 	}
@@ -234,7 +271,6 @@ func (r *Repo) UpdateNote(ctx context.Context, note models.Note, blocks []models
 	if err != nil {
 		return fmt.Errorf("update note: %w", err)
 	}
-	// Version comparison precedes all block and tag writes.
 	if tag.RowsAffected() == 0 {
 		return models.ErrNoteConflict
 	}
@@ -265,13 +301,52 @@ func (r *Repo) UpdateNote(ctx context.Context, note models.Note, blocks []models
 	if err != nil {
 		return fmt.Errorf("create note tags: %w", err)
 	}
+	if err := database.RecordNoteEdit(ctx, tx, note.ID, userID, r.mergeWindow); err != nil {
+		return err
+	}
 
 	return tx.Commit(ctx)
 }
 
-func (r *Repo) DeleteNote(ctx context.Context, noteID uuid.UUID) error {
-	_, err := r.db.Exec(ctx, deleteNoteQuery, noteID)
-	return err
+func (r *Repo) DeleteNote(ctx context.Context, noteID, userID uuid.UUID) error {
+	tx, err := r.ownedNoteTx(ctx, userID, noteID)
+	if err != nil {
+		return err
+	}
+	defer rollbackNoteTx(ctx, tx)
+	var ids []uuid.UUID
+	previousCount := -1
+	for previousCount != len(ids) {
+		previousCount = len(ids)
+		rows, err := tx.Query(ctx, lockNoteSubtreeQuery, noteID)
+		if err != nil {
+			return err
+		}
+		ids = nil
+		for rows.Next() {
+			var id uuid.UUID
+			if err := rows.Scan(&id); err != nil {
+				rows.Close()
+				return err
+			}
+			ids = append(ids, id)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+	}
+	events, err := database.CaptureNoteEvents(ctx, tx, ids, userID, "note_deleted")
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, deleteNoteQuery, noteID); err != nil {
+		return err
+	}
+	if err := database.RecordNoteEvents(ctx, tx, userID, events, r.mergeWindow); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 func (r *Repo) AddFavorite(ctx context.Context, userID, noteID uuid.UUID) error {
@@ -302,7 +377,8 @@ func (r *Repo) ReadFavorites(ctx context.Context, userID uuid.UUID) ([]models.No
 		var note models.Note
 		err := rows.Scan(
 			&note.ID, &note.ParentNoteID, &note.CreatedBy, &note.Title,
-			&note.Header, &note.Icon, &note.CreatedAt, &note.UpdatedAt,
+			&note.Header, &note.CoverPreset, &note.CoverColor, &note.Icon,
+			&note.IconPreset, &note.IconColor, &note.IconImage, &note.CreatedAt, &note.UpdatedAt,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("scan favorite note: %w", err)
@@ -331,7 +407,7 @@ func (r *Repo) AddCollaborator(ctx context.Context, noteID, userID uuid.UUID, ro
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	var existing uuid.UUID
-	if err := tx.QueryRow(ctx, "SELECT id FROM notes WHERE id=$1 FOR UPDATE", noteID).Scan(&existing); err != nil {
+	if err := tx.QueryRow(ctx, lockNoteQuery, noteID).Scan(&existing); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return models.ErrNoteNotFound
 		}
@@ -343,26 +419,53 @@ func (r *Repo) AddCollaborator(ctx context.Context, noteID, userID uuid.UUID, ro
 	return tx.Commit(ctx)
 }
 
-func (r *Repo) RemoveCollaborator(ctx context.Context, noteID, userID uuid.UUID) error {
+func (r *Repo) RemoveCollaborator(
+	ctx context.Context,
+	noteID, userID uuid.UUID,
+) error {
 	tx, err := r.db.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+
 	var existing uuid.UUID
-	if err := tx.QueryRow(ctx, "SELECT id FROM notes WHERE id=$1 FOR UPDATE", noteID).Scan(&existing); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return models.ErrNoteNotFound
-		}
+	err = tx.QueryRow(
+		ctx,
+		lockNoteQuery,
+		noteID,
+	).Scan(&existing)
+
+	if errors.Is(err, pgx.ErrNoRows) {
+		return models.ErrNoteNotFound
+	}
+	if err != nil {
 		return err
 	}
-	tag, err := tx.Exec(ctx, removeCollaboratorQuery, noteID, userID)
+
+	tag, err := tx.Exec(
+		ctx,
+		removeCollaboratorQuery,
+		noteID,
+		userID,
+	)
 	if err != nil {
 		return fmt.Errorf("remove collaborator: %w", err)
 	}
 	if tag.RowsAffected() == 0 {
 		return models.ErrNoteNotFound
 	}
+
+	_, err = tx.Exec(
+		ctx,
+		denyCurrentInviteQuery,
+		noteID,
+		userID,
+	)
+	if err != nil {
+		return fmt.Errorf("deny current note invite: %w", err)
+	}
+
 	return tx.Commit(ctx)
 }
 
@@ -396,25 +499,6 @@ func (r *Repo) ReadCollaborators(ctx context.Context, noteID uuid.UUID) ([]model
 	return collaborators, rows.Err()
 }
 
-func (r *Repo) UpdateBlock(ctx context.Context, noteID uuid.UUID, block models.Block, userID uuid.UUID) error {
-	tx, err := r.db.Begin(ctx)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	if err := database.LockNoteForEdit(ctx, tx, noteID, userID); err != nil {
-		return err
-	}
-	tag, err := tx.Exec(ctx, updateBlockQuery, block.ID, noteID, block.Content, block.UpdatedAt)
-	if err != nil {
-		return fmt.Errorf("update block: %w", err)
-	}
-	if tag.RowsAffected() == 0 {
-		return models.ErrBlockNotFound
-	}
-	return tx.Commit(ctx)
-}
-
 func (r *Repo) ReadSnapshot(
 	ctx context.Context,
 	noteID uuid.UUID,
@@ -444,17 +528,31 @@ func (r *Repo) readSnapshot(ctx context.Context, noteID uuid.UUID, userID *uuid.
 
 	_, err = tx.Exec(
 		ctx,
-		"SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY",
+		setSnapshotTransactionQuery,
 	)
 	if err != nil {
 		return models.Note{}, fmt.Errorf("configure note snapshot: %w", err)
 	}
 
-	reader := NewRepo(tx)
+	note, err := NewRepo(tx).readSnapshotData(ctx, noteID, userID)
+	if err != nil {
+		return models.Note{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return models.Note{}, fmt.Errorf("commit note snapshot: %w", err)
+	}
+	return note, nil
+}
+
+func (r *Repo) readSnapshotData(ctx context.Context, noteID uuid.UUID, userID *uuid.UUID) (models.Note, error) {
+	reader := r
 
 	note, err := reader.ReadNote(ctx, noteID)
 	if err != nil {
 		return models.Note{}, fmt.Errorf("read snapshot note: %w", err)
+	}
+	if err := r.db.QueryRow(ctx, readOrderVersionQuery, noteID).Scan(&note.OrderVersion); err != nil {
+		return models.Note{}, fmt.Errorf("read snapshot version: %w", err)
 	}
 	if userID != nil {
 		if note.CreatedBy == *userID {
@@ -476,7 +574,7 @@ func (r *Repo) readSnapshot(ctx context.Context, noteID uuid.UUID, userID *uuid.
 	if err != nil {
 		return models.Note{}, fmt.Errorf("read snapshot tags: %w", err)
 	}
-	rows, err := tx.Query(ctx, "SELECT a.id, a.block_id, a.path FROM attachments a JOIN blocks b ON b.id = a.block_id WHERE b.note_id = $1 ORDER BY a.id", noteID)
+	rows, err := r.db.Query(ctx, readNoteAttachmentsQuery, noteID)
 	if err != nil {
 		return models.Note{}, err
 	}
@@ -492,10 +590,6 @@ func (r *Repo) readSnapshot(ctx context.Context, noteID uuid.UUID, userID *uuid.
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return models.Note{}, err
-	}
-
-	if err := tx.Commit(ctx); err != nil {
-		return models.Note{}, fmt.Errorf("commit note snapshot: %w", err)
 	}
 
 	return note, nil

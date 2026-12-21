@@ -58,11 +58,12 @@ services:
       s3:
         condition: service_started
     volumes:
-      - ./certs:/certs:ro
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/auth:/certs/identity:ro
     environment:
       GRPC_TLS_CA: /certs/ca.crt
-      GRPC_TLS_CERT: /certs/service.crt
-      GRPC_TLS_KEY: /certs/service.key
+      GRPC_TLS_CERT: /certs/identity/tls.crt
+      GRPC_TLS_KEY: /certs/identity/tls.key
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is not set}
       S3_ENDPOINT: s3:9000
@@ -87,17 +88,52 @@ services:
       s3:
         condition: service_started
     volumes:
-      - ./certs:/certs:ro
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/notes:/certs/identity:ro
     environment:
       GRPC_TLS_CA: /certs/ca.crt
-      GRPC_TLS_CERT: /certs/service.crt
-      GRPC_TLS_KEY: /certs/service.key
+      GRPC_TLS_CERT: /certs/identity/tls.crt
+      GRPC_TLS_KEY: /certs/identity/tls.key
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
       AUTH_GRPC_ADDR: auth:9001
       S3_ENDPOINT: s3:9000
       S3_ACCESS_KEY: ${MINIO_ROOT_USER}
       S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
       S3_ATTACHMENTS_BUCKET: attachments
+      S3_HEADERS_BUCKET: headers
+      S3_NOTE_ICONS_BUCKET: note-icons
+      NOTE_INVITE_SECRET: ${NOTE_INVITE_SECRET:?NOTE_INVITE_SECRET is not set}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      CALENDAR_VAPID_PUBLIC_KEY: ${CALENDAR_VAPID_PUBLIC_KEY:-}
+      CALENDAR_VAPID_PRIVATE_KEY: ${CALENDAR_VAPID_PRIVATE_KEY:-}
+      CALENDAR_VAPID_CONTACT: ${CALENDAR_VAPID_CONTACT:-}
+      NOTE_INVITE_TTL: ${NOTE_INVITE_TTL:-168h}
+      NOTE_SHARE_TTL: ${NOTE_SHARE_TTL:-168h}
+      NOTIFICATION_MERGE_WINDOW: ${NOTIFICATION_MERGE_WINDOW:-5m}
+    restart: unless-stopped
+
+  assistant:
+    build:
+      context: .
+      dockerfile: build/main.Dockerfile
+      args:
+        SERVICE: assistant
+    container_name: bnn-assistant
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      notes:
+        condition: service_started
+    volumes:
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/assistant:/certs/identity:ro
+    environment:
+      GRPC_TLS_CA: /certs/ca.crt
+      GRPC_TLS_CERT: /certs/identity/tls.crt
+      GRPC_TLS_KEY: /certs/identity/tls.key
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
+      AI_KEY_SECRET: ${AI_KEY_SECRET:?AI_KEY_SECRET is not set}
+      NOTES_GRPC_ADDR: notes:9002
     restart: unless-stopped
 
   backend:
@@ -112,18 +148,31 @@ services:
         condition: service_started
       notes:
         condition: service_started
+      gotenberg:
+        condition: service_healthy
+      assistant:
+        condition: service_started
     ports:
       - "127.0.0.1:5458:5458"
     volumes:
-      - ./certs:/certs:ro
+      - ./certs/ca.crt:/certs/ca.crt:ro
+      - ./certs/backend:/certs/identity:ro
+    networks:
+      - default
+      - pdf
     environment:
+      ONLINECOMPILER_API_KEY: ${ONLINECOMPILER_API_KEY:-}
+      CODE_RUN_SIGNING_KEY: ${CODE_RUN_SIGNING_KEY:-}
+      NOTE_SHARE_ORIGIN: ${NOTE_SHARE_ORIGIN:-}
+      GOTENBERG_URL: http://gotenberg:3000
       GRPC_TLS_CA: /certs/ca.crt
-      GRPC_TLS_CERT: /certs/service.crt
-      GRPC_TLS_KEY: /certs/service.key
+      GRPC_TLS_CERT: /certs/identity/tls.crt
+      GRPC_TLS_KEY: /certs/identity/tls.key
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:?FRONTEND_ORIGIN is not set}
-      FRONTEND_URL: ${FRONTEND_URL}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       AUTH_GRPC_ADDR: auth:9001
       NOTES_GRPC_ADDR: notes:9002
+      ASSISTANT_GRPC_ADDR: assistant:9004
     restart: unless-stopped
 
   prometheus:
@@ -176,7 +225,7 @@ services:
     restart: unless-stopped
 
   nginx:
-    image: nginx:latest
+    image: nginx:1.31.11
     container_name: nginx
     depends_on:
       - backend
@@ -188,11 +237,45 @@ services:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
       - /opt/public:/opt/public:ro
       - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /opt/slides:/opt/slides:ro
     restart: unless-stopped
+
+  gotenberg:
+    image: gotenberg/gotenberg@sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+    command:
+      - gotenberg
+      - --api-timeout=25s
+      - --api-body-limit=32MB
+      - --api-disable-download-from=true
+      - --chromium-disable-javascript=true
+      - --chromium-max-concurrency=1
+      - --chromium-max-queue-size=2
+      - --chromium-allow-file-access-from-files=true
+      - --chromium-allow-list=^file:///tmp/
+      - --libreoffice-disable-routes=true
+      - --pdfengines-disable-routes=true
+    networks:
+      - pdf
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - --fail
+        - --silent
+        - http://localhost:3000/health
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
 
 volumes:
   postgres-data:
   s3-data:
   prometheus-data:
   grafana-data:
-  
+
+networks:
+  default: {}
+  pdf:
+    internal: true

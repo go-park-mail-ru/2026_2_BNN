@@ -8,9 +8,13 @@ import (
 )
 
 const (
-	corsAllowMethods = "GET, POST, PUT, DELETE, OPTIONS"
+	corsAllowMethods = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
 	corsAllowHeaders = "Content-Type, X-CSRF-Token"
 	corsMaxAge       = "600"
+
+	mcpAllowMethods  = "POST, OPTIONS"
+	mcpAllowHeaders  = "Authorization, Content-Type, Accept, Mcp-Protocol-Version"
+	mcpExposeHeaders = "WWW-Authenticate"
 )
 
 var ErrNoOrigins = errors.New("no valid CORS origins")
@@ -58,7 +62,15 @@ func NewCORS(rawOrigins string) (func(http.Handler) http.Handler, error) {
 				w.Header().Add("Vary", "Access-Control-Request-Method")
 				w.Header().Add("Vary", "Access-Control-Request-Headers")
 				w.Header().Set("Access-Control-Allow-Methods", corsAllowMethods)
-				w.Header().Set("Access-Control-Allow-Headers", corsAllowHeaders)
+				allowHeaders := corsAllowHeaders
+
+				if r.URL.Path == "/api/shared-note/copy" ||
+					r.URL.Path == "/api/public/shared-note" ||
+					strings.HasPrefix(r.URL.Path, "/api/public/shared-note/attachments/") {
+					allowHeaders += ", Authorization"
+				}
+
+				w.Header().Set("Access-Control-Allow-Headers", allowHeaders)
 				w.Header().Set("Access-Control-Max-Age", corsMaxAge)
 				w.WriteHeader(http.StatusNoContent)
 
@@ -68,4 +80,39 @@ func NewCORS(rawOrigins string) (func(http.Handler) http.Handler, error) {
 			next.ServeHTTP(w, r)
 		})
 	}, nil
+}
+
+func MCPCORS(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Origin") != "" {
+			w.Header().Set("Access-Control-Allow-Origin", "*")
+			w.Header().Set("Access-Control-Expose-Headers", mcpExposeHeaders)
+		}
+
+		if r.Method == http.MethodOptions && r.Header.Get("Access-Control-Request-Method") != "" {
+			w.Header().Set("Access-Control-Allow-Methods", mcpAllowMethods)
+			w.Header().Set("Access-Control-Allow-Headers", mcpAllowHeaders)
+			w.Header().Set("Access-Control-Max-Age", corsMaxAge)
+			w.WriteHeader(http.StatusNoContent)
+
+			return
+		}
+
+		next.ServeHTTP(w, r)
+	})
+}
+
+func SkipPrefix(prefix string, mw func(http.Handler) http.Handler) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		wrapped := mw(next)
+
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if strings.HasPrefix(r.URL.Path, prefix) {
+				next.ServeHTTP(w, r)
+				return
+			}
+
+			wrapped.ServeHTTP(w, r)
+		})
+	}
 }

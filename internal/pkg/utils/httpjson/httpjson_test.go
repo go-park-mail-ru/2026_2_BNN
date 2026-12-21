@@ -6,6 +6,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/mailru/easyjson"
+	"github.com/mailru/easyjson/jwriter"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -43,6 +45,32 @@ func TestResponseError(t *testing.T) {
 	rec := httptest.NewRecorder()
 
 	ResponseError(rec, httptest.NewRequest(http.MethodGet, "/", nil), errors.New("db is down"))
+
+	assert.Equal(t, http.StatusInternalServerError, rec.Code)
+	assert.Empty(t, rec.Body.String())
+}
+
+type brokenJSON struct{}
+
+func (brokenJSON) MarshalEasyJSON(w *jwriter.Writer) {
+	w.Error = errors.New("broken")
+}
+
+func TestWrite(t *testing.T) {
+	rec := httptest.NewRecorder()
+	body := easyjson.RawMessage(`{"id":"<b>"}`)
+
+	Write(rec, httptest.NewRequest(http.MethodGet, "/", nil), http.StatusCreated, &body)
+
+	assert.Equal(t, http.StatusCreated, rec.Code)
+	assert.Equal(t, "application/json", rec.Header().Get("Content-Type"))
+	assert.JSONEq(t, `{"id":"<b>"}`, rec.Body.String())
+}
+
+func TestWriteMarshalError(t *testing.T) {
+	rec := httptest.NewRecorder()
+
+	Write(rec, httptest.NewRequest(http.MethodGet, "/", nil), http.StatusOK, brokenJSON{})
 
 	assert.Equal(t, http.StatusInternalServerError, rec.Code)
 	assert.Empty(t, rec.Body.String())

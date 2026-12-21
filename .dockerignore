@@ -6,3 +6,6 @@
 coverage.*
 README.md
 postman
+certs/
+pki/
+.env.save

@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"errors"
+	"os"
 	"testing"
 	"time"
 
@@ -10,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/pashagolub/pgxmock/v4"
+	"github.com/samber/lo"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -208,11 +210,15 @@ func TestUpdateTag(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			mock, repo := newMock(t)
+			expectTagMutation(mock, tag.ID, tag.CreatedBy)
 			exec := mock.ExpectExec(updateTagQuery).WithArgs(tag.Name, tag.Color, tag.UpdatedAt, tag.ID)
 			if tt.dbErr != nil {
 				exec.WillReturnError(tt.dbErr)
+				mock.ExpectRollback()
 			} else {
 				exec.WillReturnResult(pgxmock.NewResult("UPDATE", 1))
+				expectNoTagNotifications(mock, tag.CreatedBy)
+				mock.ExpectCommit()
 			}
 
 			err := repo.UpdateTag(context.Background(), tag)
@@ -232,18 +238,61 @@ func TestUpdateTag(t *testing.T) {
 
 func TestDeleteTag(t *testing.T) {
 	id := uuid.NewV4()
+	owner := uuid.NewV4()
 
 	t.Run("ok", func(t *testing.T) {
 		mock, repo := newMock(t)
+		expectTagMutation(mock, id, owner)
 		mock.ExpectExec(deleteTagQuery).WithArgs(id).WillReturnResult(pgxmock.NewResult("DELETE", 1))
+		expectNoTagNotifications(mock, owner)
+		mock.ExpectCommit()
 
 		require.NoError(t, repo.DeleteTag(context.Background(), id))
 	})
 
 	t.Run("db error", func(t *testing.T) {
 		mock, repo := newMock(t)
+		expectTagMutation(mock, id, owner)
 		mock.ExpectExec(deleteTagQuery).WithArgs(id).WillReturnError(errDB)
+		mock.ExpectRollback()
 
 		assert.ErrorIs(t, repo.DeleteTag(context.Background(), id), errDB)
 	})
+
+	t.Run("no rows affected", func(t *testing.T) {
+		mock, repo := newMock(t)
+		expectTagMutation(mock, id, owner)
+		mock.ExpectExec(deleteTagQuery).WithArgs(id).WillReturnResult(pgxmock.NewResult("DELETE", 0))
+		mock.ExpectRollback()
+
+		require.ErrorContains(t, repo.DeleteTag(context.Background(), id), "expected 1 affected row, got 0")
+	})
+
+	t.Run("commit error", func(t *testing.T) {
+		mock, repo := newMock(t)
+		expectTagMutation(mock, id, owner)
+		mock.ExpectExec(deleteTagQuery).WithArgs(id).WillReturnResult(pgxmock.NewResult("DELETE", 1))
+		expectNoTagNotifications(mock, owner)
+		mock.ExpectCommit().WillReturnError(errDB)
+
+		assert.ErrorIs(t, repo.DeleteTag(context.Background(), id), errDB)
+	})
+}
+
+var noteRecipientsQuery = string(lo.Must(os.ReadFile("../../../database/queries/read_note_recipients.sql")))
+
+func expectTagMutation(mock pgxmock.PgxPoolIface, id, owner uuid.UUID) {
+	mock.ExpectBegin()
+	mock.ExpectQuery(lockTagOwnerQuery).
+		WithArgs(id).
+		WillReturnRows(pgxmock.NewRows([]string{"created_by"}).AddRow(owner))
+	mock.ExpectQuery(lockTagNotesQuery).
+		WithArgs(id).
+		WillReturnRows(pgxmock.NewRows([]string{"id"}))
+}
+
+func expectNoTagNotifications(mock pgxmock.PgxPoolIface, owner uuid.UUID) {
+	mock.ExpectQuery(noteRecipientsQuery).
+		WithArgs([]uuid.UUID(nil), owner).
+		WillReturnRows(pgxmock.NewRows([]string{"id", "title", "user_id"}))
 }

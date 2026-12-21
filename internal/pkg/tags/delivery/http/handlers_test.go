@@ -10,7 +10,6 @@ import (
 	"bnn/internal/pkg/tags/mocks"
 	"bnn/internal/pkg/utils/ctxutil"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -91,7 +90,7 @@ func TestUpdateTag(t *testing.T) {
 	userID := uuid.NewV4()
 	tagID := uuid.NewV4()
 	req := api.UpdateTagRequestObject{
-		Id:   openapi_types.UUID(tagID),
+		Id:   tagID,
 		Body: &api.UpdateTagJSONRequestBody{Name: "работа", Color: "#00000000"},
 	}
 
@@ -128,7 +127,7 @@ func TestUpdateTag(t *testing.T) {
 func TestDeleteTag(t *testing.T) {
 	userID := uuid.NewV4()
 	tagID := uuid.NewV4()
-	req := api.DeleteTagRequestObject{Id: openapi_types.UUID(tagID)}
+	req := api.DeleteTagRequestObject{Id: tagID}
 
 	tests := []struct {
 		name     string

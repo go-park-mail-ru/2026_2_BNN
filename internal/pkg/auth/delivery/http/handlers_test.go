@@ -17,7 +17,6 @@ import (
 	"bnn/internal/pkg/utils/cookies"
 	"bnn/internal/pkg/utils/ctxutil"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -118,6 +117,7 @@ func TestSignIn(t *testing.T) {
 		{name: "ok", expected: api.SignIn200JSONResponse(toAPIUser(user))},
 		{name: "invalid credentials", ucErr: models.ErrInvalidCredentials, expected: api.SignIn401Response{}},
 		{name: "oauth account", ucErr: models.ErrOAuthAccount, expected: api.SignIn403Response{}},
+		{name: "too many attempts", ucErr: models.ErrTooManyAttempts, expected: api.SignIn429Response{}},
 	}
 
 	for _, tt := range tests {
@@ -251,7 +251,7 @@ func TestGetCurrentUser(t *testing.T) {
 				uc.EXPECT().GetUser(gomock.Any(), userID).Return(user, nil)
 			},
 			expected: api.GetCurrentUser200JSONResponse{
-				Id:     openapi_types.UUID(userID),
+				Id:     userID,
 				Login:  "seyran",
 				Avatar: "/avatars/a.png",
 			},
@@ -839,6 +839,37 @@ func TestMiddlewareCSRF(t *testing.T) {
 		header       string
 		expectedCode int
 	}{
+		{
+			name:         "copy shared note with csrf",
+			method:       http.MethodPost,
+			path:         "/api/shared-note/copy",
+			cookies:      []*http.Cookie{access, csrf},
+			header:       "csrf-1",
+			expectedCode: http.StatusOK,
+		},
+		{
+			name:         "copy shared note without csrf header",
+			method:       http.MethodPost,
+			path:         "/api/shared-note/copy",
+			cookies:      []*http.Cookie{access, csrf},
+			expectedCode: http.StatusForbidden,
+		},
+		{
+			name:         "copy shared note with invalid csrf",
+			method:       http.MethodPost,
+			path:         "/api/shared-note/copy",
+			cookies:      []*http.Cookie{access, csrf},
+			header:       "invalid",
+			expectedCode: http.StatusForbidden,
+		},
+		{
+			name:         "copy shared note without csrf cookie",
+			method:       http.MethodPost,
+			path:         "/api/shared-note/copy",
+			cookies:      []*http.Cookie{access},
+			header:       "csrf-1",
+			expectedCode: http.StatusForbidden,
+		},
 		{name: "get without token", method: http.MethodGet, path: "/api/notes/all", cookies: []*http.Cookie{access}, expectedCode: http.StatusOK},
 		{name: "put with token", method: http.MethodPut, path: "/api/notes/1", cookies: []*http.Cookie{access, csrf}, header: "csrf-1", expectedCode: http.StatusOK},
 		{name: "put without header", method: http.MethodPut, path: "/api/notes/1", cookies: []*http.Cookie{access, csrf}, expectedCode: http.StatusForbidden},

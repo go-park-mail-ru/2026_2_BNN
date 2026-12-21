@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - develop
+      - websocket
 
 permissions:
   contents: read
@@ -14,8 +14,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+
   deploy:
     name: Deploy
+    needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -28,7 +33,14 @@ jobs:
           command_timeout: 30m
           script: |
             set -e
-            cd ${{ secrets.DEPLOY_PATH }}
-            git pull origin ${{ github.ref_name }}
-            sudo docker compose up -d --build
-            sudo docker compose up -d --force-recreate nginx
+            cd "${{ secrets.DEPLOY_PATH }}"
+            deploy_branch='${{ github.ref_name }}'
+            export GIT_HTTP_LOW_SPEED_LIMIT=1 GIT_HTTP_LOW_SPEED_TIME=60
+            if ! git fetch origin "$deploy_branch"; then
+              printf '%s\n' 'Git fetch failed. Retrying over HTTP/1.1 in 5 seconds.' >&2
+              sleep 5
+              git -c http.version=HTTP/1.1 fetch origin "$deploy_branch"
+            fi
+            git merge --ff-only FETCH_HEAD
+            sudo env BUILDX_NO_DEFAULT_ATTESTATIONS=1 docker compose up -d --build
+            sudo docker compose up -d --force-recreate nginx prometheus

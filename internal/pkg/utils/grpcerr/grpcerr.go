@@ -1,6 +1,7 @@
 package grpcerr
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 
@@ -19,6 +20,9 @@ type knownError struct {
 const internalMessage = "internal error"
 
 var knownErrors = []knownError{
+	{models.ErrNotificationNotFound, codes.NotFound},
+	{models.ErrNoteInviteNotFound, codes.NotFound},
+	{models.ErrNoteInviteGone, codes.FailedPrecondition},
 	{models.ErrValidation, codes.InvalidArgument},
 	{models.ErrUserExists, codes.AlreadyExists},
 	{models.ErrUserNotFound, codes.NotFound},
@@ -35,10 +39,24 @@ var knownErrors = []knownError{
 	{models.ErrOAuthAccount, codes.FailedPrecondition},
 	{models.ErrInvalidCode, codes.InvalidArgument},
 	{models.ErrTwoFactorEnabled, codes.FailedPrecondition},
+	{models.ErrTooManyAttempts, codes.ResourceExhausted},
 	{models.ErrForbidden, codes.PermissionDenied},
 	{models.ErrNoteConflict, codes.Aborted},
 	{models.ErrAPITokenNotFound, codes.NotFound},
 	{models.ErrAPITokenLimit, codes.ResourceExhausted},
+	{models.ErrAIProviderNotFound, codes.NotFound},
+	{models.ErrAIConnectionNotFound, codes.NotFound},
+	{models.ErrAIKeyInvalid, codes.FailedPrecondition},
+	{models.ErrAIProviderDown, codes.Unavailable},
+	{models.ErrAIChatNotFound, codes.NotFound},
+	{models.ErrAIRequestRejected, codes.FailedPrecondition},
+	{models.ErrAINoCredits, codes.ResourceExhausted},
+	{models.ErrAIRateLimited, codes.ResourceExhausted},
+	{models.ErrAINothingToConfirm, codes.FailedPrecondition},
+	{models.ErrAIChatBusy, codes.Aborted},
+	{models.ErrAITooManyMessages, codes.ResourceExhausted},
+	{models.ErrAITimeout, codes.DeadlineExceeded},
+	{context.Canceled, codes.Canceled},
 }
 
 func ToStatus(err error) error {

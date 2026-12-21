@@ -27,6 +27,10 @@ func (rw *responseWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 	return hijacker.Hijack()
 }
 
+func (rw *responseWriter) Unwrap() http.ResponseWriter {
+	return rw.ResponseWriter
+}
+
 func AccessLog(logger *slog.Logger) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -37,7 +41,7 @@ func AccessLog(logger *slog.Logger) func(http.Handler) http.Handler {
 
 			logger.InfoContext(r.Context(), "HTTP Request",
 				"method", r.Method,
-				"path", r.URL.Path,
+				"path", routePath(r),
 				"status", rw.status,
 				"duration", time.Since(start).String(),
 			)

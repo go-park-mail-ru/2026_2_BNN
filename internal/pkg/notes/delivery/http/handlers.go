@@ -10,7 +10,6 @@ import (
 	"bnn/internal/pkg/notes/delivery/http/api"
 	"bnn/internal/pkg/utils/ctxutil"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
 	"github.com/samber/lo"
 	uuid "github.com/satori/go.uuid"
 )
@@ -63,7 +62,7 @@ func (h *Handler) GetNote(ctx context.Context, req api.GetNoteRequestObject) (ap
 		return api.GetNote401Response{}, nil
 	}
 
-	note, err := h.uc.GetNote(ctx, userID, uuid.UUID(req.Id))
+	note, err := h.uc.GetNote(ctx, userID, req.Id)
 	if errors.Is(err, models.ErrNoteNotFound) {
 		return api.GetNote404Response{}, nil
 	}
@@ -79,12 +78,6 @@ func (h *Handler) CreateNote(ctx context.Context, req api.CreateNoteRequestObjec
 		return api.CreateNote401Response{}, nil
 	}
 
-	var parentNoteID *uuid.UUID
-	if req.Body.ParentNoteId != nil {
-		id := uuid.UUID(*req.Body.ParentNoteId)
-		parentNoteID = &id
-	}
-
 	title := ""
 	if req.Body.Title != nil {
 		title = *req.Body.Title
@@ -92,8 +85,7 @@ func (h *Handler) CreateNote(ctx context.Context, req api.CreateNoteRequestObjec
 
 	note, err := h.uc.CreateNote(ctx, userID, notes.CreateNoteRequest{
 		Title:        title,
-		ParentNoteID: parentNoteID,
-		Header:       req.Body.Header,
+		ParentNoteID: req.Body.ParentNoteId,
 		Icon:         req.Body.Icon,
 	})
 	if errors.Is(err, models.ErrNoteNotFound) {
@@ -117,30 +109,21 @@ func (h *Handler) UpdateNote(ctx context.Context, req api.UpdateNoteRequestObjec
 
 	blocks := make([]notes.BlockInput, 0, len(req.Body.Blocks))
 	for _, b := range req.Body.Blocks {
-		var id *uuid.UUID
-		if b.Id != nil {
-			uid := uuid.UUID(*b.Id)
-			id = &uid
-		}
 		contentBytes, err := json.Marshal(b.Content)
 		if err != nil {
 			return api.UpdateNote400Response{}, nil
 		}
-		blocks = append(blocks, notes.BlockInput{ID: id, Content: contentBytes})
+		blocks = append(blocks, notes.BlockInput{ID: b.Id, Content: contentBytes})
 	}
 
 	var tagIDs []uuid.UUID
 	if req.Body.TagIds != nil {
-		tagIDs = make([]uuid.UUID, 0, len(*req.Body.TagIds))
-		for _, id := range *req.Body.TagIds {
-			tagIDs = append(tagIDs, uuid.UUID(id))
-		}
+		tagIDs = append([]uuid.UUID{}, *req.Body.TagIds...)
 	}
 
-	note, err := h.uc.UpdateNote(ctx, userID, uuid.UUID(req.Id), notes.UpdateNoteRequest{
+	note, err := h.uc.UpdateNote(ctx, userID, req.Id, notes.UpdateNoteRequest{
 		ExpectedVersion:   req.Body.ExpectedVersion,
 		Title:             req.Body.Title,
-		Header:            req.Body.Header,
 		Icon:              req.Body.Icon,
 		Blocks:            blocks,
 		TagIDs:            tagIDs,
@@ -170,7 +153,7 @@ func (h *Handler) DeleteNote(ctx context.Context, req api.DeleteNoteRequestObjec
 		return api.DeleteNote401Response{}, nil
 	}
 
-	err := h.uc.DeleteNote(ctx, userID, uuid.UUID(req.Id))
+	err := h.uc.DeleteNote(ctx, userID, req.Id)
 	if errors.Is(err, models.ErrForbidden) {
 		return api.DeleteNote403Response{}, nil
 	}
@@ -188,7 +171,7 @@ func toAPINote(n models.Note) api.Note {
 	if n.Attachments != nil {
 		items := make([]api.Attachment, 0, len(n.Attachments))
 		for _, a := range n.Attachments {
-			items = append(items, api.Attachment{Id: openapi_types.UUID(a.ID), BlockId: openapi_types.UUID(a.BlockID), Url: "/api/attachments/" + a.ID.String()})
+			items = append(items, api.Attachment{Id: a.ID, BlockId: a.BlockID, Url: "/api/attachments/" + a.ID.String()})
 		}
 		attachments = &items
 	}
@@ -210,12 +193,6 @@ func toAPINote(n models.Note) api.Note {
 		tags = &apiTags
 	}
 
-	var parentNoteID *openapi_types.UUID
-	if n.ParentNoteID != nil {
-		id := openapi_types.UUID(*n.ParentNoteID)
-		parentNoteID = &id
-	}
-
 	var header *string
 	if n.Header != "" {
 		header = &n.Header
@@ -228,17 +205,46 @@ func toAPINote(n models.Note) api.Note {
 	return api.Note{
 		Attachments:  attachments,
 		Version:      optionalVersion(n.Version),
+		OrderVersion: optionalVersion(n.OrderVersion),
 		Role:         optionalRole(n.Role),
-		Id:           openapi_types.UUID(n.ID),
-		ParentNoteId: parentNoteID,
-		CreatedBy:    openapi_types.UUID(n.CreatedBy),
+		Id:           n.ID,
+		ParentNoteId: n.ParentNoteID,
+		CreatedBy:    n.CreatedBy,
 		Title:        n.Title,
 		Header:       header,
+		Cover:        toAPICover(n),
 		Icon:         icon,
+		NoteIcon:     toAPINoteIcon(n),
 		Blocks:       blocks,
 		Tags:         tags,
 		CreatedAt:    n.CreatedAt,
 		UpdatedAt:    n.UpdatedAt,
+	}
+}
+
+func toAPICover(n models.Note) *api.NoteCover {
+	cover := notes.NoteCover(n)
+	if cover == nil {
+		return nil
+	}
+	return &api.NoteCover{
+		Kind:     api.NoteCoverKind(cover.Kind),
+		PresetId: lo.EmptyableToPtr(cover.PresetID),
+		Color:    lo.EmptyableToPtr(cover.Color),
+		Url:      lo.EmptyableToPtr(cover.URL),
+	}
+}
+
+func toAPINoteIcon(n models.Note) *api.NoteIcon {
+	noteIcon := notes.NoteIcon(n)
+	if noteIcon == nil {
+		return nil
+	}
+	return &api.NoteIcon{
+		Kind:       api.NoteIconKind(noteIcon.Kind),
+		Id:         lo.EmptyableToPtr(noteIcon.ID),
+		Background: lo.EmptyableToPtr(noteIcon.Background),
+		Url:        lo.EmptyableToPtr(noteIcon.URL),
 	}
 }
 
@@ -267,7 +273,8 @@ func toAPIBlock(b models.Block) api.Block {
 		}
 	}
 	return api.Block{
-		Id:        openapi_types.UUID(b.ID),
+		Version:   b.Version,
+		Id:        b.ID,
 		Content:   content,
 		CreatedAt: b.CreatedAt,
 		UpdatedAt: b.UpdatedAt,
@@ -276,7 +283,7 @@ func toAPIBlock(b models.Block) api.Block {
 
 func toAPITag(t models.Tag) api.Tag {
 	return api.Tag{
-		Id:        openapi_types.UUID(t.ID),
+		Id:        t.ID,
 		Name:      t.Name,
 		Color:     t.Color,
 		CreatedAt: t.CreatedAt,
@@ -289,7 +296,7 @@ func (h *Handler) AddFavorite(ctx context.Context, req api.AddFavoriteRequestObj
 	if !ok {
 		return api.AddFavorite401Response{}, nil
 	}
-	noteID := uuid.UUID(req.Id)
+	noteID := req.Id
 
 	err := h.uc.AddFavorite(ctx, userID, noteID)
 	if errors.Is(err, models.ErrNoteNotFound) {
@@ -306,9 +313,12 @@ func (h *Handler) RemoveFavorite(ctx context.Context, req api.RemoveFavoriteRequ
 	if !ok {
 		return api.RemoveFavorite401Response{}, nil
 	}
-	noteID := uuid.UUID(req.Id)
+	noteID := req.Id
 
 	err := h.uc.RemoveFavorite(ctx, userID, noteID)
+	if errors.Is(err, models.ErrNoteNotFound) {
+		return api.RemoveFavorite404Response{}, nil
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -339,7 +349,7 @@ func (h *Handler) ListCollaborators(ctx context.Context, request api.ListCollabo
 		return api.ListCollaborators401Response{}, nil
 	}
 
-	collaborators, err := h.uc.GetCollaborators(ctx, userID, uuid.UUID(request.Id))
+	collaborators, err := h.uc.GetCollaborators(ctx, userID, request.Id)
 	if errors.Is(err, models.ErrForbidden) {
 		return api.ListCollaborators403Response{}, nil
 	}
@@ -353,7 +363,7 @@ func (h *Handler) ListCollaborators(ctx context.Context, request api.ListCollabo
 	items := make([]api.Collaborator, 0, len(collaborators))
 	for _, c := range collaborators {
 		items = append(items, api.Collaborator{
-			UserId:    openapi_types.UUID(c.UserID),
+			UserId:    c.UserID,
 			Login:     c.Login,
 			AvatarUrl: lo.EmptyableToPtr(c.Avatar),
 			Role:      api.CollaboratorRole(c.Role),
@@ -368,7 +378,7 @@ func (h *Handler) AddCollaborator(ctx context.Context, request api.AddCollaborat
 		return api.AddCollaborator401Response{}, nil
 	}
 
-	err := h.uc.AddCollaborator(ctx, userID, uuid.UUID(request.Id), request.Body.Login, string(request.Body.Role))
+	err := h.uc.AddCollaborator(ctx, userID, request.Id, request.Body.Login, string(request.Body.Role))
 	if errors.Is(err, models.ErrValidation) {
 		return api.AddCollaborator400Response{}, nil
 	}
@@ -391,7 +401,7 @@ func (h *Handler) RemoveCollaborator(ctx context.Context, request api.RemoveColl
 		return api.RemoveCollaborator401Response{}, nil
 	}
 
-	err := h.uc.RemoveCollaborator(ctx, userID, uuid.UUID(request.Id), uuid.UUID(request.UserId))
+	err := h.uc.RemoveCollaborator(ctx, userID, request.Id, request.UserId)
 	if errors.Is(err, models.ErrValidation) {
 		return api.RemoveCollaborator400Response{}, nil
 	}

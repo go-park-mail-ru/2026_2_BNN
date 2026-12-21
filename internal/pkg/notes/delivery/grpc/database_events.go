@@ -6,11 +6,11 @@ import (
 	"time"
 
 	"bnn/internal/pkg/notes/delivery/grpc/gen"
+
 	"github.com/jackc/pgx/v5"
 	uuid "github.com/satori/go.uuid"
 )
 
-// ListenNoteChanges receives committed changes, including writes by other services or replicas.
 func (h *Handler) ListenNoteChanges(ctx context.Context, databaseURL string) {
 	for ctx.Err() == nil {
 		err := h.listenNoteChanges(ctx, databaseURL)
@@ -46,7 +46,6 @@ func (h *Handler) listenNoteChanges(ctx context.Context, databaseURL string) err
 	if err != nil {
 		return err
 	}
-	// LISTEN must commit before a resynchronization is requested, otherwise a startup gap exists.
 	h.publishChange(&gen.NoteChange{Resync: true})
 	for {
 		event, err := conn.WaitForNotification(ctx)

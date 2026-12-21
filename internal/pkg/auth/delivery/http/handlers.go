@@ -16,8 +16,6 @@ import (
 
 	"github.com/samber/lo"
 	uuid "github.com/satori/go.uuid"
-
-	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 const (
@@ -61,6 +59,9 @@ func (h *Handler) SignIn(ctx context.Context, req api.SignInRequestObject) (api.
 	}
 	if errors.Is(err, models.ErrOAuthAccount) {
 		return api.SignIn403Response{}, nil
+	}
+	if errors.Is(err, models.ErrTooManyAttempts) {
+		return api.SignIn429Response{}, nil
 	}
 	if err != nil {
 		return nil, err
@@ -137,6 +138,9 @@ func (h *Handler) ChangePassword(ctx context.Context, req api.ChangePasswordRequ
 	if errors.Is(err, models.ErrWrongPassword) {
 		return api.ChangePassword403Response{}, nil
 	}
+	if errors.Is(err, models.ErrTooManyAttempts) {
+		return api.ChangePassword429Response{}, nil
+	}
 	if errors.Is(err, models.ErrUserNotFound) {
 		return api.ChangePassword401Response{}, nil
 	}
@@ -191,7 +195,7 @@ func toGetCurrentUserResponse(u models.User) api.GetCurrentUser200JSONResponse {
 
 func toAPIUser(u models.User) api.User {
 	return api.User{
-		Id:            openapi_types.UUID(u.ID),
+		Id:            u.ID,
 		Login:         u.Login,
 		Avatar:        u.Avatar,
 		Is2faEnabled:  u.Is2FAEnabled,
@@ -233,6 +237,9 @@ func (h *Handler) Enable2FA(ctx context.Context, req api.Enable2FARequestObject)
 	if errors.Is(err, models.ErrInvalidCode) {
 		return api.Enable2FA403Response{}, nil
 	}
+	if errors.Is(err, models.ErrTooManyAttempts) {
+		return api.Enable2FA429Response{}, nil
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -249,6 +256,9 @@ func (h *Handler) Disable2FA(ctx context.Context, req api.Disable2FARequestObjec
 	err := h.uc.Disable2FA(ctx, userID, req.Body.Code)
 	if errors.Is(err, models.ErrInvalidCode) {
 		return api.Disable2FA403Response{}, nil
+	}
+	if errors.Is(err, models.ErrTooManyAttempts) {
+		return api.Disable2FA429Response{}, nil
 	}
 	if err != nil {
 		return nil, err
@@ -269,6 +279,9 @@ func (h *Handler) Verify2FA(ctx context.Context, req api.Verify2FARequestObject)
 	}
 	if errors.Is(err, models.ErrInvalidCode) {
 		return api.Verify2FA403Response{}, nil
+	}
+	if errors.Is(err, models.ErrTooManyAttempts) {
+		return api.Verify2FA429Response{}, nil
 	}
 	if err != nil {
 		return nil, err

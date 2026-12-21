@@ -24,8 +24,11 @@ var readAPITokensQuery string
 //go:embed queries/delete_api_token.sql
 var deleteAPITokenQuery string
 
-//go:embed queries/use_api_token.sql
-var useAPITokenQuery string
+//go:embed queries/read_api_token.sql
+var readAPITokenQuery string
+
+//go:embed queries/touch_api_token.sql
+var touchAPITokenQuery string
 
 func (r *Repo) CreateAPIToken(ctx context.Context, token models.APIToken) error {
 	_, err := r.db.Exec(ctx, createAPITokenQuery,
@@ -34,6 +37,7 @@ func (r *Repo) CreateAPIToken(ctx context.Context, token models.APIToken) error 
 		token.Name,
 		token.TokenHash,
 		token.CreatedAt,
+		token.ExpiresAt,
 	)
 	if err != nil {
 		return fmt.Errorf("create api token: %w", err)
@@ -67,6 +71,7 @@ func (r *Repo) ReadAPITokens(ctx context.Context, userID uuid.UUID) ([]models.AP
 			&token.UserID,
 			&token.Name,
 			&token.CreatedAt,
+			&token.ExpiresAt,
 			&token.LastUsedAt,
 		)
 		if err != nil {
@@ -96,16 +101,31 @@ func (r *Repo) DeleteAPIToken(ctx context.Context, userID, tokenID uuid.UUID) er
 	return nil
 }
 
-func (r *Repo) UseAPIToken(ctx context.Context, tokenHash []byte) (uuid.UUID, error) {
-	var userID uuid.UUID
+func (r *Repo) ReadAPIToken(ctx context.Context, tokenHash []byte) (models.APIToken, error) {
+	var token models.APIToken
 
-	err := r.db.QueryRow(ctx, useAPITokenQuery, tokenHash).Scan(&userID)
+	err := r.db.QueryRow(ctx, readAPITokenQuery, tokenHash).Scan(
+		&token.ID,
+		&token.UserID,
+		&token.Name,
+		&token.CreatedAt,
+		&token.ExpiresAt,
+		&token.LastUsedAt,
+	)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return uuid.Nil, models.ErrAPITokenNotFound
+		return models.APIToken{}, models.ErrAPITokenNotFound
 	}
 	if err != nil {
-		return uuid.Nil, fmt.Errorf("use api token: %w", err)
+		return models.APIToken{}, fmt.Errorf("read api token: %w", err)
 	}
 
-	return userID, nil
+	return token, nil
+}
+
+func (r *Repo) TouchAPIToken(ctx context.Context, tokenID uuid.UUID) error {
+	if _, err := r.db.Exec(ctx, touchAPITokenQuery, tokenID); err != nil {
+		return fmt.Errorf("touch api token: %w", err)
+	}
+
+	return nil
 }

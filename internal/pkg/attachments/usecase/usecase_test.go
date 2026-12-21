@@ -18,7 +18,6 @@ import (
 
 var errDB = errors.New("db is down")
 
-// Мок для NotesClient (проверка доступа к заметке)
 type mockNotesClient struct {
 	role string
 	err  error
@@ -46,9 +45,7 @@ func TestUploadAttachment(t *testing.T) {
 			contentType: "image/png",
 			notesMock:   &mockNotesClient{role: "owner", err: nil},
 			prepare: func(repo *mocks.MockRepo, files *mocks.MockFileRepo) {
-				// Узнаем заметку по блоку и проверяем доступ
 				repo.EXPECT().ReadBlockNoteID(gomock.Any(), blockID).Return(noteID, nil)
-				// Ожидаем, что CheckAccess вызовется (его реализует мок)
 
 				files.EXPECT().PutFile(gomock.Any(), gomock.Any(), data, "image/png").Return(nil)
 				repo.EXPECT().CreateAttachment(gomock.Any(), gomock.Any(), userID).Return(nil)
@@ -76,11 +73,11 @@ func TestUploadAttachment(t *testing.T) {
 		{
 			name:        "no access (viewer)",
 			contentType: "image/png",
-			notesMock:   &mockNotesClient{role: "viewer", err: nil}, // viewer не может загружать
+			notesMock:   &mockNotesClient{role: "viewer", err: nil},
 			prepare: func(repo *mocks.MockRepo, files *mocks.MockFileRepo) {
 				repo.EXPECT().ReadBlockNoteID(gomock.Any(), blockID).Return(noteID, nil)
 			},
-			expectedErr: models.ErrForbidden, // Ожидаем ошибку доступа
+			expectedErr: models.ErrForbidden,
 		},
 		{
 			name:        "unsupported type",
@@ -122,7 +119,6 @@ func TestUploadAttachment(t *testing.T) {
 			files := mocks.NewMockFileRepo(ctrl)
 			tt.prepare(repo, files)
 
-			// Передаем 3 аргумента
 			uc := NewUsecase(repo, files, tt.notesMock)
 			attachment, err := uc.UploadAttachment(context.Background(), userID, blockID, data, tt.contentType)
 
@@ -171,12 +167,12 @@ func TestGetAttachment(t *testing.T) {
 		},
 		{
 			name:      "no access",
-			notesMock: &mockNotesClient{err: models.ErrNoteNotFound}, // Доступ к заметке пропал
+			notesMock: &mockNotesClient{err: models.ErrNoteNotFound},
 			prepare: func(repo *mocks.MockRepo, files *mocks.MockFileRepo) {
 				repo.EXPECT().ReadAttachment(gomock.Any(), attachmentID).Return(attachment, nil)
 				repo.EXPECT().ReadBlockNoteID(gomock.Any(), blockID).Return(noteID, nil)
 			},
-			expectedErr: models.ErrAttachmentNotFound, // Скрываем наличие файла
+			expectedErr: models.ErrAttachmentNotFound,
 		},
 	}
 

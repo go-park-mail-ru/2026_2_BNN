@@ -45,7 +45,7 @@ func Postgres(t *testing.T) *pgxpool.Pool {
 	require.NoError(t, err)
 	for _, entry := range entries {
 		name := entry.Name()
-		if !strings.HasSuffix(name, ".up.sql") || (!strings.HasPrefix(name, "0000")) {
+		if !strings.HasSuffix(name, ".up.sql") {
 			continue
 		}
 		sql, err := os.ReadFile(filepath.Join(migrations, name))

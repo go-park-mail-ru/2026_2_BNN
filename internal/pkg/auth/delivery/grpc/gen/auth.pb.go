@@ -997,6 +997,8 @@ type APIToken struct {
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	LastUsedAt    *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=last_used_at,json=lastUsedAt,proto3" json:"last_used_at,omitempty"`
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	UserId        string                 `protobuf:"bytes,6,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1059,10 +1061,25 @@ func (x *APIToken) GetLastUsedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *APIToken) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
+func (x *APIToken) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
 type CreateAPITokenRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	ExpiresInDays int32                  `protobuf:"varint,3,opt,name=expires_in_days,json=expiresInDays,proto3" json:"expires_in_days,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1109,6 +1126,13 @@ func (x *CreateAPITokenRequest) GetName() string {
 		return x.Name
 	}
 	return ""
+}
+
+func (x *CreateAPITokenRequest) GetExpiresInDays() int32 {
+	if x != nil {
+		return x.ExpiresInDays
+	}
+	return 0
 }
 
 type CreateAPITokenResponse struct {
@@ -1369,17 +1393,21 @@ const file_proto_auth_proto_rawDesc = "" +
 	"\x17CheckUserExistsResponse\x12\x16\n" +
 	"\x06exists\x18\x01 \x01(\bR\x06exists\"-\n" +
 	"\x15GetUserByLoginRequest\x12\x14\n" +
-	"\x05login\x18\x01 \x01(\tR\x05login\"\xa7\x01\n" +
+	"\x05login\x18\x01 \x01(\tR\x05login\"\xfb\x01\n" +
 	"\bAPIToken\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x129\n" +
 	"\n" +
 	"created_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12<\n" +
 	"\flast_used_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"lastUsedAt\"D\n" +
+	"lastUsedAt\x129\n" +
+	"\n" +
+	"expires_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12\x17\n" +
+	"\auser_id\x18\x06 \x01(\tR\x06userId\"l\n" +
 	"\x15CreateAPITokenRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"[\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12&\n" +
+	"\x0fexpires_in_days\x18\x03 \x01(\x05R\rexpiresInDays\"[\n" +
 	"\x16CreateAPITokenResponse\x12+\n" +
 	"\tapi_token\x18\x01 \x01(\v2\x0e.auth.APITokenR\bapiToken\x12\x14\n" +
 	"\x05token\x18\x02 \x01(\tR\x05token\"F\n" +
@@ -1390,7 +1418,7 @@ const file_proto_auth_proto_rawDesc = "" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x19\n" +
 	"\btoken_id\x18\x02 \x01(\tR\atokenId\"3\n" +
 	"\x1bAuthenticateAPITokenRequest\x12\x14\n" +
-	"\x05token\x18\x01 \x01(\tR\x05token2\xd6\t\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token2\xca\t\n" +
 	"\x04Auth\x12*\n" +
 	"\x06SignUp\x12\x11.auth.Credentials\x1a\r.auth.Session\x12*\n" +
 	"\x06SignIn\x12\x11.auth.Credentials\x1a\r.auth.Session\x12>\n" +
@@ -1414,8 +1442,8 @@ const file_proto_auth_proto_rawDesc = "" +
 	".auth.User\x12K\n" +
 	"\x0eCreateAPIToken\x12\x1b.auth.CreateAPITokenRequest\x1a\x1c.auth.CreateAPITokenResponse\x12?\n" +
 	"\rListAPITokens\x12\x11.auth.UserRequest\x1a\x1b.auth.ListAPITokensResponse\x12E\n" +
-	"\x0eRevokeAPIToken\x12\x1b.auth.RevokeAPITokenRequest\x1a\x16.google.protobuf.Empty\x12U\n" +
-	"\x14AuthenticateAPIToken\x12!.auth.AuthenticateAPITokenRequest\x1a\x1a.auth.AuthenticateResponseB-Z+bnn/internal/pkg/auth/delivery/grpc/gen;genb\x06proto3"
+	"\x0eRevokeAPIToken\x12\x1b.auth.RevokeAPITokenRequest\x1a\x16.google.protobuf.Empty\x12I\n" +
+	"\x14AuthenticateAPIToken\x12!.auth.AuthenticateAPITokenRequest\x1a\x0e.auth.APITokenB-Z+bnn/internal/pkg/auth/delivery/grpc/gen;genb\x06proto3"
 
 var (
 	file_proto_auth_proto_rawDescOnce sync.Once
@@ -1468,53 +1496,54 @@ var file_proto_auth_proto_depIdxs = []int32{
 	1,  // 6: auth.Session.tokens:type_name -> auth.Tokens
 	24, // 7: auth.APIToken.created_at:type_name -> google.protobuf.Timestamp
 	24, // 8: auth.APIToken.last_used_at:type_name -> google.protobuf.Timestamp
-	18, // 9: auth.CreateAPITokenResponse.api_token:type_name -> auth.APIToken
-	18, // 10: auth.ListAPITokensResponse.api_tokens:type_name -> auth.APIToken
-	3,  // 11: auth.Auth.SignUp:input_type -> auth.Credentials
-	3,  // 12: auth.Auth.SignIn:input_type -> auth.Credentials
-	4,  // 13: auth.Auth.VerifyTwoFactor:input_type -> auth.VerifyTwoFactorRequest
-	5,  // 14: auth.Auth.Refresh:input_type -> auth.RefreshRequest
-	5,  // 15: auth.Auth.Logout:input_type -> auth.RefreshRequest
-	6,  // 16: auth.Auth.Authenticate:input_type -> auth.AuthenticateRequest
-	8,  // 17: auth.Auth.GetUser:input_type -> auth.UserRequest
-	9,  // 18: auth.Auth.ChangePassword:input_type -> auth.ChangePasswordRequest
-	10, // 19: auth.Auth.UpdateAvatar:input_type -> auth.UpdateAvatarRequest
-	8,  // 20: auth.Auth.Generate2FA:input_type -> auth.UserRequest
-	12, // 21: auth.Auth.Enable2FA:input_type -> auth.TwoFactorCodeRequest
-	12, // 22: auth.Auth.Disable2FA:input_type -> auth.TwoFactorCodeRequest
-	13, // 23: auth.Auth.GetOAuthURL:input_type -> auth.OAuthURLRequest
-	15, // 24: auth.Auth.HandleOAuthCallback:input_type -> auth.OAuthCallbackRequest
-	8,  // 25: auth.Auth.CheckUserExists:input_type -> auth.UserRequest
-	17, // 26: auth.Auth.GetUserByLogin:input_type -> auth.GetUserByLoginRequest
-	19, // 27: auth.Auth.CreateAPIToken:input_type -> auth.CreateAPITokenRequest
-	8,  // 28: auth.Auth.ListAPITokens:input_type -> auth.UserRequest
-	22, // 29: auth.Auth.RevokeAPIToken:input_type -> auth.RevokeAPITokenRequest
-	23, // 30: auth.Auth.AuthenticateAPIToken:input_type -> auth.AuthenticateAPITokenRequest
-	2,  // 31: auth.Auth.SignUp:output_type -> auth.Session
-	2,  // 32: auth.Auth.SignIn:output_type -> auth.Session
-	2,  // 33: auth.Auth.VerifyTwoFactor:output_type -> auth.Session
-	1,  // 34: auth.Auth.Refresh:output_type -> auth.Tokens
-	25, // 35: auth.Auth.Logout:output_type -> google.protobuf.Empty
-	7,  // 36: auth.Auth.Authenticate:output_type -> auth.AuthenticateResponse
-	0,  // 37: auth.Auth.GetUser:output_type -> auth.User
-	1,  // 38: auth.Auth.ChangePassword:output_type -> auth.Tokens
-	0,  // 39: auth.Auth.UpdateAvatar:output_type -> auth.User
-	11, // 40: auth.Auth.Generate2FA:output_type -> auth.Generate2FAResponse
-	25, // 41: auth.Auth.Enable2FA:output_type -> google.protobuf.Empty
-	25, // 42: auth.Auth.Disable2FA:output_type -> google.protobuf.Empty
-	14, // 43: auth.Auth.GetOAuthURL:output_type -> auth.OAuthURLResponse
-	2,  // 44: auth.Auth.HandleOAuthCallback:output_type -> auth.Session
-	16, // 45: auth.Auth.CheckUserExists:output_type -> auth.CheckUserExistsResponse
-	0,  // 46: auth.Auth.GetUserByLogin:output_type -> auth.User
-	20, // 47: auth.Auth.CreateAPIToken:output_type -> auth.CreateAPITokenResponse
-	21, // 48: auth.Auth.ListAPITokens:output_type -> auth.ListAPITokensResponse
-	25, // 49: auth.Auth.RevokeAPIToken:output_type -> google.protobuf.Empty
-	7,  // 50: auth.Auth.AuthenticateAPIToken:output_type -> auth.AuthenticateResponse
-	31, // [31:51] is the sub-list for method output_type
-	11, // [11:31] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	24, // 9: auth.APIToken.expires_at:type_name -> google.protobuf.Timestamp
+	18, // 10: auth.CreateAPITokenResponse.api_token:type_name -> auth.APIToken
+	18, // 11: auth.ListAPITokensResponse.api_tokens:type_name -> auth.APIToken
+	3,  // 12: auth.Auth.SignUp:input_type -> auth.Credentials
+	3,  // 13: auth.Auth.SignIn:input_type -> auth.Credentials
+	4,  // 14: auth.Auth.VerifyTwoFactor:input_type -> auth.VerifyTwoFactorRequest
+	5,  // 15: auth.Auth.Refresh:input_type -> auth.RefreshRequest
+	5,  // 16: auth.Auth.Logout:input_type -> auth.RefreshRequest
+	6,  // 17: auth.Auth.Authenticate:input_type -> auth.AuthenticateRequest
+	8,  // 18: auth.Auth.GetUser:input_type -> auth.UserRequest
+	9,  // 19: auth.Auth.ChangePassword:input_type -> auth.ChangePasswordRequest
+	10, // 20: auth.Auth.UpdateAvatar:input_type -> auth.UpdateAvatarRequest
+	8,  // 21: auth.Auth.Generate2FA:input_type -> auth.UserRequest
+	12, // 22: auth.Auth.Enable2FA:input_type -> auth.TwoFactorCodeRequest
+	12, // 23: auth.Auth.Disable2FA:input_type -> auth.TwoFactorCodeRequest
+	13, // 24: auth.Auth.GetOAuthURL:input_type -> auth.OAuthURLRequest
+	15, // 25: auth.Auth.HandleOAuthCallback:input_type -> auth.OAuthCallbackRequest
+	8,  // 26: auth.Auth.CheckUserExists:input_type -> auth.UserRequest
+	17, // 27: auth.Auth.GetUserByLogin:input_type -> auth.GetUserByLoginRequest
+	19, // 28: auth.Auth.CreateAPIToken:input_type -> auth.CreateAPITokenRequest
+	8,  // 29: auth.Auth.ListAPITokens:input_type -> auth.UserRequest
+	22, // 30: auth.Auth.RevokeAPIToken:input_type -> auth.RevokeAPITokenRequest
+	23, // 31: auth.Auth.AuthenticateAPIToken:input_type -> auth.AuthenticateAPITokenRequest
+	2,  // 32: auth.Auth.SignUp:output_type -> auth.Session
+	2,  // 33: auth.Auth.SignIn:output_type -> auth.Session
+	2,  // 34: auth.Auth.VerifyTwoFactor:output_type -> auth.Session
+	1,  // 35: auth.Auth.Refresh:output_type -> auth.Tokens
+	25, // 36: auth.Auth.Logout:output_type -> google.protobuf.Empty
+	7,  // 37: auth.Auth.Authenticate:output_type -> auth.AuthenticateResponse
+	0,  // 38: auth.Auth.GetUser:output_type -> auth.User
+	1,  // 39: auth.Auth.ChangePassword:output_type -> auth.Tokens
+	0,  // 40: auth.Auth.UpdateAvatar:output_type -> auth.User
+	11, // 41: auth.Auth.Generate2FA:output_type -> auth.Generate2FAResponse
+	25, // 42: auth.Auth.Enable2FA:output_type -> google.protobuf.Empty
+	25, // 43: auth.Auth.Disable2FA:output_type -> google.protobuf.Empty
+	14, // 44: auth.Auth.GetOAuthURL:output_type -> auth.OAuthURLResponse
+	2,  // 45: auth.Auth.HandleOAuthCallback:output_type -> auth.Session
+	16, // 46: auth.Auth.CheckUserExists:output_type -> auth.CheckUserExistsResponse
+	0,  // 47: auth.Auth.GetUserByLogin:output_type -> auth.User
+	20, // 48: auth.Auth.CreateAPIToken:output_type -> auth.CreateAPITokenResponse
+	21, // 49: auth.Auth.ListAPITokens:output_type -> auth.ListAPITokensResponse
+	25, // 50: auth.Auth.RevokeAPIToken:output_type -> google.protobuf.Empty
+	18, // 51: auth.Auth.AuthenticateAPIToken:output_type -> auth.APIToken
+	32, // [32:52] is the sub-list for method output_type
+	12, // [12:32] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_proto_auth_proto_init() }

@@ -6,7 +6,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 4,
+  "version": 5,
   "editable": false,
   "refresh": "15s",
   "time": {
@@ -78,7 +78,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "up{job=~\"main|auth|notes|node_exporter\"}",
+          "expr": "up{job=~\"main|auth|notes|assistant|node_exporter\"}",
           "legendFormat": "{{job}}"
         }
       ],
@@ -2189,7 +2189,7 @@
     },
     {
       "type": "row",
-      "title": "auth и notes (gRPC)",
+      "title": "auth, notes и assistant (gRPC)",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -2330,6 +2330,898 @@
       "id": 29
     },
     {
+      "type": "row",
+      "title": "MCP (внешние ИИ-агенты)",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 72
+      },
+      "panels": [],
+      "id": 164
+    },
+    {
+      "type": "stat",
+      "title": "Вызовов за 24 ч",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 73
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "нет вызовов"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(increase(mcp_tool_calls_total[24h])) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "id": 165
+    },
+    {
+      "type": "stat",
+      "title": "Ошибок за 1 ч",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 73
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.2
+              }
+            ]
+          },
+          "noValue": "нет вызовов"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "(sum(rate(mcp_tool_calls_total{result=\"error\"}[1h])) / sum(rate(mcp_tool_calls_total[1h]))) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "id": 166
+    },
+    {
+      "type": "stat",
+      "title": "Отказов по лимиту за 24 ч",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 73
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "нет вызовов"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(increase(mcp_rate_limited_total[24h])) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "id": 167
+    },
+    {
+      "type": "stat",
+      "title": "p95 вызова за 1 ч",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 73
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "нет вызовов"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(mcp_tool_call_duration_seconds_bucket[1h])))",
+          "legendFormat": ""
+        }
+      ],
+      "id": 168
+    },
+    {
+      "type": "timeseries",
+      "title": "Вызовы инструментов за 5 минут",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 77
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "нет вызовов"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (tool) (increase(mcp_tool_calls_total[5m]))",
+          "legendFormat": "{{tool}}"
+        }
+      ],
+      "id": 169
+    },
+    {
+      "type": "timeseries",
+      "title": "Ошибки инструментов за 5 минут",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 77
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "нет вызовов"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (tool) (increase(mcp_tool_calls_total{result=\"error\"}[5m]))",
+          "legendFormat": "{{tool}}"
+        }
+      ],
+      "id": 170
+    },
+    {
+      "type": "timeseries",
+      "title": "Время вызова p95 по инструментам",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 85
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "нет вызовов"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, tool) (rate(mcp_tool_call_duration_seconds_bucket[5m])))",
+          "legendFormat": "{{tool}}"
+        }
+      ],
+      "id": 171
+    },
+    {
+      "type": "timeseries",
+      "title": "Отказы по лимиту частоты за 5 минут",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 85
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "нет вызовов"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(increase(mcp_rate_limited_total[5m]))",
+          "legendFormat": "отказы"
+        }
+      ],
+      "id": 172
+    },
+    {
+      "type": "row",
+      "title": "Чат с ИИ на сайте",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 93
+      },
+      "panels": [],
+      "id": 173
+    },
+    {
+      "type": "stat",
+      "title": "Ответов модели за 24 ч",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 0,
+        "y": 94
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "нет запросов"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(increase(ai_requests_total[24h])) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "id": 174
+    },
+    {
+      "type": "stat",
+      "title": "Неудачных ответов за 1 ч",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 6,
+        "y": 94
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.2
+              }
+            ]
+          },
+          "noValue": "нет запросов"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "(sum(rate(ai_requests_total{result!=\"ok\"}[1h])) / sum(rate(ai_requests_total[1h]))) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "id": 175
+    },
+    {
+      "type": "stat",
+      "title": "Отклонено за 24 ч",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 12,
+        "y": 94
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "нет запросов"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(increase(ai_rejected_total[24h])) or vector(0)",
+          "legendFormat": ""
+        }
+      ],
+      "id": 176
+    },
+    {
+      "type": "stat",
+      "title": "p95 ответа за 1 ч",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 6,
+        "x": 18,
+        "y": 94
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 30
+              }
+            ]
+          },
+          "noValue": "нет запросов"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "auto"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(ai_request_duration_seconds_bucket[1h])))",
+          "legendFormat": ""
+        }
+      ],
+      "id": 177
+    },
+    {
+      "type": "timeseries",
+      "title": "Запросы к модели за 5 минут",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 98
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "нет запросов"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (provider, result) (increase(ai_requests_total[5m]))",
+          "legendFormat": "{{provider}} {{result}}"
+        }
+      ],
+      "id": 178
+    },
+    {
+      "type": "timeseries",
+      "title": "Время ответа модели p50 / p95 по провайдерам",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 98
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "нет запросов"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "histogram_quantile(0.5, sum by (le, provider) (rate(ai_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "{{provider}} p50"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le, provider) (rate(ai_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "{{provider}} p95"
+        }
+      ],
+      "id": 179
+    },
+    {
+      "type": "timeseries",
+      "title": "Вызовы инструментов из чата за 5 минут",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 106
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "нет запросов"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (tool, result) (increase(ai_tool_calls_total[5m]))",
+          "legendFormat": "{{tool}} {{result}}"
+        }
+      ],
+      "id": 180
+    },
+    {
+      "type": "timeseries",
+      "title": "Шагов модели на один ответ p50 / p95",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 106
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "нет запросов"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(ai_answer_rounds_bucket[5m])))",
+          "legendFormat": "p50"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(ai_answer_rounds_bucket[5m])))",
+          "legendFormat": "p95"
+        }
+      ],
+      "id": 181
+    },
+    {
+      "type": "timeseries",
+      "title": "Отклонено до модели за 5 минут по причине",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 106
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "нет запросов"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (reason) (increase(ai_rejected_total[5m]))",
+          "legendFormat": "{{reason}}"
+        }
+      ],
+      "id": 182
+    },
+    {
       "id": 30,
       "type": "row",
       "title": "Go runtime сервисов",
@@ -2338,7 +3230,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 72
+        "y": 114
       },
       "panels": []
     },
@@ -2354,7 +3246,7 @@
         "h": 4,
         "w": 12,
         "x": 0,
-        "y": 73
+        "y": 115
       },
       "fieldConfig": {
         "defaults": {
@@ -2381,7 +3273,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "time() - process_start_time_seconds{job=~\"main|auth|notes\"}",
+          "expr": "time() - process_start_time_seconds{job=~\"main|auth|notes|assistant\"}",
           "legendFormat": "{{job}}",
           "instant": true
         }
@@ -2399,7 +3291,7 @@
         "h": 4,
         "w": 12,
         "x": 12,
-        "y": 73
+        "y": 115
       },
       "fieldConfig": {
         "defaults": {
@@ -2426,7 +3318,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "go_info{job=~\"main|auth|notes\"}",
+          "expr": "go_info{job=~\"main|auth|notes|assistant\"}",
           "legendFormat": "{{job}}: {{version}}",
           "instant": true
         }
@@ -2444,7 +3336,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 77
+        "y": 119
       },
       "fieldConfig": {
         "defaults": {
@@ -2470,7 +3362,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "rate(process_cpu_seconds_total{job=~\"main|auth|notes\"}[1m])",
+          "expr": "rate(process_cpu_seconds_total{job=~\"main|auth|notes|assistant\"}[1m])",
           "legendFormat": "{{job}}"
         }
       ]
@@ -2487,7 +3379,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 77
+        "y": 119
       },
       "fieldConfig": {
         "defaults": {
@@ -2513,7 +3405,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "process_resident_memory_bytes{job=~\"main|auth|notes\"}",
+          "expr": "process_resident_memory_bytes{job=~\"main|auth|notes|assistant\"}",
           "legendFormat": "{{job}}"
         }
       ]
@@ -2530,7 +3422,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 77
+        "y": 119
       },
       "fieldConfig": {
         "defaults": {
@@ -2556,7 +3448,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "go_goroutines{job=~\"main|auth|notes\"}",
+          "expr": "go_goroutines{job=~\"main|auth|notes|assistant\"}",
           "legendFormat": "{{job}}"
         }
       ]
@@ -2573,7 +3465,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 85
+        "y": 127
       },
       "fieldConfig": {
         "defaults": {
@@ -2599,7 +3491,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "go_memstats_heap_inuse_bytes{job=~\"main|auth|notes\"}",
+          "expr": "go_memstats_heap_inuse_bytes{job=~\"main|auth|notes|assistant\"}",
           "legendFormat": "{{job}} in use"
         },
         {
@@ -2608,7 +3500,7 @@
             "uid": "prometheus"
           },
           "refId": "B",
-          "expr": "go_memstats_next_gc_bytes{job=~\"main|auth|notes\"}",
+          "expr": "go_memstats_next_gc_bytes{job=~\"main|auth|notes|assistant\"}",
           "legendFormat": "{{job}} цель следующей сборки"
         }
       ]
@@ -2625,7 +3517,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 85
+        "y": 127
       },
       "fieldConfig": {
         "defaults": {
@@ -2651,7 +3543,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "rate(go_memstats_alloc_bytes_total{job=~\"main|auth|notes\"}[1m])",
+          "expr": "rate(go_memstats_alloc_bytes_total{job=~\"main|auth|notes|assistant\"}[1m])",
           "legendFormat": "{{job}}"
         }
       ]
@@ -2668,7 +3560,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 85
+        "y": 127
       },
       "fieldConfig": {
         "defaults": {
@@ -2694,7 +3586,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "go_memstats_heap_objects{job=~\"main|auth|notes\"}",
+          "expr": "go_memstats_heap_objects{job=~\"main|auth|notes|assistant\"}",
           "legendFormat": "{{job}}"
         }
       ]
@@ -2711,7 +3603,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 93
+        "y": 135
       },
       "fieldConfig": {
         "defaults": {
@@ -2737,7 +3629,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "go_gc_duration_seconds{job=~\"main|auth|notes\", quantile=\"0.5\"}",
+          "expr": "go_gc_duration_seconds{job=~\"main|auth|notes|assistant\", quantile=\"0.5\"}",
           "legendFormat": "{{job}} медиана"
         },
         {
@@ -2746,7 +3638,7 @@
             "uid": "prometheus"
           },
           "refId": "B",
-          "expr": "go_gc_duration_seconds{job=~\"main|auth|notes\", quantile=~\"1|1.0\"}",
+          "expr": "go_gc_duration_seconds{job=~\"main|auth|notes|assistant\", quantile=~\"1|1.0\"}",
           "legendFormat": "{{job}} максимум"
         }
       ]
@@ -2763,7 +3655,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 93
+        "y": 135
       },
       "fieldConfig": {
         "defaults": {
@@ -2789,7 +3681,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "rate(go_gc_duration_seconds_count{job=~\"main|auth|notes\"}[1m])",
+          "expr": "rate(go_gc_duration_seconds_count{job=~\"main|auth|notes|assistant\"}[1m])",
           "legendFormat": "{{job}}"
         }
       ]
@@ -2806,7 +3698,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 93
+        "y": 135
       },
       "fieldConfig": {
         "defaults": {
@@ -2832,7 +3724,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "go_threads{job=~\"main|auth|notes\"}",
+          "expr": "go_threads{job=~\"main|auth|notes|assistant\"}",
           "legendFormat": "{{job}} потоков"
         }
       ]
@@ -2849,7 +3741,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 101
+        "y": 143
       },
       "fieldConfig": {
         "defaults": {
@@ -2875,7 +3767,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "go_memstats_stack_inuse_bytes{job=~\"main|auth|notes\"}",
+          "expr": "go_memstats_stack_inuse_bytes{job=~\"main|auth|notes|assistant\"}",
           "legendFormat": "{{job}}"
         }
       ]
@@ -2892,7 +3784,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 101
+        "y": 143
       },
       "fieldConfig": {
         "defaults": {
@@ -2918,7 +3810,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "process_open_fds{job=~\"main|auth|notes\"}",
+          "expr": "process_open_fds{job=~\"main|auth|notes|assistant\"}",
           "legendFormat": "{{job}}"
         }
       ]
@@ -2929,7 +3821,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 109
+        "y": 151
       },
       "id": 44,
       "panels": [
@@ -4682,7 +5574,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 110
+        "y": 152
       },
       "id": 55,
       "panels": [
@@ -6939,7 +7831,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 111
+        "y": 153
       },
       "id": 73,
       "panels": [
@@ -7978,7 +8870,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 112
+        "y": 154
       },
       "id": 81,
       "panels": [
@@ -8784,7 +9676,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 113
+        "y": 155
       },
       "id": 88,
       "panels": [
@@ -9978,7 +10870,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 114
+        "y": 156
       },
       "id": 98,
       "panels": [
@@ -10531,7 +11423,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 115
+        "y": 157
       },
       "id": 103,
       "panels": [
@@ -12060,7 +12952,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 116
+        "y": 158
       },
       "id": 116,
       "panels": [
@@ -13778,7 +14670,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 117
+        "y": 159
       },
       "id": 132,
       "panels": [
@@ -15073,7 +15965,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 118
+        "y": 160
       },
       "id": 143,
       "panels": [
@@ -17169,7 +18061,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 119
+        "y": 161
       },
       "id": 158,
       "panels": [

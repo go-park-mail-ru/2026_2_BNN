@@ -16,38 +16,30 @@ import (
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 )
 
 const maxMessageSize = 20 << 20
 
-func NewServer(grpcMetrics ...metrics.GRPC) *grpc.Server {
-	interceptors := []grpc.UnaryServerInterceptor{
-		loggingInterceptor,
-	}
-
-	if len(grpcMetrics) > 0 && grpcMetrics[0] != nil {
-		interceptors = append(interceptors, metricsInterceptor(grpcMetrics[0]))
-	}
-
-	interceptors = append(interceptors, recoveryInterceptor)
-
-	return grpc.NewServer(
+func NewServer(
+	grpcMetrics metrics.GRPC,
+	extraOptions ...grpc.ServerOption,
+) *grpc.Server {
+	options := []grpc.ServerOption{
 		grpc.MaxRecvMsgSize(maxMessageSize),
 		grpc.MaxSendMsgSize(maxMessageSize),
-		grpc.ChainUnaryInterceptor(interceptors...),
-	)
-}
-
-func NewClient(addr string) (*grpc.ClientConn, error) {
-	return grpc.NewClient(addr,
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
-		grpc.WithDefaultCallOptions(
-			grpc.MaxCallRecvMsgSize(maxMessageSize),
-			grpc.MaxCallSendMsgSize(maxMessageSize),
+		grpc.ChainUnaryInterceptor(
+			requestIDInterceptor,
+			loggingInterceptor,
+			metricsInterceptor(grpcMetrics),
+			recoveryInterceptor,
 		),
-	)
+		grpc.ChainStreamInterceptor(streamInterceptor(grpcMetrics)),
+	}
+
+	options = append(options, extraOptions...)
+
+	return grpc.NewServer(options...)
 }
 
 func Serve(server *grpc.Server, addr string) error {
@@ -136,5 +128,32 @@ func metricsInterceptor(m metrics.GRPC) grpc.UnaryServerInterceptor {
 		}
 
 		return resp, err
+	}
+}
+
+func streamInterceptor(m metrics.GRPC) grpc.StreamServerInterceptor {
+	return func(srv any, stream grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) (err error) {
+		ctx := incomingRequestID(stream.Context())
+		start := time.Now()
+
+		defer func() {
+			if rec := recover(); rec != nil {
+				slog.ErrorContext(ctx, "Panic recovered", "method", info.FullMethod, "error", rec, "stack", string(debug.Stack()))
+				err = status.Error(codes.Internal, "internal error")
+			}
+
+			duration := time.Since(start)
+			code := status.Code(err)
+			m.IncreaseHits(info.FullMethod)
+			m.ObserveDuration(info.FullMethod, duration)
+			if err != nil {
+				m.IncreaseErr(info.FullMethod, code.String())
+				slog.WarnContext(ctx, "gRPC stream failed", "method", info.FullMethod, "code", code.String(), "duration", duration, "error", err)
+				return
+			}
+			slog.InfoContext(ctx, "gRPC stream handled", "method", info.FullMethod, "code", code.String(), "duration", duration)
+		}()
+
+		return handler(srv, requestIDStream{ServerStream: stream, ctx: ctx})
 	}
 }

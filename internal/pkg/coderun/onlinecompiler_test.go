@@ -58,7 +58,7 @@ func TestSubmit(t *testing.T) {
 			"language_id":     float64(71),
 			"source_code":     base64.StdEncoding.EncodeToString([]byte(source)),
 			"stdin":           base64.StdEncoding.EncodeToString([]byte(stdin)),
-			"wall_time_limit": float64(5),
+			"wall_time_limit": float64(10),
 		}, payload)
 		return providerResponse(201, `{"token":"`+token.String()+`"}`), nil
 	})

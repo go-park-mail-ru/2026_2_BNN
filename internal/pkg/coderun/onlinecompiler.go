@@ -40,7 +40,7 @@ func newOnlineCompiler(key string) *onlineCompiler {
 	return &onlineCompiler{
 		key: key,
 		http: &http.Client{
-			Timeout: 15 * time.Second,
+			Timeout: 30 * time.Second,
 			CheckRedirect: func(*http.Request, []*http.Request) error {
 				return http.ErrUseLastResponse
 			},
@@ -53,7 +53,7 @@ func (c *onlineCompiler) submit(ctx context.Context, languageID int, source, std
 		LanguageID:    languageID,
 		SourceCode:    []byte(source),
 		Stdin:         []byte(stdin),
-		WallTimeLimit: 5,
+		WallTimeLimit: 10,
 	})
 	if err != nil {
 		return uuid.Nil, err
@@ -74,7 +74,7 @@ func (c *onlineCompiler) submit(ctx context.Context, languageID int, source, std
 }
 
 func (c *onlineCompiler) result(ctx context.Context, token uuid.UUID) (submission, error) {
-	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	endpoint := submissionsEndpoint(token.String(), url.Values{
 		"fields": {"status,stdout,stderr,compile_output,time"},

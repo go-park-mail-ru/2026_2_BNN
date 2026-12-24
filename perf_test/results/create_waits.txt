@@ -1,0 +1,8 @@
+    event    | avg_connections 
+-------------+-----------------
+ Lock:object |             7.6
+ idle        |             1.0
+ IO:WalSync  |             0.7
+ CPU         |             0.6
+(4 rows)
+

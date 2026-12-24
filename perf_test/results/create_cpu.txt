@@ -1,0 +1,6 @@
+bnn-auth       22%
+bnn-backend    32%
+bnn-notes      25%
+bnn-postgres   59%
+bnn-s3         0%
+вся-ВМ    83%

@@ -1,0 +1,6 @@
+ event | avg_connections 
+-------+-----------------
+ CPU   |             9.4
+ idle  |             0.6
+(2 rows)
+

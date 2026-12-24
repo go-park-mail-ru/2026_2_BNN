@@ -1,0 +1,6 @@
+ calls  | total_ms | mean_ms | percent |                                           query                                            
+--------+----------+---------+---------+--------------------------------------------------------------------------------------------
+ 100000 |    59690 |   0.597 |      96 | INSERT INTO notes (id, parent_note_id, created_by, title, header, icon, block_ids, created
+ 100000 |     2210 |   0.022 |       4 | SELECT EXISTS ( SELECT $2 FROM refresh_tokens WHERE id = $1 AND revoked_at IS NULL AND exp
+(2 rows)
+

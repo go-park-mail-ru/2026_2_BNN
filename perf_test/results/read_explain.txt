@@ -1,0 +1,27 @@
+                                                                         QUERY PLAN                                                                         
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=4784.51..4784.96 rows=20 width=231) (actual time=26.268..26.281 rows=20 loops=1)
+   Buffers: shared hit=3454
+   ->  Unique  (cost=4784.51..4816.98 rows=1443 width=231) (actual time=26.267..26.278 rows=20 loops=1)
+         Buffers: shared hit=3454
+         ->  Sort  (cost=4784.51..4788.12 rows=1443 width=231) (actual time=26.264..26.269 rows=20 loops=1)
+               Sort Key: n.updated_at DESC, n.id, n.parent_note_id, n.created_by, n.title, n.header, n.icon, n.created_at
+               Sort Method: quicksort  Memory: 257kB
+               Buffers: shared hit=3454
+               ->  Hash Left Join  (cost=0.01..4708.79 rows=1443 width=231) (actual time=0.019..25.836 rows=1001 loops=1)
+                     Hash Cond: (n.id = nc.note_id)
+                     Filter: ((n.created_by = '49fe8974-0963-497c-bf2c-690e8f5534fa'::uuid) OR (nc.user_id = '49fe8974-0963-497c-bf2c-690e8f5534fa'::uuid))
+                     Rows Removed by Filter: 99099
+                     Buffers: shared hit=3445
+                     ->  Seq Scan on notes n  (cost=0.00..4446.00 rows=100100 width=231) (actual time=0.007..20.844 rows=100100 loops=1)
+                           Buffers: shared hit=3445
+                     ->  Hash  (cost=0.00..0.00 rows=1 width=32) (actual time=0.001..0.002 rows=0 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 8kB
+                           ->  Seq Scan on note_collaborators nc  (cost=0.00..0.00 rows=1 width=32) (actual time=0.001..0.002 rows=0 loops=1)
+                                 Filter: (user_id = '49fe8974-0963-497c-bf2c-690e8f5534fa'::uuid)
+ Planning:
+   Buffers: shared hit=169
+ Planning Time: 1.460 ms
+ Execution Time: 26.467 ms
+(23 rows)
+

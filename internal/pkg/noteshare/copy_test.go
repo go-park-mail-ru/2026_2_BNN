@@ -339,6 +339,83 @@ func TestCopySharedNoteWorkflow(t *testing.T) {
 	}
 }
 
+func TestCopySharedNoteAttachmentMetadata(t *testing.T) {
+	fileID := uuid.NewV4()
+	imageID := uuid.NewV4()
+	fileKey := fileID.String() + ".pdf"
+	imageKey := imageID.String() + ".png"
+	pdfData := []byte("%PDF-1.7\n")
+	pngData := []byte("\x89PNG\r\n\x1a\n")
+
+	repo := &copyRepoStub{
+		snapshot: notespg.SharedNoteSnapshot{
+			NoteID:  uuid.NewV4(),
+			Version: 1,
+			Body: []byte(fmt.Sprintf(`{
+				"blocks": [
+					{"type":"file","text":"Document","attachment_id":%q,"url":%q,"size":1},
+					{"type":"subnote"},
+					{"type":"text","text":"Between attachments"},
+					{"type":"image","text":"Picture","attachment_id":%q,"url":%q,"size":1}
+				]
+			}`,
+				fileID.String(),
+				"/api/attachments/"+fileID.String(),
+				imageID.String(),
+				"/api/attachments/"+imageID.String(),
+			)),
+		},
+		paths: map[uuid.UUID]string{
+			fileID:  fileKey,
+			imageID: imageKey,
+		},
+	}
+	files := &copyStorageStub{
+		objects: map[string][]byte{
+			fileKey:  pdfData,
+			imageKey: pngData,
+		},
+	}
+
+	server := NewServer(repo, files, nil, nil, 24*time.Hour)
+	_, err := server.CopySharedNote(context.Background(), &gen.CopySharedNoteRequest{
+		UserId: uuid.NewV4().String(),
+		Token:  base64.RawURLEncoding.EncodeToString(bytes.Repeat([]byte{1}, tokenBytes)),
+	})
+	require.NoError(t, err)
+	require.Equal(t, 1, repo.createCalls)
+
+	note := repo.createdNote
+	require.Len(t, note.Blocks, 3)
+	require.Len(t, note.Attachments, 2)
+	assert.JSONEq(t, `{"type":"text","text":"Between attachments"}`, string(note.Blocks[1].Content))
+
+	for i, test := range []struct {
+		blockIndex int
+		kind       string
+		text       string
+		sourceID   uuid.UUID
+		data       []byte
+	}{
+		{0, "file", "Document", fileID, pdfData},
+		{2, "image", "Picture", imageID, pngData},
+	} {
+		attachment := note.Attachments[i]
+		block := note.Blocks[test.blockIndex]
+		assert.NotEqual(t, test.sourceID, attachment.ID)
+		assert.Equal(t, block.ID, attachment.BlockID)
+		assert.Equal(t, test.data, files.objects[attachment.Path])
+		assert.JSONEq(t, fmt.Sprintf(
+			`{"type":%q,"text":%q,"attachmentId":%q,"url":%q,"size":%d}`,
+			test.kind,
+			test.text,
+			attachment.ID.String(),
+			"/api/attachments/"+attachment.ID.String(),
+			len(test.data),
+		), string(block.Content))
+	}
+}
+
 func TestCopySharedNoteImageValidation(t *testing.T) {
 	key := uuid.NewV4().String() + ".png"
 

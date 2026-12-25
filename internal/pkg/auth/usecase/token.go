@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	accessTokenTTL    = 15 * time.Minute
+	accessTokenTTL    = 90 * time.Minute
 	refreshTokenTTL   = 30 * 24 * time.Hour
 	twoFactorTokenTTL = 5 * time.Minute
 

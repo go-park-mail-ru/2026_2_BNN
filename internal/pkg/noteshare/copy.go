@@ -118,7 +118,8 @@ func (s *Server) CopySharedNote(
 			return nil, err
 		}
 
-		totalFileBytes += len(file.GetData())
+		fileSize := len(file.GetData())
+		totalFileBytes += fileSize
 		if totalFileBytes > maxSharedCopyFileBytes {
 			return nil, status.Error(
 				codes.ResourceExhausted,
@@ -137,6 +138,13 @@ func (s *Server) CopySharedNote(
 		target := attachment.target
 		target.Path = target.ID.String() + extension
 
+		if err := setSharedCopyAttachmentSize(
+			&note.Blocks[attachment.blockIndex],
+			fileSize,
+		); err != nil {
+			return nil, grpcerr.ToStatus(err)
+		}
+
 		err = uploaded.put(
 			ctx,
 			s.files,
@@ -149,6 +157,10 @@ func (s *Server) CopySharedNote(
 		}
 
 		note.Attachments = append(note.Attachments, target)
+	}
+
+	if err := validateSharedCopyBlockSizes(note.Blocks); err != nil {
+		return nil, err
 	}
 
 	err = s.repo.CreateSharedNoteCopy(

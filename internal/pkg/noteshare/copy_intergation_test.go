@@ -245,6 +245,8 @@ func TestCopySharedNotePostgres(t *testing.T) {
 		copiedAttachment.ID.String(),
 		fileBlock["attachmentId"],
 	)
+	assert.Equal(t, "/api/attachments/"+copiedAttachment.ID.String(), fileBlock["url"])
+	assert.Equal(t, float64(len(pdfData)), fileBlock["size"])
 
 	assert.Equal(
 		t,

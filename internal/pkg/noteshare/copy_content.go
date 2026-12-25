@@ -35,8 +35,9 @@ type sharedCopyBlock struct {
 }
 
 type sharedCopyAttachment struct {
-	sourceID uuid.UUID
-	target   models.Attachment
+	sourceID   uuid.UUID
+	target     models.Attachment
+	blockIndex int
 }
 
 func encodeSharedCopyBlock(
@@ -65,6 +66,7 @@ func encodeSharedCopyBlock(
 	case "image", "file":
 		if attachmentID != uuid.Nil {
 			content["attachmentId"] = attachmentID.String()
+			content["url"] = "/api/attachments/" + attachmentID.String()
 		} else {
 			content["type"] = "text"
 
@@ -91,6 +93,46 @@ func encodeSharedCopyBlock(
 	}
 
 	return raw, nil
+}
+
+func setSharedCopyAttachmentSize(block *models.Block, size int) error {
+	var content map[string]any
+	if err := json.Unmarshal(block.Content, &content); err != nil {
+		return err
+	}
+
+	content["size"] = size
+	raw, err := json.Marshal(content)
+	if err != nil {
+		return err
+	}
+
+	block.Content = raw
+	return nil
+}
+
+func validateSharedCopyBlockSize(blockBytes, totalBytes int) error {
+	if blockBytes > notes.MaxOperationContentBytes ||
+		totalBytes > notes.MaxOperationsContentBytes {
+		return status.Error(
+			codes.ResourceExhausted,
+			"copied blocks are too large",
+		)
+	}
+
+	return nil
+}
+
+func validateSharedCopyBlockSizes(blocks []models.Block) error {
+	totalBytes := 0
+	for _, block := range blocks {
+		totalBytes += len(block.Content)
+		if err := validateSharedCopyBlockSize(len(block.Content), totalBytes); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func prepareSharedNoteCopy(
@@ -172,7 +214,8 @@ func prepareSharedNoteCopy(
 			attachmentID = uuid.NewV4()
 
 			attachments = append(attachments, sharedCopyAttachment{
-				sourceID: sourceID,
+				sourceID:   sourceID,
+				blockIndex: len(note.Blocks),
 				target: models.Attachment{
 					ID:      attachmentID,
 					BlockID: blockID,
@@ -186,13 +229,8 @@ func prepareSharedNoteCopy(
 		}
 
 		totalBytes += len(raw)
-
-		if len(raw) > notes.MaxOperationContentBytes ||
-			totalBytes > notes.MaxOperationsContentBytes {
-			return models.Note{}, nil, status.Error(
-				codes.ResourceExhausted,
-				"copied blocks are too large",
-			)
+		if err := validateSharedCopyBlockSize(len(raw), totalBytes); err != nil {
+			return models.Note{}, nil, err
 		}
 
 		note.Blocks = append(note.Blocks, models.Block{

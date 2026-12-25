@@ -134,11 +134,13 @@ func TestPrepareSharedNoteCopy(t *testing.T) {
 	assert.NotEqual(t, uuid.Nil, attachment.target.ID)
 	assert.NotEqual(t, sourceAttachmentID, attachment.target.ID)
 	assert.Equal(t, note.Blocks[4].ID, attachment.target.BlockID)
+	assert.Equal(t, 4, attachment.blockIndex)
 
 	assert.JSONEq(t,
 		fmt.Sprintf(
-			`{"type":"file","text":"Document","attachmentId":%q}`,
+			`{"type":"file","text":"Document","attachmentId":%q,"url":%q}`,
 			attachment.target.ID.String(),
+			"/api/attachments/"+attachment.target.ID.String(),
 		),
 		string(note.Blocks[4].Content),
 	)
